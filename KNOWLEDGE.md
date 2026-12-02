@@ -1,3 +1,9 @@
+## FEATURE — Captain Coral's Idiom Island (idioms/, G3 figurative language) on the AdHoc page · 2026-12-01
+- 5th app from the G3 English menu. Learn is a CSS 3D flip card (front = silly literal picture, back = real meaning); Next stays disabled until the first flip so kids can't skip the "aha".
+- Phrases mark their ending with " | " so one string drives both `finish` (hide the ending) and `match` (split start/ending). Sentences may inflect the verb (sleeps → slept), so the test only requires the ENDING in the sentence.
+- `use` questions go ambiguous if two phrases share a meaning (piece of cake / a breeze), so test/idioms.js rejects duplicate meanings across all islands. `kind` only offers types met so far (upTo(i)).
+- syllables CSS reuse: drop the chip and chop sections but keep "match halves" (`.match .m-col .mcard .made-w`) when the app has a match game.
+
 ## FEATURE — Bo & Jo's Word Twins (wordtwins/, G3 homophones, multiple meanings, shades) on the AdHoc page · 2026-12-01
 - 4th app from the G3 English menu. Three lesson types share one app: sound (homophone sets), look (two-meaning words), shade (word ladders with a range slider).
 - Shades `best` questions only offer words 2+ rungs from the answer: adjacent rungs (guess/think, shout/scream) both fit and made the question a coin toss. test/wordtwins.js enforces that a far word exists.

@@ -55,7 +55,7 @@
       note: "Print or save as PDF, with answer keys" },
     // apps: ready-made catalog apps that always show on the AdHoc page (and keep its card on
     // the Academy home for those grades even while the grown-ups' topics are switched off)
-    { id: "adhoc",     name: "AdHoc",           emoji: "🧪", color: "#868e96", setting: "adhoc", apps: ["syllables-kg", "syllables", "wordgarden", "wordlab", "fluency", "wordtwins"] }
+    { id: "adhoc",     name: "AdHoc",           emoji: "🧪", color: "#868e96", setting: "adhoc", apps: ["syllables-kg", "syllables", "wordgarden", "wordlab", "fluency", "wordtwins", "idioms"] }
   ];
   var GRADES = ["pk", "kg", "g1", "g2", "g3", "g4", "g5"];
   var MATCH = {
@@ -316,7 +316,7 @@
         U("🔗", "Text Structure: Cause and Effect", ["I can find cause and effect.", "I can compare two texts on one topic."], "CCSS RI.3.8–9", "Y4 Reading: non-fiction", "Lgr22 Sv: factual texts", ["readgym", "clueisland"]),
         U("✍️", "Opinion and Story Writing", ["I can give my opinion with reasons.", "I can write a story with dialogue."], "CCSS W.3.1; W.3.3", "Y4 Writing: composition", "Lgr22 Sv: writing", ["writestudio"]),
         U("🪐", "Grammar: Adjectives, Adverbs, Conjunctions", ["I can use adjectives and adverbs.", "I can join ideas with and, but, because."], "CCSS L.3.1", "Y4 Grammar; fronted adverbials", "Lgr22 Sv: use of language", ["grammar", "treasure", "grandprix-eng"]),
-        U("💬", "Speech Marks and Figurative Language", ["I can punctuate speech.", "I can understand similes and idioms."], "CCSS L.3.2c; L.3.5", "Y4 Inverted commas", "Lgr22 Sv: words and meaning", ["homeschool-g3-eng", "wordgarden", "wordtwins"])
+        U("💬", "Speech Marks and Figurative Language", ["I can punctuate speech.", "I can understand similes and idioms."], "CCSS L.3.2c; L.3.5", "Y4 Inverted commas", "Lgr22 Sv: words and meaning", ["homeschool-g3-eng", "idioms", "wordgarden", "wordtwins"])
       ],
       science: [
         U("🏋️", "Forces and Motion", ["I can tell balanced from unbalanced forces.", "I can predict how something will move."], "NGSS 3-PS2-1–2", "Y3 Forces", "Lgr22 NO: force and motion"),
