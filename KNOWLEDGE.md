@@ -1,3 +1,10 @@
+## FEATURE — Echo's Story Listener (listen/, G3 listening comprehension) on the AdHoc page · 2026-12-01
+- 7th app from the G3 English menu. Stories are audio-only: scenes show a picture + who is speaking, never the text (the drive test asserts no story line is on screen while listening). Character voices = per-voice SpeechSynthesis pitch/rate.
+- "Hear that part again" replays the question's scene (qs[].s) and does NOT cost the first-try point (it's the strategy we want); any replay only removes the Super Ears badge.
+- Muted + Play would race through every scene instantly (say() resolves at once when muted), so play() refuses while muted and Start auto-unmutes.
+- Headless test: replace window.speechSynthesis with a fake whose speak() fires onend after 25 ms and records pitch; that both speeds the story up and proves voices differ.
+- Order-game cards are a vertical list: hide used ones with display:none, not visibility:hidden, or big gaps remain.
+
 ## FEATURE — Dash's Dictionary Dash (dictionary/, G3 dictionary skills) on the AdHoc page · 2026-12-01
 - 6th app from the G3 English menu. Its dictionary is BUILT at load from Word Garden (150 words) + Word Twins look words (18, 2 meanings each, POS from LOOK_POS): index.html must load ../wordgarden/js/data.js and ../wordtwins/js/data.js first; under Node data.js require()s them. Editing either word list changes Dictionary Dash (test/dictionary.js guards ≥160 entries).
 - Letter tabs jump to the first page CONTAINING that letter, whose left guide word may still be the previous letter. That is correct; don't "fix" it.

@@ -92,6 +92,12 @@
       progress: function (r) { var w = r.obj("wg_words"), ks = Object.keys(w), fl = ks.filter(function (k) { return w[k] && w[k].b >= 4; }).length, st = r.obj("wg_stats"), d = r.obj("wg_days");
         var pct = st.answered ? Math.round(100 * (st.first || 0) / st.answered) : 0;
         return { done: ks.length, total: 150, label: ks.length + " of 150 words planted · " + fl + " grown to 🌸 Flower" + (st.answered ? " · " + pct + "% first try" : "") + " · " + (st.said || 0) + " own sentences said" + (d.best ? " · best streak " + d.best + " days" : "") }; } },
+    { id: "listen", name: "Echo's Story Listener", emoji: "🎧", grades: ["g3"], subject: "Listening comprehension",
+      // stories e1–e9 (e9 = Listening Champion), listen/js/data.js; superEars = finished with no replays
+      progress: function (r) { var n = 9, l = r.obj("ls_lessons"), st = r.obj("ls_stats");
+        var ks = Object.keys(l).filter(function (k) { return l[k] && l[k].done; }), stars = ks.reduce(function (a, k) { return a + (l[k].stars || 0); }, 0);
+        var pct = st.answered ? Math.round(100 * (st.first || 0) / st.answered) : 0;
+        return { done: ks.length, total: n, label: ks.length + " of " + n + " stories · " + stars + " of " + 3 * n + " stars" + (st.answered ? " · " + pct + "% first try" : "") + " · 👂 " + (st.superEars || 0) + " with no replays" }; } },
     { id: "dictionary", name: "Dash's Dictionary Dash", emoji: "📖", grades: ["g3"], subject: "Dictionary skills (ABC order, guide words, entries)",
       // races r1–r9 (r9 = championship), dictionary/js/data.js; dd_stats.fastMs = fastest page-flip find
       progress: function (r) { var n = 9, l = r.obj("dd_lessons"), st = r.obj("dd_stats");
