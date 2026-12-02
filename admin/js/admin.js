@@ -87,6 +87,11 @@
         var ks = Object.keys(l).filter(function (k) { return l[k] && l[k].done && k.charAt(0) === pre; });
         var stars = ks.reduce(function (a, k) { return a + (l[k].stars || 0); }, 0), pct = st.answered ? Math.round(100 * (st.first || 0) / st.answered) : 0;
         return { done: ks.length, total: n, label: (kg ? "Kindergarten · " : "Grade 3 · ") + ks.length + " of " + n + " lessons · " + stars + " of " + 3 * n + " stars" + (st.answered ? " · " + pct + "% first try" : "") + " · " + (st.reads || 0) + " words read aloud" + rlLabel(r, "syllables") }; } },
+    { id: "wordgarden", name: "Hazel's Word Garden", emoji: "🌱", grades: ["g3"], subject: "Vocabulary",
+      // wg_words {word: {b: box 1-5}}; box 4+ is a Flower. 150 words in 15 beds (wordgarden/js/data.js).
+      progress: function (r) { var w = r.obj("wg_words"), ks = Object.keys(w), fl = ks.filter(function (k) { return w[k] && w[k].b >= 4; }).length, st = r.obj("wg_stats"), d = r.obj("wg_days");
+        var pct = st.answered ? Math.round(100 * (st.first || 0) / st.answered) : 0;
+        return { done: ks.length, total: 150, label: ks.length + " of 150 words planted · " + fl + " grown to 🌸 Flower" + (st.answered ? " · " + pct + "% first try" : "") + " · " + (st.said || 0) + " own sentences said" + (d.best ? " · best streak " + d.best + " days" : "") }; } },
     { id: "spellingbee", name: "Spelling Bee", emoji: "🐝", grades: ["g3"], subject: "Spelling",
       progress: function (r) { var w = r.obj("sb_words"), m = Object.keys(w).filter(function (k) { return w[k] && w[k].m >= 2; }).length;
         var t = r.obj("sb_tests"), tn = Object.keys(t).length, jar = r.arr("sb_jar").length;

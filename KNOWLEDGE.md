@@ -1,3 +1,13 @@
+## FEATURE — Hazel's Word Garden (wordgarden/, G3 vocabulary, spaced repetition) on the AdHoc page · 2026-12-01
+- Chosen from an 8-app menu of G3 English gaps (no app taught vocabulary as its main job). Still to build, one per request: Word Builder Lab (morphemes), Fluency Flyer (WPM), Word Twins, Idiom Island, Dictionary Dash, Story Listener, Book Buddy Log.
+- Review is Leitner boxes 1–5 in `wg_words` (intervals 1/2/4/7/14 days). Second-try right keeps the box; miss drops one box; both return tomorrow. Max 2 packets/day; planting blocked at 10+ thirsty words.
+- Days are local-calendar day numbers (timezone-offset adjusted), not ms timestamps, so "due tomorrow" flips at local midnight. `?day=+N` shifts today for driven tests.
+- Fill-the-blank distractors come from OTHER beds with the same part of speech: same-bed words are near-synonyms (glance/peek/stare) and would make two answers fit.
+- "Use it right?" pairs the example with a hand-written silly sentence; test/wordgarden.js requires both to contain the exact word, and the meaning must not contain it.
+- Own-sentence check: Listener target is just the word (continuous mode); accepted if the word or its stem (drop final e/y) is heard and the transcript has 3+ words.
+- Admin hardcodes `total: 150`; test/wordgarden.js fails if the bank size drifts from it.
+- Garden bed plant rows must be a 10-column grid: a plain emoji string overflowed the 250px cards on tablet and widened the page.
+
 ## FEATURE — Bongo's Syllable Beats (syllables/, KG #kg + G3 #g3) on the AdHoc page · 2026-11-24
 - `EXTRAS adhoc.apps` (catalog ids) show via hub.js `builtIn()` even with AdHoc off; topics still need `adhoc.enabled`.
 - Catalog deep links `#kg`/`#g3` are new hash keys in test/phase0-foundations.js (one handler file per hash).
