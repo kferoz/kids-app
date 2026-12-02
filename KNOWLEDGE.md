@@ -1,3 +1,9 @@
+## FEATURE — Dash's Dictionary Dash (dictionary/, G3 dictionary skills) on the AdHoc page · 2026-12-01
+- 6th app from the G3 English menu. Its dictionary is BUILT at load from Word Garden (150 words) + Word Twins look words (18, 2 meanings each, POS from LOOK_POS): index.html must load ../wordgarden/js/data.js and ../wordtwins/js/data.js first; under Node data.js require()s them. Editing either word list changes Dictionary Dash (test/dictionary.js guards ≥160 entries).
+- Letter tabs jump to the first page CONTAINING that letter, whose left guide word may still be the previous letter. That is correct; don't "fix" it.
+- misspell() candidates are filtered against the dictionary itself, so a generated fake can never be a real entry; the drive test checks every 4+ letter word yields 2 fakes.
+- ABC-order questions group words by prefix: order3 groups only reach 3 distinct third letters (ba-n/r/t), so those questions have 3 cards, not 4.
+
 ## FEATURE — Captain Coral's Idiom Island (idioms/, G3 figurative language) on the AdHoc page · 2026-12-01
 - 5th app from the G3 English menu. Learn is a CSS 3D flip card (front = silly literal picture, back = real meaning); Next stays disabled until the first flip so kids can't skip the "aha".
 - Phrases mark their ending with " | " so one string drives both `finish` (hide the ending) and `match` (split start/ending). Sentences may inflect the verb (sleeps → slept), so the test only requires the ENDING in the sentence.
