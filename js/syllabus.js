@@ -55,7 +55,7 @@
       note: "Print or save as PDF, with answer keys" },
     // apps: ready-made catalog apps that always show on the AdHoc page (and keep its card on
     // the Academy home for those grades even while the grown-ups' topics are switched off)
-    { id: "adhoc",     name: "AdHoc",           emoji: "🧪", color: "#868e96", setting: "adhoc", apps: ["syllables-kg", "syllables", "wordgarden", "wordlab"] }
+    { id: "adhoc",     name: "AdHoc",           emoji: "🧪", color: "#868e96", setting: "adhoc", apps: ["syllables-kg", "syllables", "wordgarden", "wordlab", "fluency"] }
   ];
   var GRADES = ["pk", "kg", "g1", "g2", "g3", "g4", "g5"];
   var MATCH = {
@@ -310,7 +310,7 @@
       ],
       english: [
         U("🔠", "Decode Long Words", ["I can split long words into syllables.", "I can read common prefixes and suffixes."], "CCSS RF.3.3", "Y4 Word reading", "Lgr22 Sv: reading strategies", ["syllables", "wordlab", "reading", "homeschool-g3-eng"]),
-        U("🚀", "Reading Fluency", ["I can read aloud smoothly and with expression.", "I can read at a good pace."], "CCSS RF.3.4", "Y4 Reading: fluency", "Lgr22 Sv: reading", ["readrocket"]),
+        U("🚀", "Reading Fluency", ["I can read aloud smoothly and with expression.", "I can read at a good pace."], "CCSS RF.3.4", "Y4 Reading: fluency", "Lgr22 Sv: reading", ["readrocket", "fluency"]),
         U("🕵️", "Main Idea and Details", ["I can find the main idea.", "I can pick details that support it."], "CCSS RI.3.2", "Y4 Reading: comprehension", "Lgr22 Sv: factual texts", ["readgym", "detectives", "clueisland", "readingadventures"]),
         U("🎭", "Characters and Point of View", ["I can describe a character's traits and feelings.", "I can tell my view from the narrator's."], "CCSS RL.3.3; RL.3.6", "Y4 Reading: inference", "Lgr22 Sv: narrative texts", ["readgym", "detectives", "readrocket"]),
         U("🔗", "Text Structure: Cause and Effect", ["I can find cause and effect.", "I can compare two texts on one topic."], "CCSS RI.3.8–9", "Y4 Reading: non-fiction", "Lgr22 Sv: factual texts", ["readgym", "clueisland"]),

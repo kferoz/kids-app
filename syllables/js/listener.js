@@ -197,7 +197,7 @@
       lastHeard = Date.now();
       evaluate();
       opt.onUpdate && opt.onUpdate(best.slice(), (finals.map(function (a) { return a[0]; }).join(" ") + " " + interim).trim());
-      if (allHit()) setTimeout(stop, single ? 150 : 500);
+      if (allHit()) setTimeout(function () { if (!done && !r._dead) r.stop(); }, single ? 150 : 500);   // this session only
     };
     r.onerror = function (e) { errored = e.error || "error"; };
     r.onend = function () {

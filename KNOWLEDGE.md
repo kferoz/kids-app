@@ -1,3 +1,11 @@
+## FEATURE — Fern's Fluency Flyer (fluency/, G3 repeated reading, WCPM) on the AdHoc page · 2026-12-01
+- 3rd app from the G3 English menu. Differs from Read-Aloud Rocket: same passage read 3× (cold → Fern's phrase-by-phrase model → 2 reads) with a growth chart; Rocket times single paragraph reads.
+- WCPM clock ends at the last NEW word heard, not when the Listener stops (it waits up to `opt.quiet` 5 s of silence), so the tail pause doesn't lower the score.
+- Bug fixed in ALL listener copies (readrocket, syllables, phonics, writestudio, wordgarden, fluency): the all-words-heard `setTimeout(stop, 500)` stopped the module's CURRENT recogniser, so a new read started within 0.5 s was killed ("couldn't hear enough"). Now it stops only its own session `r`.
+- Listener `expand()` strips 's from HEARD words only; targets with possessives (teacher's) never matched. Fluency builds targets with `'s` removed. Other apps' targets still have the gap.
+- SVG `<rect class="bar">` picked up the shared `.bar { height: 14px }` progress-bar rule (CSS height applies to SVG rects). Use another class (`cbar`).
+- Headless fluency test: fake SpeechRecognition emits the page's words 3 at a time as finals, with `Date.now` sped up 10× so WCPM is realistic. The fake must ignore the Listener's auto-restart start() and still fire onend on stop.
+
 ## FEATURE — Pip's Word Builder Lab (wordlab/, G3 prefixes/suffixes/roots) on the AdHoc page · 2026-12-01
 - 2nd app from the G3 English menu (after Word Garden). Next suggested: Fluency Flyer (WPM read-aloud).
 - Parts notation `"un-|help|-ful"`: trailing `-` = prefix, leading `-` = suffix. test/wordlab.js requires the parts to join into the word unless a `tip` names the spelling change (sunny, happiness); `split` questions skip such words.

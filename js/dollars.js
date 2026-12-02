@@ -113,6 +113,7 @@
     trophy("readgym", "rg_trophies", "allstars", "Get 3 stars on all 15 Reading Gym lessons"),
     trophy("syllables", "sy_trophies", "kg-master", "Win the Kindergarten Beat Master Challenge in Syllable Beats"),
     trophy("syllables", "sy_trophies", "g3-master", "Win the Grade 3 Syllable Master Challenge in Syllable Beats"),
+    trophy("fluency", "fl_trophies", "jet", "Read 112+ words a minute with 95% right on a Long Haul flight in Fluency Flyer"),
     trophy("wordlab", "wl_trophies", "master", "Win the Word Builder Master Challenge in Pip's Word Builder Lab (8 of 10 first try)"),
     trophy("wordgarden", "wg_trophies", "flowers-50", "Grow 50 words to Flower in Hazel's Word Garden (weeks of watering!)"),
     trophy("spellingbee", "sb_trophies", "bee-champion", "Win the 3rd-grade Grand Bee (all 50 words, 3 hearts)"),
