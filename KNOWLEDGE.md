@@ -1,3 +1,10 @@
+## FEATURE — Benny's Book Buddy (booklog/, real-book reading log) on the AdHoc page · 2026-12-01
+- 8th and last app from the G3 English menu (2026-12-01 set: wordgarden, wordlab, fluency, wordtwins, idioms, dictionary, listen, booklog).
+- Self-reported data earns real money, so the $1 rule (badge `book-10`) needs 10 finished books EACH with a book report (one-sentence summary required), and minutes are capped at 240/day.
+- Streak counts days whose minutes reach the goal; it ends at today OR yesterday so it doesn't read 0 every morning before the kid has read.
+- Security: Admin's ideas panel (admin.js ~1019/1057) inserted `p.label` as raw HTML. Fine while labels were app-made, but Book Buddy's label holds a kid-typed book title, so both spots now use `esc(p.label)`. Any future progress label with user text is covered.
+- "Animals" books can be fiction (Charlotte's Web), so they draw from both story and facts reflection prompts.
+
 ## FEATURE — Echo's Story Listener (listen/, G3 listening comprehension) on the AdHoc page · 2026-12-01
 - 7th app from the G3 English menu. Stories are audio-only: scenes show a picture + who is speaking, never the text (the drive test asserts no story line is on screen while listening). Character voices = per-voice SpeechSynthesis pitch/rate.
 - "Hear that part again" replays the question's scene (qs[].s) and does NOT cost the first-try point (it's the strategy we want); any replay only removes the Super Ears badge.

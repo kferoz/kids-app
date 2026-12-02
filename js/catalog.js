@@ -97,6 +97,7 @@
     A("idioms", "Captain Coral's Idiom Island", "🏝️", "idioms/index.html", "idioms", "language", "practice", ["g3"], "english"),
     A("dictionary", "Dash's Dictionary Dash", "📖", "dictionary/index.html", "dictionary", "language", "practice", ["g3"], "english"),
     A("listen", "Echo's Story Listener", "🎧", "listen/index.html", "listen", "language", "practice", ["g3"], "english"),
+    A("booklog", "Benny's Book Buddy", "📚", "booklog/index.html", "booklog", "language", "practice", ["g3"], "english"),
     A("reading", "Reading Trail", "🦉", "reading/index.html", "reading", "language", "learn", ["g3"], "english"),
     A("readrocket", "Read-Aloud Rocket", "🚀", "readrocket/index.html", "readrocket", "language", "stories", ["g3"], "english"),
     A("spellingbee", "Spelling Bee", "🐝", "spellingbee/index.html", "spellingbee", "language", "practice", ["g3"], "english"),

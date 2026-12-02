@@ -92,6 +92,12 @@
       progress: function (r) { var w = r.obj("wg_words"), ks = Object.keys(w), fl = ks.filter(function (k) { return w[k] && w[k].b >= 4; }).length, st = r.obj("wg_stats"), d = r.obj("wg_days");
         var pct = st.answered ? Math.round(100 * (st.first || 0) / st.answered) : 0;
         return { done: ks.length, total: 150, label: ks.length + " of 150 words planted · " + fl + " grown to 🌸 Flower" + (st.answered ? " · " + pct + "% first try" : "") + " · " + (st.said || 0) + " own sentences said" + (d.best ? " · best streak " + d.best + " days" : "") }; } },
+    { id: "booklog", name: "Benny's Book Buddy", emoji: "📚", grades: ["g3"], subject: "Independent reading log (real books)",
+      // bl_books [{title, status, report}], bl_log [{d, min, note}]; 10 finished books with reports = $1 (badge book-10)
+      progress: function (r) { var b = r.arr("bl_books"), lg = r.arr("bl_log"), fin = b.filter(function (x) { return x && x.status === "done"; }), rep = fin.filter(function (x) { return x.report && x.report.sum; }).length;
+        var min = lg.reduce(function (a, x) { return a + (+(x && x.min) || 0); }, 0), notes = lg.filter(function (x) { return x && x.note; }).length, last = lg[lg.length - 1];
+        var lastBook = last && b.filter(function (x) { return x && x.id === last.book; })[0];
+        return { done: Math.min(10, rep), total: 10, label: fin.length + " books finished (" + rep + " with reports) · " + min + " minutes · " + notes + " reflections" + (lastBook ? " · last: " + lastBook.title : "") }; } },
     { id: "listen", name: "Echo's Story Listener", emoji: "🎧", grades: ["g3"], subject: "Listening comprehension",
       // stories e1–e9 (e9 = Listening Champion), listen/js/data.js; superEars = finished with no replays
       progress: function (r) { var n = 9, l = r.obj("ls_lessons"), st = r.obj("ls_stats");
@@ -1010,7 +1016,7 @@
       if (!a.progress || a.grades.indexOf(DB.band(kid.grade)) < 0) return;
       var p = a.progress(r, kid);
       if (p.total && p.done / p.total >= 0.75 && p.done < p.total) out.push({ icon: "🏁", tone: "good", title: "Almost done with " + esc(a.name),
-        text: p.label + " — just " + (p.total - p.done) + " to go. Great moment for a finishing push!" });
+        text: esc(p.label) + " — just " + (p.total - p.done) + " to go. Great moment for a finishing push!" });
     });
     var subj = Object.keys(A.subjects).filter(function (s) { return s !== "Hub"; });
     var tot = subj.reduce(function (s, k) { return s + A.subjects[k]; }, 0);
@@ -1048,7 +1054,7 @@
       APPS.forEach(function (a) {
         if (!a.progress || a.grades.indexOf(DB.band(k.grade)) < 0) return;
         var p = a.progress(r, k);
-        if (p.total && p.done >= p.total) out.push({ icon: "📚", tone: "", title: esc(k.name) + " finished all of " + a.name, text: "Add new content (" + p.label + ") so there's something fresh to do." });
+        if (p.total && p.done >= p.total) out.push({ icon: "📚", tone: "", title: esc(k.name) + " finished all of " + a.name, text: "Add new content (" + esc(p.label) + ") so there's something fresh to do." });
       });
     });
     var never = APPS.filter(function (a) { return !a.internal && !all.apps[a.id] && a.id !== "rewards"; });

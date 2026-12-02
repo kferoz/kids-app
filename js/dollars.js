@@ -113,6 +113,7 @@
     trophy("readgym", "rg_trophies", "allstars", "Get 3 stars on all 15 Reading Gym lessons"),
     trophy("syllables", "sy_trophies", "kg-master", "Win the Kindergarten Beat Master Challenge in Syllable Beats"),
     trophy("syllables", "sy_trophies", "g3-master", "Win the Grade 3 Syllable Master Challenge in Syllable Beats"),
+    trophy("booklog", "bl_trophies", "book-10", "Finish 10 real books, each with a book report, in Benny's Book Buddy"),
     trophy("listen", "ls_trophies", "champion", "Win the Listening Champion story in Echo's Story Listener (8 of 10 first try)"),
     trophy("dictionary", "dd_trophies", "master", "Win the Dictionary Dash Championship (8 of 10 first try)"),
     trophy("idioms", "id_trophies", "master", "Win the Idiom Island Master Challenge (8 of 10 first try)"),
