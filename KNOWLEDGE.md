@@ -1,3 +1,24 @@
+## FINDING — Wiring a new ready-made app into the Hub (checklist) · 2026-12-01
+- Touch 8 places: js/catalog.js A(), js/syllabus.js adhoc `apps` + an Academy unit list, index.html tile, kidbar.js APPS + LOCAL, rewards/js/data.js, js/dollars.js trophy(), admin/js/admin.js APPS progress.
+- Catalog ids with a hash (`#kg`) need a handler entry in test/phase0-foundations.js; plain paths need nothing.
+- kidbar LOCAL reads stickers from a window global the app's data.js sets (e.g. `WT_LESSONS`); name it uniquely per app.
+- Each app test asserts the Admin card's hardcoded lesson count (`n = 12, l = r.obj("wt_lessons")`), so data and Admin cannot drift.
+- Theme CSS is cloned from syllables/css with Python regex: rename mascot class, drop chips/chop/jumble sections the app doesn't use.
+- APK must be rebuilt (`node android/build-apk.mjs`) before commit so the committed APK matches the code.
+
+## BUG-FIX — Shared Listener copies: stale stop + possessives · 2026-12-01
+- Six listener.js copies (phonics, readrocket, syllables, writestudio, wordgarden, fluency) are separate files; a fix must be applied to each.
+- All-heard `setTimeout(stop, 500)` stopped whatever recogniser was current, killing a read started within 0.5 s. Now `r.stop()` on its own session.
+- expand() strips `'s` from HEARD words only, so targets like "teacher's" never match. Only fluency strips it from targets; others still have the gap.
+- fluency's copy adds `opt.quiet` (silence before a long read stops, 5 s there; default 4 s).
+
+## FINDING — Browser test harness quirks · 2026-12-01
+- Drive scripts live in the scratchpad; serve the repo on port 0 and launch the cached chromium-1223 via PLAYWRIGHT_CORE.
+- Three `favicon.ico` 404 console errors come from the ad-hoc test server, not the app; filter "Failed to load resource".
+- test/adhoc-ui.js "met an area model" is flaky (depends on a random question appearing); reruns pass.
+- test/admin-ui.js "date range (from)" and "table newest first" still fail as of 2026-12-01, unrelated to recent apps.
+- Speech in headless tests: replace `window.speechSynthesis` / `SpeechRecognition` with fakes; speed WCPM timing by scaling `Date.now`.
+
 ## FEATURE — Benny's Book Buddy (booklog/, real-book reading log) on the AdHoc page · 2026-12-01
 - 8th and last app from the G3 English menu (2026-12-01 set: wordgarden, wordlab, fluency, wordtwins, idioms, dictionary, listen, booklog).
 - Self-reported data earns real money, so the $1 rule (badge `book-10`) needs 10 finished books EACH with a book report (one-sentence summary required), and minutes are capped at 240/day.
