@@ -1,3 +1,9 @@
+## FEATURE — Bo & Jo's Word Twins (wordtwins/, G3 homophones, multiple meanings, shades) on the AdHoc page · 2026-12-01
+- 4th app from the G3 English menu. Three lesson types share one app: sound (homophone sets), look (two-meaning words), shade (word ladders with a range slider).
+- Shades `best` questions only offer words 2+ rungs from the answer: adjacent rungs (guess/think, shout/scream) both fit and made the question a coin toss. test/wordtwins.js enforces that a far word exists.
+- Homophone sentences use `___`; a blank at the start capitalises the filled word (`fill()`), and `pick` options are capitalised too, or "they're" vs "They're" never matched.
+- Python heredoc patches choke on JS `\u{...}` regex escapes (unicodeescape error); edit those lines with the Edit tool.
+
 ## FEATURE — Fern's Fluency Flyer (fluency/, G3 repeated reading, WCPM) on the AdHoc page · 2026-12-01
 - 3rd app from the G3 English menu. Differs from Read-Aloud Rocket: same passage read 3× (cold → Fern's phrase-by-phrase model → 2 reads) with a growth chart; Rocket times single paragraph reads.
 - WCPM clock ends at the last NEW word heard, not when the Listener stops (it waits up to `opt.quiet` 5 s of silence), so the tail pause doesn't lower the score.

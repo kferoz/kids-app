@@ -92,6 +92,12 @@
       progress: function (r) { var w = r.obj("wg_words"), ks = Object.keys(w), fl = ks.filter(function (k) { return w[k] && w[k].b >= 4; }).length, st = r.obj("wg_stats"), d = r.obj("wg_days");
         var pct = st.answered ? Math.round(100 * (st.first || 0) / st.answered) : 0;
         return { done: ks.length, total: 150, label: ks.length + " of 150 words planted · " + fl + " grown to 🌸 Flower" + (st.answered ? " · " + pct + "% first try" : "") + " · " + (st.said || 0) + " own sentences said" + (d.best ? " · best streak " + d.best + " days" : "") }; } },
+    { id: "wordtwins", name: "Bo & Jo's Word Twins", emoji: "👯", grades: ["g3"], subject: "Homophones, multiple meanings & shades of meaning",
+      // lessons t1–t12 (t12 = Twin Master Challenge), wordtwins/js/data.js
+      progress: function (r) { var n = 12, l = r.obj("wt_lessons"), st = r.obj("wt_stats");
+        var ks = Object.keys(l).filter(function (k) { return l[k] && l[k].done; }), stars = ks.reduce(function (a, k) { return a + (l[k].stars || 0); }, 0);
+        var pct = st.answered ? Math.round(100 * (st.first || 0) / st.answered) : 0;
+        return { done: ks.length, total: n, label: ks.length + " of " + n + " lessons · " + stars + " of " + 3 * n + " stars" + (st.answered ? " · " + pct + "% first try" : "") }; } },
     { id: "fluency", name: "Fern's Fluency Flyer", emoji: "✈️", grades: ["g3"], subject: "Reading fluency (words a minute)",
       // 12 flights f1–f12; fl_log keeps every read {d, f, n, w: WCPM, a: accuracy %}
       progress: function (r) { var n = 12, fl = r.obj("fl_flights"), ks = Object.keys(fl).filter(function (k) { return fl[k] && fl[k].done; }), log = r.arr("fl_log");

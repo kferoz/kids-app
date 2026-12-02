@@ -93,6 +93,7 @@
     A("wordgarden", "Hazel's Word Garden", "🌱", "wordgarden/index.html", "wordgarden", "language", "practice", ["g3"], "english"),
     A("wordlab", "Pip's Word Builder Lab", "🧪", "wordlab/index.html", "wordlab", "language", "practice", ["g3"], "english"),
     A("fluency", "Fern's Fluency Flyer", "✈️", "fluency/index.html", "fluency", "language", "practice", ["g3"], "english"),
+    A("wordtwins", "Bo & Jo's Word Twins", "👯", "wordtwins/index.html", "wordtwins", "language", "practice", ["g3"], "english"),
     A("reading", "Reading Trail", "🦉", "reading/index.html", "reading", "language", "learn", ["g3"], "english"),
     A("readrocket", "Read-Aloud Rocket", "🚀", "readrocket/index.html", "readrocket", "language", "stories", ["g3"], "english"),
     A("spellingbee", "Spelling Bee", "🐝", "spellingbee/index.html", "spellingbee", "language", "practice", ["g3"], "english"),

@@ -21,6 +21,7 @@ const REWARD_APPS = [
   { id: "syllables", name: "Bongo's Syllable Beats", emoji: "🥁", url: "../syllables/index.html", cur: "sy_points", curIcon: "⭐", troph: "sy_trophies" },
   { id: "wordgarden", name: "Hazel's Word Garden", emoji: "🌱", url: "../wordgarden/index.html", cur: "wg_points", curIcon: "⭐", troph: "wg_trophies" },
   { id: "wordlab", name: "Pip's Word Builder Lab", emoji: "🧪", url: "../wordlab/index.html", cur: "wl_points", curIcon: "⭐", troph: "wl_trophies" },
+  { id: "wordtwins", name: "Bo & Jo's Word Twins", emoji: "👯", url: "../wordtwins/index.html", cur: "wt_points", curIcon: "⭐", troph: "wt_trophies" },
   { id: "fluency", name: "Fern's Fluency Flyer", emoji: "✈️", url: "../fluency/index.html", cur: "fl_points", curIcon: "⭐", troph: "fl_trophies" },
   { id: "spellingbee",name: "Spelling Bee",        emoji: "🐝", url: "../spellingbee/index.html", cur: "sb_points", curIcon: "🍯", troph: "sb_trophies" },
   { id: "writestudio",name: "Sentence Studio",    emoji: "✏️", url: "../writestudio/index.html", cur: "ws_points", curIcon: "⭐", troph: "ws_trophies" },
