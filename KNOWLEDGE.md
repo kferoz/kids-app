@@ -1,3 +1,11 @@
+## FEATURE — Pip's Word Builder Lab (wordlab/, G3 prefixes/suffixes/roots) on the AdHoc page · 2026-12-01
+- 2nd app from the G3 English menu (after Word Garden). Next suggested: Fluency Flyer (WPM read-aloud).
+- Parts notation `"un-|help|-ful"`: trailing `-` = prefix, leading `-` = suffix. test/wordlab.js requires the parts to join into the word unless a `tip` names the spelling change (sunny, happiness); `split` questions skip such words.
+- TTS spells short affixes ("re" → R-E), so `SAYP` maps each block to a speakable sound (re- → "ree", -ly → "lee").
+- Word-family fakes must be checked against real words: display, misplay, misread, nonuse, kinder are all real, so those affixes are left out of fakes.
+- Snapped blocks only touch once the meaning labels under them are hidden (`.bench.snapped .bcol small`); the labels' width kept them apart.
+- Driven tests: the kid bar's level-up/gift party (`.kb-veil`) can open mid-lesson and blocks clicks. Auto-click `.kb-ok` in an init script.
+
 ## FEATURE — Hazel's Word Garden (wordgarden/, G3 vocabulary, spaced repetition) on the AdHoc page · 2026-12-01
 - Chosen from an 8-app menu of G3 English gaps (no app taught vocabulary as its main job). Still to build, one per request: Word Builder Lab (morphemes), Fluency Flyer (WPM), Word Twins, Idiom Island, Dictionary Dash, Story Listener, Book Buddy Log.
 - Review is Leitner boxes 1–5 in `wg_words` (intervals 1/2/4/7/14 days). Second-try right keeps the box; miss drops one box; both return tomorrow. Max 2 packets/day; planting blocked at 10+ thirsty words.

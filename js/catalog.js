@@ -91,6 +91,7 @@
     A("syllables-kg", "Bongo's Syllable Beats: Clap the Beats", "🥁", "syllables/index.html#kg", "syllables", "language", "practice", ["kg"], "english"),
     A("syllables", "Bongo's Syllable Beats", "🥁", "syllables/index.html#g3", "syllables", "language", "practice", ["g3"], "english"),
     A("wordgarden", "Hazel's Word Garden", "🌱", "wordgarden/index.html", "wordgarden", "language", "practice", ["g3"], "english"),
+    A("wordlab", "Pip's Word Builder Lab", "🧪", "wordlab/index.html", "wordlab", "language", "practice", ["g3"], "english"),
     A("reading", "Reading Trail", "🦉", "reading/index.html", "reading", "language", "learn", ["g3"], "english"),
     A("readrocket", "Read-Aloud Rocket", "🚀", "readrocket/index.html", "readrocket", "language", "stories", ["g3"], "english"),
     A("spellingbee", "Spelling Bee", "🐝", "spellingbee/index.html", "spellingbee", "language", "practice", ["g3"], "english"),

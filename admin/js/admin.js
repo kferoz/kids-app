@@ -92,6 +92,12 @@
       progress: function (r) { var w = r.obj("wg_words"), ks = Object.keys(w), fl = ks.filter(function (k) { return w[k] && w[k].b >= 4; }).length, st = r.obj("wg_stats"), d = r.obj("wg_days");
         var pct = st.answered ? Math.round(100 * (st.first || 0) / st.answered) : 0;
         return { done: ks.length, total: 150, label: ks.length + " of 150 words planted · " + fl + " grown to 🌸 Flower" + (st.answered ? " · " + pct + "% first try" : "") + " · " + (st.said || 0) + " own sentences said" + (d.best ? " · best streak " + d.best + " days" : "") }; } },
+    { id: "wordlab", name: "Pip's Word Builder Lab", emoji: "🧪", grades: ["g3"], subject: "Prefixes, suffixes & roots",
+      // experiments l1–l11 (the last is the Master Challenge), wordlab/js/data.js
+      progress: function (r) { var n = 11, l = r.obj("wl_lessons"), st = r.obj("wl_stats");
+        var ks = Object.keys(l).filter(function (k) { return l[k] && l[k].done; }), stars = ks.reduce(function (a, k) { return a + (l[k].stars || 0); }, 0);
+        var pct = st.answered ? Math.round(100 * (st.first || 0) / st.answered) : 0;
+        return { done: ks.length, total: n, label: ks.length + " of " + n + " experiments · " + stars + " of " + 3 * n + " stars" + (st.answered ? " · " + pct + "% first try" : "") + " · " + (st.families || 0) + " word families built" }; } },
     { id: "spellingbee", name: "Spelling Bee", emoji: "🐝", grades: ["g3"], subject: "Spelling",
       progress: function (r) { var w = r.obj("sb_words"), m = Object.keys(w).filter(function (k) { return w[k] && w[k].m >= 2; }).length;
         var t = r.obj("sb_tests"), tn = Object.keys(t).length, jar = r.arr("sb_jar").length;
