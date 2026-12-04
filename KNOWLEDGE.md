@@ -1,3 +1,11 @@
+## FEATURE — Ozzy's Story Problem Theater (wordprob/, G3 math word problems) on the AdHoc page · 2026-12-03
+- First math app on the AdHoc page: 15 lessons from Starter (join ≤10) to G3 two-step with all four operations (CCSS 3.OA.3/4/8); w15 Master Challenge (8 of 10 first try) = $1 trophy `master`.
+- wordprob/PROMPTS.md is both the user-facing prompt sequence AND the build contract; three agents built data.js, the engine, and the wiring in parallel against it, so keep the contract in sync if fields change.
+- data.js adds fields beyond the contract that app.js relies on: `altOps` (also-correct tool, e.g. + for a missing addend), `scene.hide` (which number shows as ?), `scene.mode`, `scene.item2`, `from` (w15).
+- "How many groups" answers (w12, missing factor) can't be a part of a one-row bar, so the bar gets a second row `[{v: groups}]` with `unknown: [1,0]`.
+- Skill-specific compliments ("you knew 'more' meant subtract") are filtered by the problem's skill; picking from all of them praised the wrong thinking.
+- The Grown-up "unlock every stone" uses ../js/adminpin.js (the Hub parent PIN) and the key `wp_unlock`. test/wordprob.js re-computes 500 problems per lesson (eval(expr) === answer, bounds, bar unknown === answer).
+
 ## FINDING — Wiring a new ready-made app into the Hub (checklist) · 2026-12-01
 - Touch 8 places: js/catalog.js A(), js/syllabus.js adhoc `apps` + an Academy unit list, index.html tile, kidbar.js APPS + LOCAL, rewards/js/data.js, js/dollars.js trophy(), admin/js/admin.js APPS progress.
 - Catalog ids with a hash (`#kg`) need a handler entry in test/phase0-foundations.js; plain paths need nothing.

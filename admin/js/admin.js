@@ -92,6 +92,12 @@
       progress: function (r) { var w = r.obj("wg_words"), ks = Object.keys(w), fl = ks.filter(function (k) { return w[k] && w[k].b >= 4; }).length, st = r.obj("wg_stats"), d = r.obj("wg_days");
         var pct = st.answered ? Math.round(100 * (st.first || 0) / st.answered) : 0;
         return { done: ks.length, total: 150, label: ks.length + " of 150 words planted · " + fl + " grown to 🌸 Flower" + (st.answered ? " · " + pct + "% first try" : "") + " · " + (st.said || 0) + " own sentences said" + (d.best ? " · best streak " + d.best + " days" : "") }; } },
+    { id: "wordprob", name: "Ozzy's Story Problem Theater", emoji: "🦦", grades: ["g3"], subject: "Math word problems",
+      // lessons w01–w15 (w15 = Master Challenge), wordprob/js/data.js
+      progress: function (r) { var n = 15, l = r.obj("wp_lessons"), st = r.obj("wp_stats");
+        var ks = Object.keys(l).filter(function (k) { return l[k] && l[k].done; }), stars = ks.reduce(function (a, k) { return a + (l[k].stars || 0); }, 0);
+        var pct = st.answered ? Math.round(100 * (st.first || 0) / st.answered) : 0;
+        return { done: ks.length, total: n, label: ks.length + " of " + n + " lessons · " + stars + " of " + 3 * n + " stars" + (st.answered ? " · " + pct + "% first try" : "") }; } },
     { id: "booklog", name: "Benny's Book Buddy", emoji: "📚", grades: ["g3"], subject: "Independent reading log (real books)",
       // bl_books [{title, status, report}], bl_log [{d, min, note}]; 10 finished books with reports = $1 (badge book-10)
       progress: function (r) { var b = r.arr("bl_books"), lg = r.arr("bl_log"), fin = b.filter(function (x) { return x && x.status === "done"; }), rep = fin.filter(function (x) { return x.report && x.report.sum; }).length;
