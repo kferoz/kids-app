@@ -1,3 +1,11 @@
+## FINDING — Building an app with parallel agents (/workflows) · 2026-12-03
+- Write the data contract first (fields, globals, storage keys, scene kinds); each parallel agent builds only its own files against it.
+- Split that works: data.js ∥ index/css/app.js ∥ Hub wiring + test, then one integrator agent with all three summaries.
+- The engine agent must test with a scratchpad stub of data.js, never a stub in the repo (the data agent is writing it).
+- Content agents add fields beyond the contract; the integrator must reconcile them (wordprob: altOps, scene.hide/mode).
+- Integration-only bugs agents miss alone: compliments naming the wrong skill, an idle #toast showing over the number pad, cramped phone layouts.
+- Review the screenshots yourself after integration: bar labels like "3 vase" (should be "3 per vase") passed every automated check.
+
 ## FEATURE — Ozzy's Story Problem Theater (wordprob/, G3 math word problems) on the AdHoc page · 2026-12-03
 - First math app on the AdHoc page: 15 lessons from Starter (join ≤10) to G3 two-step with all four operations (CCSS 3.OA.3/4/8); w15 Master Challenge (8 of 10 first try) = $1 trophy `master`.
 - wordprob/PROMPTS.md is both the user-facing prompt sequence AND the build contract; three agents built data.js, the engine, and the wiring in parallel against it, so keep the contract in sync if fields change.
