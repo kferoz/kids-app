@@ -1,12 +1,10 @@
 ## FEATURE — Gigglebeak Bar Model Quest (barquest/, G3 bar models) on the AdHoc page · 2026-12-10
-- Built from a "module spec" written for a framework parent app. Here it is a no-build module: `mountBarModelQuest(container, opts)` in barquest/js/app.js. index.html is the Hub host that passes storage, onEvent→Tracker and `exitHref`.
-- The module keeps one object, `gigglebeak_v1`. The host's storage adapter mirrors `gb_points` / `gb_trophies` (= badge ids) because the Rewards Center, kidbar and dollars.js all read flat keys. Admin reads `gigglebeak_v1` directly.
-- $1 = badge `legend` (all 5 practice quests at mastery 10). This badge is extra: the spec's 9 badges had no hard-enough win.
-- kidbar's floating 🏠 hides only when a visible `<a href>` to the Hub is on screen. A `<button>` exit gets covered by it, hence the `exitHref` option that renders the exit as a real link.
-- Ratio bar stages: 0 = dashed placeholders in random order, 1 = 1 + k boxes "?", 2 = boxes numbered 1..k+1 (count step), 3 = unit values, 4 = bigger-part tag, 5 = checked (both tags). Equal problems use stages 0–3.
-- Headless speech fakes must use `Object.defineProperty(window, 'speechSynthesis', {value})`. A plain assignment silently keeps the real object in chromium-1223.
-- Screenshots taken right after a render show empty bar boxes: the pop-in uses `animation-delay` + backwards fill. Wait about 1 s before judging.
-- Hub RewardKit level-up parties (`.kb-veil .kb-ok`) pop up during long driven runs and block clicks. Drive scripts should auto-dismiss them.
+- Spec targeted a framework app; here `mountBarModelQuest()` is a no-build module, index.html is the Hub host.
+- Module state is one key `gigglebeak_v1`; host storage adapter mirrors flat `gb_points` / `gb_trophies` for Rewards, kidbar, dollars.js.
+- $1 = extra badge `legend` (all 5 practice quests at mastery 10); spec's 9 badges had no hard-enough win.
+- kidbar's floating 🏠 hides only for a visible `<a href>` to the Hub; a `<button>` exit gets covered, hence `exitHref`.
+- Ratio bar stages: 0 dashed placeholders (random order), 1 boxes "?", 2 numbered units, 3 values, 4 big tag, 5 both tags.
+- New worksheet days are data rows in data.js; test/barquest.js `ANS` and Admin's hardcoded "14" must follow.
 
 ## FINDING — Building an app with parallel agents (/workflows) · 2026-12-03
 - Write the data contract first (fields, globals, storage keys, scene kinds); each parallel agent builds only its own files against it.
@@ -38,7 +36,10 @@
 - expand() strips `'s` from HEARD words only, so targets like "teacher's" never match. Only fluency strips it from targets; others still have the gap.
 - fluency's copy adds `opt.quiet` (silence before a long read stops, 5 s there; default 4 s).
 
-## FINDING — Browser test harness quirks · 2026-12-01
+## FINDING — Browser test harness quirks · 2026-12-10
+- Fake speech needs `Object.defineProperty(window, 'speechSynthesis', {value})`; plain assignment silently keeps the real one (chromium-1223).
+- Screenshots right after render show empty animated boxes (`animation-delay` + backwards fill); wait ~1 s first.
+- RewardKit level-up parties (`.kb-veil .kb-ok`) block clicks in long driven runs; auto-dismiss them in drive scripts.
 - Drive scripts live in the scratchpad; serve the repo on port 0 and launch the cached chromium-1223 via PLAYWRIGHT_CORE.
 - Three `favicon.ico` 404 console errors come from the ad-hoc test server, not the app; filter "Failed to load resource".
 - test/adhoc-ui.js "met an area model" is flaky (depends on a random question appearing); reruns pass.
