@@ -22,6 +22,7 @@ const REWARD_APPS = [
   { id: "wordgarden", name: "Hazel's Word Garden", emoji: "🌱", url: "../wordgarden/index.html", cur: "wg_points", curIcon: "⭐", troph: "wg_trophies" },
   { id: "wordlab", name: "Pip's Word Builder Lab", emoji: "🧪", url: "../wordlab/index.html", cur: "wl_points", curIcon: "⭐", troph: "wl_trophies" },
   { id: "wordprob", name: "Ozzy's Story Problem Theater", emoji: "🦦", url: "../wordprob/index.html", cur: "wp_points", curIcon: "⭐", troph: "wp_trophies" },
+  { id: "barquest", name: "Gigglebeak Bar Model Quest", emoji: "🐤", url: "../barquest/index.html", cur: "gb_points", curIcon: "⭐", troph: "gb_trophies" },
   { id: "booklog", name: "Benny's Book Buddy", emoji: "📚", url: "../booklog/index.html", cur: "bl_points", curIcon: "⭐", troph: "bl_trophies" },
   { id: "listen", name: "Echo's Story Listener", emoji: "🎧", url: "../listen/index.html", cur: "ls_points", curIcon: "⭐", troph: "ls_trophies" },
   { id: "dictionary", name: "Dash's Dictionary Dash", emoji: "📖", url: "../dictionary/index.html", cur: "dd_points", curIcon: "⭐", troph: "dd_trophies" },

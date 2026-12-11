@@ -55,7 +55,7 @@
       note: "Print or save as PDF, with answer keys" },
     // apps: ready-made catalog apps that always show on the AdHoc page (and keep its card on
     // the Academy home for those grades even while the grown-ups' topics are switched off)
-    { id: "adhoc",     name: "AdHoc",           emoji: "🧪", color: "#868e96", setting: "adhoc", apps: ["syllables-kg", "syllables", "wordgarden", "wordlab", "fluency", "wordtwins", "idioms", "dictionary", "listen", "booklog", "wordprob"] }
+    { id: "adhoc",     name: "AdHoc",           emoji: "🧪", color: "#868e96", setting: "adhoc", apps: ["syllables-kg", "syllables", "wordgarden", "wordlab", "fluency", "wordtwins", "idioms", "dictionary", "listen", "booklog", "wordprob", "barquest"] }
   ];
   var GRADES = ["pk", "kg", "g1", "g2", "g3", "g4", "g5"];
   var MATCH = {
@@ -301,9 +301,9 @@
       math: [
         U("✖️", "Multiplication Meaning", ["I can show multiplication as equal groups and arrays.", "I can use the commutative property."], "CCSS 3.OA.1; 3.OA.5", "Y4 Multiplication", "Lgr22 Ma: multiplication", ["multiply", "homeschool-g3-math", "wordprob"]),
         U("🧠", "Times Tables to 12", ["I know every times table to 12 by heart.", "I can use facts I know to work out new ones."], "CCSS 3.OA.7", "Y4 Times tables to 12 × 12", "Lgr22 Ma: number operations", ["multiply", "timesquest", "grandprix-math", "stickerquest"]),
-        U("➗", "Division", ["I can share equally and make equal groups.", "I can use multiplication to divide."], "CCSS 3.OA.2; 3.OA.6", "Y4 Division facts", "Lgr22 Ma: division", ["homeschool-g3-math", "wordprob"]),
+        U("➗", "Division", ["I can share equally and make equal groups.", "I can use multiplication to divide."], "CCSS 3.OA.2; 3.OA.6", "Y4 Division facts", "Lgr22 Ma: division", ["homeschool-g3-math", "wordprob", "barquest"]),
         U("🔢", "Rounding and 3-Digit Numbers", ["I can round to the nearest 10 and 100.", "I can add and subtract within 1,000."], "CCSS 3.NBT.1–2", "Y4 Place value; rounding", "Lgr22 Ma: place value", ["subtraction", "piratemath"]),
-        U("🧩", "Two-Step Word Problems", ["I can solve problems with two steps.", "I can check if my answer makes sense."], "CCSS 3.OA.8", "Y4 Problem solving", "Lgr22 Ma: problem solving", ["piratemath", "piratemath-exam", "wordprob"]),
+        U("🧩", "Two-Step Word Problems", ["I can solve problems with two steps.", "I can check if my answer makes sense."], "CCSS 3.OA.8", "Y4 Problem solving", "Lgr22 Ma: problem solving", ["piratemath", "piratemath-exam", "wordprob", "barquest"]),
         U("🍰", "Fractions", ["I can name unit fractions like 1/4.", "I can place fractions on a number line and find equal ones."], "CCSS 3.NF", "Y4 Fractions", "Lgr22 Ma: rational numbers"),
         U("⏱️", "Time, Mass and Volume", ["I can tell time to the minute and find elapsed time.", "I can measure grams, kilograms and litres."], "CCSS 3.MD.1–2", "Y4 Time; Measurement", "Lgr22 Ma: measurement", ["homeschool-g3-math"]),
         U("⬛", "Area, Perimeter and Graphs", ["I can find area by counting squares and multiplying.", "I can find the perimeter of a shape.", "I can read scaled bar graphs."], "CCSS 3.MD.3–8; 3.G", "Y4 Area; perimeter; statistics", "Lgr22 Ma: geometry; statistics")

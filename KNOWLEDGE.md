@@ -1,3 +1,13 @@
+## FEATURE — Gigglebeak Bar Model Quest (barquest/, G3 bar models) on the AdHoc page · 2026-12-10
+- Built from a "module spec" written for a framework parent app. Here it is a no-build module: `mountBarModelQuest(container, opts)` in barquest/js/app.js. index.html is the Hub host that passes storage, onEvent→Tracker and `exitHref`.
+- The module keeps one object, `gigglebeak_v1`. The host's storage adapter mirrors `gb_points` / `gb_trophies` (= badge ids) because the Rewards Center, kidbar and dollars.js all read flat keys. Admin reads `gigglebeak_v1` directly.
+- $1 = badge `legend` (all 5 practice quests at mastery 10). This badge is extra: the spec's 9 badges had no hard-enough win.
+- kidbar's floating 🏠 hides only when a visible `<a href>` to the Hub is on screen. A `<button>` exit gets covered by it, hence the `exitHref` option that renders the exit as a real link.
+- Ratio bar stages: 0 = dashed placeholders in random order, 1 = 1 + k boxes "?", 2 = boxes numbered 1..k+1 (count step), 3 = unit values, 4 = bigger-part tag, 5 = checked (both tags). Equal problems use stages 0–3.
+- Headless speech fakes must use `Object.defineProperty(window, 'speechSynthesis', {value})`. A plain assignment silently keeps the real object in chromium-1223.
+- Screenshots taken right after a render show empty bar boxes: the pop-in uses `animation-delay` + backwards fill. Wait about 1 s before judging.
+- Hub RewardKit level-up parties (`.kb-veil .kb-ok`) pop up during long driven runs and block clicks. Drive scripts should auto-dismiss them.
+
 ## FINDING — Building an app with parallel agents (/workflows) · 2026-12-03
 - Write the data contract first (fields, globals, storage keys, scene kinds); each parallel agent builds only its own files against it.
 - Split that works: data.js ∥ index/css/app.js ∥ Hub wiring + test, then one integrator agent with all three summaries.

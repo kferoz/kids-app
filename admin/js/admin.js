@@ -98,6 +98,11 @@
         var ks = Object.keys(l).filter(function (k) { return l[k] && l[k].done; }), stars = ks.reduce(function (a, k) { return a + (l[k].stars || 0); }, 0);
         var pct = st.answered ? Math.round(100 * (st.first || 0) / st.answered) : 0;
         return { done: ks.length, total: n, label: ks.length + " of " + n + " lessons · " + stars + " of " + 3 * n + " stars" + (st.answered ? " · " + pct + "% first try" : "") }; } },
+    { id: "barquest", name: "Gigglebeak Bar Model Quest", emoji: "🐤", grades: ["g3"], subject: "Math bar models (equal parts, times as many)",
+      // all state in gigglebeak_v1 {points, solved, mastery {units,twice,times,bigger,mix: 0–10}, ws {A1..B10: stars}, badges}
+      progress: function (r) { var s = r.obj("gigglebeak_v1"), m = s.mastery || {}, ws = s.ws || {}, cats = ["units", "twice", "times", "bigger", "mix"];
+        var pts = cats.reduce(function (a, c) { return a + Math.min(10, +m[c] || 0); }, 0), wd = Object.keys(ws).filter(function (k) { return ws[k] > 0; }).length;
+        return { done: pts, total: 50, label: pts + " of 50 mastery points · " + (s.solved || 0) + " problems solved · " + wd + " of 14 worksheet problems" + (s.bestStreak ? " · best streak " + s.bestStreak : "") }; } },
     { id: "booklog", name: "Benny's Book Buddy", emoji: "📚", grades: ["g3"], subject: "Independent reading log (real books)",
       // bl_books [{title, status, report}], bl_log [{d, min, note}]; 10 finished books with reports = $1 (badge book-10)
       progress: function (r) { var b = r.arr("bl_books"), lg = r.arr("bl_log"), fin = b.filter(function (x) { return x && x.status === "done"; }), rep = fin.filter(function (x) { return x.report && x.report.sum; }).length;

@@ -62,6 +62,7 @@
     A("quiz-mathlab", "Math Lab: Big Numbers, Fractions & Decimals", "🧪", "quiz/index.html#mathlab", "quiz", "math", "practice", ["g4", "g5"]),
     A("multiply", "Times Table Takeoff", "✖️", "multiply/index.html", "multiply", "math", "practice", ["g3"]),
     A("wordprob", "Ozzy's Story Problem Theater", "🦦", "wordprob/index.html", "wordprob", "math", "practice", ["g3"]),
+    A("barquest", "Gigglebeak Bar Model Quest", "🐤", "barquest/index.html", "barquest", "math", "practice", ["g3"]),
     A("grandprix-math", "Turbo Grand Prix", "🏁", "grandprix/index.html", "grandprix", "math", "games", ["g3"]),
     A("piratemath", "Pirate Math Quest", "🏴‍☠️", "adventurepack/piratemath/index.html#ch1", "piratemath", "math", "practice", ["g3"]),
     A("piratemath-exam", "Captain's Grand Review", "🏴‍☠️", "adventurepack/piratemath/index.html#ch2", "piratemath", "math", "tests", ["g3"]),
