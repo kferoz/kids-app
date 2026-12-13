@@ -100,11 +100,25 @@
     { id: "mathcp", name: "Math Concepts & Problems", emoji: "📐", color: "#3b5bdb", phase: 3,
       blurb: "Numbers, shapes, measuring, graphs and word problems.",
       links: [L("Story Problems", "🦦", "../wordprob/index.html"), L("Bar Models", "🐤", "../barquest/index.html")],
-      skills: [K("m-place", "Place value"), K("m-frac", "Fractions"), K("m-geo", "Geometry"), K("m-meas", "Measurement"), K("m-time", "Time & money"), K("m-data", "Graphs & data"), K("m-est", "Estimation"), K("m-word", "Word problems")] },
+      skills: [
+        K("m-place", "Place value", "Every digit has a place", ["Read the places from the right: ones, tens, hundreds.", "A digit's value depends on its place: the 4 in 450 is 400.", "Rounding? Look at the digit just to the right. 5 or more rounds up."], "386 → 3 hundreds, 8 tens, 6 ones"),
+        K("m-frac", "Fractions", "Parts of a whole", ["The bottom number tells how many EQUAL parts.", "The top number tells how many parts you count.", "Same top number? More parts means smaller pieces."], "🍕 cut into 4, you eat 1 → 1/4"),
+        K("m-geo", "Geometry", "Sides, squares and borders", ["Triangle 3 sides, square 4, pentagon 5, hexagon 6, octagon 8.", "Area = how many squares cover the shape.", "Perimeter = add up all the sides around the outside."], "A 3 by 2 rectangle: area 6 squares, perimeter 3 + 2 + 3 + 2 = 10"),
+        K("m-meas", "Measurement", "Start at zero", ["Line the object up with the 0 on the ruler.", "Read the mark where it ends. Halfway between numbers is a half.", "12 inches = 1 foot. 100 centimeters = 1 meter."], "Pencil from 0 to 5 → 5 inches long"),
+        K("m-time", "Time & money", "Hands and coins", ["Short hand = hour. Long hand = minutes.", "Each number is 5 minutes for the long hand: count by 5s.", "Count coins from the biggest: quarters, dimes, nickels, pennies."], "Long hand on 3 → 15 minutes. 25¢ + 10¢ + 1¢ = 36¢"),
+        K("m-data", "Graphs & data", "Read the graph", ["Read the title and the labels first.", "Check the key: one picture may stand for more than 1.", "\"How many more\" means subtract."], "A bar at 7 and a bar at 4 → 7 − 4 = 3 more"),
+        K("m-est", "Estimation", "Round, then solve", ["Round each number to the nearest ten or hundred.", "Do the easy math with the round numbers.", "An estimate is close, not exact."], "48 + 31 → 50 + 30 = about 80"),
+        K("m-word", "Word problems", "Read, picture, solve", ["Read the problem two times.", "Find the question. What do you need to find?", "Join (+), take away (−), equal groups (×), share fairly (÷)."], "3 bags with 5 apples each → equal groups → 3 × 5 = 15")
+      ] },
     { id: "mathcomp", name: "Math Computation", emoji: "➕", color: "#1971c2", phase: 3,
       blurb: "Add, subtract, multiply and divide.",
       links: [L("Times Table Takeoff", "✖️", "../multiply/index.html")],
-      skills: [K("mc-add", "Addition"), K("mc-sub", "Subtraction"), K("mc-mul", "Multiplication"), K("mc-div", "Division")] },
+      skills: [
+        K("mc-add", "Addition", "Ones first", ["Line up the places: ones under ones, tens under tens.", "Add the ones first. 10 or more? Carry 1 ten.", "Work it out BEFORE you look at the choices."], "47 + 38: 7 + 8 = 15, write 5, carry 1 → 4 + 3 + 1 = 8 → 85"),
+        K("mc-sub", "Subtraction", "Borrow when you need to", ["Start with the ones.", "Top digit too small? Borrow 1 ten: it becomes 10 more ones.", "Check: answer + bottom number = top number."], "52 − 17: 12 − 7 = 5, 4 − 1 = 3 → 35"),
+        K("mc-mul", "Multiplication", "Equal groups", ["3 × 4 means 3 groups of 4.", "Skip count: 4, 8, 12.", "Tens? 4 × 30 = 4 × 3 tens = 12 tens = 120."], "6 × 7 = 42 (six 7s)"),
+        K("mc-div", "Division", "Think multiplication", ["24 ÷ 6 asks: how many 6s make 24?", "Think: ? × 6 = 24.", "Your answer is not in the list? Choose Not given."], "24 ÷ 6 = 4, because 4 × 6 = 24")
+      ] },
     { id: "science", name: "Science", emoji: "🔬", color: "#20c997", phase: 4,
       blurb: "Living things, Earth and space, and how things move.",
       links: [L("Fun Facts Explorer", "🔍", "../funfacts/index.html")],

@@ -145,7 +145,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .q-text { font-size: 1.3rem !important; font-weight: 600; line-height: 1.45; margin: 6px 0 10px; }
 .ul { text-decoration-thickness: 3px; text-underline-offset: 4px; font-weight: 700; }
 .pic { max-width: 380px; margin: 0 auto 6px; }
-.ip-svg { width: 100%; height: auto; }
+.ip-svg { display: block; width: 100%; height: auto; margin: 0 auto; }
 .sv-title { font: 600 16px "Fredoka", sans-serif; fill: #23312a; }
 .sv-num, .sv-lab { font: 14px "Fredoka", sans-serif; fill: #23312a; }
 .sv-clock { font: 600 19px "Fredoka", sans-serif; fill: #23312a; }
@@ -228,3 +228,13 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .ctx { background: #f8f9fa; border: 2px dashed #ced4da; border-radius: 14px; padding: 10px 14px; margin: 4px 0 8px; font-size: 1.12rem; line-height: 1.55; text-align: left; }
 .ctx .blank { display: inline-block; min-width: 3.5em; border-bottom: 3px solid var(--main); color: transparent; }
 .fmt-mistake .opt, .fmt-usage .opt { font-size: 1.25rem; letter-spacing: .01em; }
+
+/* Phase 3: Math */
+.sv-icon { font-size: 26px; }
+.sv-coin { font: 700 13px "Fredoka", sans-serif; fill: #23312a; }
+.vert { display: inline-grid; justify-items: end; font: 600 2rem/1.15 "Fredoka", monospace; font-variant-numeric: tabular-nums; padding: 6px 18px 2px; margin: 0 auto 8px; border-radius: 14px; background: #f8f9fa; }
+.vert .op { border-bottom: 4px solid #343a40; padding-left: .3em; }
+.vert .op b { margin-right: .35em; }
+.vert .ans { min-height: 1.15em; }
+.q-card .vert-wrap { text-align: center; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

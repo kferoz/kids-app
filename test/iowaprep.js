@@ -4,6 +4,8 @@ const IP = require('../iowaprep/js/data.js');
 require('../iowaprep/js/items-tour.js');
 require('../iowaprep/js/items-reading.js');
 require('../iowaprep/js/items-language.js');
+require('../iowaprep/js/items-math.js');
+require('../iowaprep/js/gen-math.js');
 const LG = require('../iowaprep/js/logic.js');
 const SVG = require('../iowaprep/js/svg.js');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
@@ -94,6 +96,68 @@ Object.entries(IP.passages).forEach(([id, P]) => {
 // numbers in the lemonade inference question must add up
 ok(5 + 9 === 14, 'lemonade sum');
 
+/* ---------- math computation: re-compute every generated problem ---------- */
+{
+  const OPS = { '+': (a, b) => a + b, '−': (a, b) => a - b, '×': (a, b) => a * b, '÷': (a, b) => a / b };
+  const check = (it, tag) => {
+    const m = it.q.match(/^(\d+) ([+−×÷]) (\d+) =$/);
+    ok(m, `${tag}: question must look like "a + b ="`); if (!m) return;
+    const want = OPS[m[2]](+m[1], +m[3]);
+    ok(Number.isInteger(want) && want > 0, `${tag}: answer must be a whole number > 0 (${it.q} ${want})`);
+    ok(it.ans === want, `${tag}: stored answer ${it.ans} ≠ ${want}`);
+    const nums = it.o.slice(0, 4).map(Number);
+    ok(nums.every(n => Number.isInteger(n) && n > 0), `${tag}: choices must be whole numbers > 0`);
+    ok(nums.every((n, i) => !i || n > nums[i - 1]), `${tag}: choices go smallest first`);
+    if (it.a === 4) ok(!nums.includes(want), `${tag}: Not given, but ${want} is a choice`);
+    else ok(nums[it.a] === want && nums.filter(n => n === want).length === 1, `${tag}: o[a] must be ${want}`);
+    ok(it.why.includes(String(want)), `${tag}: why must show the answer`);
+    if (it.vert) ok(it.vert[0] === +m[1] && it.vert[2] === +m[3] && it.vert[1] === m[2], `${tag}: vertical form must match`);
+  };
+  const G = IP.gen, rnd = G.seeded(42);
+  let n = 0;
+  G.kinds.forEach(k => ['e', 'm', 'h'].forEach(d => { for (let i = 0; i < 700; i++) { check(G.make(k, rnd, d, i % 4 === 0), `gen ${k}/${d}#${i}`); n++; } }));
+  // grade rules: easy + and − never regroup, medium/hard always do
+  const carry = (a, b) => (a % 10) + (b % 10) >= 10 || (Math.floor(a / 10) % 10) + (Math.floor(b / 10) % 10) >= 10;
+  for (let i = 0; i < 300; i++) {
+    const e = G.make('mc-add', rnd, 'e', false), [a, , b] = e.vert; ok(!carry(a, b), `easy addition must not carry: ${e.q}`);
+    const m = G.make('mc-add', rnd, 'm', false); ok((m.vert[0] % 10) + (m.vert[2] % 10) >= 10 && m.ans < 100, `medium addition carries ones, under 100: ${m.q}`);
+    const s = G.make('mc-sub', rnd, 'e', false); ok(s.vert[0] % 10 >= s.vert[2] % 10, `easy subtraction must not borrow: ${s.q}`);
+    const h = G.make('mc-sub', rnd, 'h', false); ok(h.ans > 0 && h.vert[0] < 1000, `hard subtraction stays 3-digit: ${h.q}`);
+    const dv = G.make('mc-div', rnd, 'h', false), q = dv.q.match(/(\d+) ÷ (\d+)/); ok(+q[2] >= 6 && +q[2] <= 9, `hard division by 6–9: ${dv.q}`);
+  }
+  // the fixed pool: re-check, and "Not given" is right about 1 in 4
+  const pool = IP.items.filter(i => i.sub === 'mathcomp');
+  pool.forEach(i => check(i, i.id));
+  ok(pool.length === 96, 'computation pool: 4 skills × 3 levels × 8');
+  const ng = pool.filter(i => i.a === 4).length / pool.length;
+  ok(ng >= 0.2 && ng <= 0.3, `Not given is right ${Math.round(ng * 100)}% of the time`);
+  ok(new Set(pool.filter(i => i.a < 4).map(i => i.a)).size >= 3, 'computation answers sit in 3+ positions');
+  // a fresh load rebuilds exactly the same pool (ids keep their meaning)
+  delete require.cache[require.resolve('../iowaprep/js/gen-math.js')];
+  const before = IP.items.length; require('../iowaprep/js/gen-math.js');
+  const again = IP.items.slice(before); IP.items.length = before;
+  ok(again.length === pool.length && again.every((x, i) => x.id === pool[i].id && x.q === pool[i].q && x.o.join() === pool[i].o.join()), 'the seeded pool is the same every load');
+  console.log('  re-computed ' + n + ' generated problems');
+}
+
+/* ---------- picture kit ---------- */
+{
+  const want = ['bar', 'clock', 'ruler', 'numline', 'frac', 'picto', 'array', 'grid', 'shape', 'rect', 'coins'];
+  want.forEach(k => ok(SVG.kinds.includes(k), 'svg kit has ' + k));
+  const used = new Set(IP.items.filter(i => i.svg).map(i => i.svg.k));
+  want.forEach(k => ok(used.has(k), 'some question uses the ' + k + ' picture'));
+  IP.items.filter(i => i.svg).forEach(i => { const out = SVG.draw(i.svg, i.alt); ok(!/NaN|undefined/.test(out), i.id + ': picture has NaN/undefined'); });
+  // the coins in a money picture add up to the answer
+  const VAL = { q: 25, d: 10, n: 5, p: 1 };
+  IP.items.filter(i => i.svg && i.svg.k === 'coins').forEach(i => ok(i.svg.c.split('').reduce((t, c) => t + VAL[c], 0) + '¢' === i.o[i.a], i.id + ': coins must add up to the answer'));
+  // ruler: the answer names the crayon's length
+  IP.items.filter(i => i.svg && i.svg.k === 'ruler').forEach(i => { const L = i.svg.obj, txt = (Math.floor(L) || '') + (L % 1 ? ' 1/2' : ''); ok(i.o[i.a] === String(txt).trim() + ' inches', i.id + ': ruler answer ' + i.o[i.a] + ' vs ' + L); });
+  // bar graph answers that are sums or differences
+  ok(IP.items.find(i => i.id === 'md7').o[0] === String([8, 6, 4, 2].reduce((a, b) => a + b)), 'md7 sum');
+  ok(IP.items.find(i => i.id === 'md5').o[0] === String((3 + 5 + 2) * 2), 'md5 picto total');
+  ok(IP.items.find(i => i.id === 'mg6').svg.cells.length === 10, 'mg6 area = 10 cells');
+}
+
 /* ---------- logic ---------- */
 {
   const sk = {}, now = Date.UTC(2026, 11, 13, 12);
@@ -132,7 +196,7 @@ ok(5 + 9 === 14, 'lemonade sum');
 
 /* ---------- app & Hub wiring ---------- */
 const html = read('iowaprep/index.html');
-['js/data.js', 'js/items-tour.js', 'js/items-reading.js', 'js/items-language.js', 'js/svg.js', 'js/logic.js', 'js/app.js'].forEach(f => ok(html.includes('src="' + f + '"'), 'index.html loads ' + f));
+['js/data.js', 'js/items-tour.js', 'js/items-reading.js', 'js/items-language.js', 'js/items-math.js', 'js/gen-math.js', 'js/svg.js', 'js/logic.js', 'js/app.js'].forEach(f => ok(html.includes('src="' + f + '"'), 'index.html loads ' + f));
 ok(html.indexOf('../js/profile-store.js') < html.indexOf('../js/voice.js') && html.indexOf('../js/voice.js') < html.indexOf('../js/activitydb.js') && html.indexOf('../js/activitydb.js') < html.indexOf('data-app="iowaprep"'), 'script order: profile-store → voice → activitydb → tracker');
 ok(html.indexOf('js/data.js') < html.indexOf('js/items-tour.js'), 'data.js before the item files');
 ok(read('js/catalog.js').includes('A("iowaprep"'), 'js/catalog.js needs iowaprep');

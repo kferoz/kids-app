@@ -1,4 +1,4 @@
-## FEATURE — Scout's Test Trek (iowaprep/, G3 Iowa-style test prep) Phases 1–2 · 2026-12-13
+## FEATURE — Scout's Test Trek (iowaprep/, G3 Iowa-style test prep) Phases 1–3 · 2026-12-13
 - Planned from six AI answers in docs/iowa/. It is only the Iowa layer: formats, mastery map, planner, mock tests. Each camp links out to existing apps instead of copying their content. Phases and the contract are in iowaprep/PROMPTS.md.
 - Reading is practised one passage at a time; each answer updates its own skill. Five per-skill questions would mean reading five stories.
 - Option order: mc4/passage/listen/pic are shuffled (author `a: 0`). mistake/usage/notgiven keep their order like the real test, and the test checks their answers sit in 3+ positions.
@@ -9,6 +9,10 @@
 - Phase 2 (Language block, 195 items): fixed-order `mistake` items with single-word parts (spelling lists) are shuffled at runtime, keeping "No mistakes" last. Sentence-part items (capitals, punctuation) cannot be shuffled, and pickItems sorts e→m→h, so author `a` so the easy items are not always A, B, C.
 - `keep: true` stops shuffling for numbered choices ("Sentence 1…4", "Before 1"), so `a` is not 0 there. `ctx` is a ≤60-word paragraph box above the question, and "___" shows as a blank line.
 - Listening items carry the question at the end of `say`. After it, Scout reads "The choices are: A. …", because the camp promises no reading is needed.
+- Phase 3 (Math): Computation is a SEEDED pool from gen-math.js (mulberry32, seed per skill/level/index), not live random. Item ids like `mca-e3` must keep meaning the same problem, because mastery `seen` is keyed by id. The test reloads the file and checks the pool is identical.
+- "Not given" answers are fixed at 2 of every 8 items (index % 4 === 2), not left to chance. That keeps E right about 25% of the time. Number choices are sorted smallest first, like the real test, so the answer's position varies naturally.
+- Speech: say() turns −, ×, ÷ and a trailing = into words, and "3/4" into "3 fourths". Otherwise voices read "1/4" as a date.
+- IP_SVG.draw caps each picture at 1.4× its viewBox width. Without that, small drawings (a 160px circle) fill a 380px box and look huge.
 - Python `open(p,"w")` on Windows writes CRLF and turns the whole file into a diff. Pass `newline="\n"` or run `sed -i 's/\r$//'` afterwards.
 
 ## FEATURE — Gigglebeak Bar Model Quest (barquest/, G3 bar models) on the AdHoc page · 2026-12-10

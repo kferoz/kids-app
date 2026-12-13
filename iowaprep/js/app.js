@@ -76,7 +76,8 @@
     var my = ++speakToken;
     speechSynthesis.cancel();
     return new Promise(function (res) {
-      var t = plain(text).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "").replace(/_+/g, "blank").replace(/[●◐✓✗]/g, "");
+      var t = plain(text).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "").replace(/_+/g, "blank").replace(/[●◐✓✗]/g, "")
+        .replace(/ − /g, " minus ").replace(/ × /g, " times ").replace(/ ÷ /g, " divided by ").replace(/ =$/, " equals").replace(/(\d) (\d\/\d)/g, "$1 and $2").replace(/\b(\d+)\/(\d+)\b/g, fracWords);
       var u = new SpeechSynthesisUtterance(t), done = false;
       u.lang = "en-US"; u.rate = rate || 0.92; u.pitch = 1.1;
       function fin() { if (!done) { done = true; res(my === speakToken); } }
@@ -85,6 +86,9 @@
       speechSynthesis.speak(u);
     });
   }
+  // 3/4 → "3 fourths", 1/2 → "1 half": a voice reads "1/4" as a date otherwise
+  var DEN = { 1: ["whole", "wholes"], 2: ["half", "halves"], 3: ["third", "thirds"], 4: ["fourth", "fourths"], 5: ["fifth", "fifths"], 6: ["sixth", "sixths"], 8: ["eighth", "eighths"], 10: ["tenth", "tenths"] };
+  function fracWords(m, n, d) { var w = DEN[d]; return w ? n + " " + w[+n === 1 ? 0 : 1] : n + " over " + d; }
   function hush() { speakToken++; if (window.speechSynthesis) speechSynthesis.cancel(); }
   var actx = null;
   function tone(freqs, dur, type, gap, vol) {
@@ -305,7 +309,8 @@
       '<div class="card q-card fmt-' + it.fmt + '">' +
         (it.svg ? '<div class="pic">' + SVG.draw(it.svg, it.alt) + "</div>" : "") +
         (it.ctx ? '<div class="ctx">' + md(it.ctx).replace(/_{3,}/g, '<span class="blank">______</span>') + "</div>" : "") +
-        '<p class="q-text">' + md(prompt) + "</p>" +
+        (it.vert ? '<div class="vert-wrap"><div class="vert" aria-hidden="true"><span>' + it.vert[0] + '</span><span class="op"><b>' + it.vert[1] + "</b>" + it.vert[2] + '</span><span class="ans"></span></div></div>' : "") +
+        '<p class="q-text">' + (it.vert ? (it.vert[1] === "+" ? "Add." : "Subtract.") + ' <span class="sr">' + esc(prompt) + "</span>" : md(prompt)) + "</p>" +
         (listen ? '<div class="row"><button class="btn go" id="hearBtn">🔊 Hear it again</button><button class="btn ghost" id="wordsBtn">👀 Show the words</button></div><p class="say-text" id="sayText"' + (noVoice ? "" : " hidden") + ">" + esc(it.say) + "</p>" : "") +
         '<div class="opts" role="group" aria-label="Answer choices">' + q.opts.map(function (o, i) {
           return '<button class="opt" data-i="' + i + '"><span class="let">' + LET[i] + '</span><span class="o-text">' + md(o) + "</span></button>";

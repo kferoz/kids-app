@@ -20,10 +20,10 @@ Every question is original. The app says it is independent practice and gives no
    - Spelling: vowel patterns, adding endings, sound-alike words, tricky words (`mistake`)
    - Capitalization and Punctuation, 4 skills each (`mistake`)
    - Written Expression: usage and complete sentences (`usage`), topic sentences and order (`mc4` with `ctx`)
-3. Math:
-   - Concepts & Problems items
-   - Computation generators with "Not given", re-computed in the test
-   - SVG kit: ruler, number line, fraction strip, pictograph, array, area grid
+3. ✅ Math:
+   - Concepts & Problems (`items-math.js`): 66 items over 8 skills (place value, fractions, geometry, measurement, time & money, graphs, estimation, word problems)
+   - Computation (`gen-math.js`): a seeded pool of 96 "Not given" items (+ − × ÷, 3 levels × 8 each). The test re-computes 8,400 fresh problems.
+   - SVG kit: ruler, number line, fraction strip/circle, pictograph, array, area grid, shapes, labeled rectangle, coins
 4. Science + Social Studies, with SVG maps and diagrams.
 5. Diagnostic + planner:
    - a 36-item adaptive diagnostic
@@ -57,6 +57,8 @@ Every question is original. The app says it is independent practice and gives no
   say? the text Scout reads aloud (fmt listen)
   svg? IP_SVG spec, alt (fmt pic)
   ctx? a short paragraph in a box above the question (≤ 60 words; "___" shows as a blank)
+  vert? [a, op, b] shows + / − problems stacked (notgiven)
+  ans? the generator's own answer (computation)
   keep? true = don't shuffle (numbered choices like "Sentence 1"…"Sentence 4"); a may be any index }
 ```
 
