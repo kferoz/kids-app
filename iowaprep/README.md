@@ -18,6 +18,12 @@ The questions look like the real test:
 - read-aloud Listening
 - graphs and clocks
 
+Camps open so far:
+- Reading and Vocabulary (Phase 1)
+- Word Analysis, Listening, Spelling, Capitalization, Punctuation and Written Expression (Phase 2)
+
+Math, Science and Social Studies come in later phases.
+
 Kids get two tries. After a miss, Scout suggests the 💡 hint, and the wrong choice is crossed out.
 
 **Grown-ups** (parent PIN):

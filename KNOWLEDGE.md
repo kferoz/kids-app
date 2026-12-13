@@ -1,4 +1,4 @@
-## FEATURE — Scout's Test Trek (iowaprep/, G3 Iowa-style test prep) Phase 1 · 2026-12-13
+## FEATURE — Scout's Test Trek (iowaprep/, G3 Iowa-style test prep) Phases 1–2 · 2026-12-13
 - Planned from six AI answers in docs/iowa/. It is only the Iowa layer: formats, mastery map, planner, mock tests. Each camp links out to existing apps instead of copying their content. Phases and the contract are in iowaprep/PROMPTS.md.
 - Reading is practised one passage at a time; each answer updates its own skill. Five per-skill questions would mean reading five stories.
 - Option order: mc4/passage/listen/pic are shuffled (author `a: 0`). mistake/usage/notgiven keep their order like the real test, and the test checks their answers sit in 3+ positions.
@@ -6,6 +6,10 @@
 - Camp on/off switches and the test date live in the global `hub_iowa`; that is a family-wide school choice, not a per-kid one.
 - Driven tests: the profile-store prefix is "k"+id+"::", so kid id `k1` stores `kk1::ip_points`. Inside the page, getItem goes through the shim: read the bare key, or list localStorage.key(i).
 - Usage items need a time clue ("Yesterday, Sam [[runned]]…"), or a present-tense choice is also correct.
+- Phase 2 (Language block, 195 items): fixed-order `mistake` items with single-word parts (spelling lists) are shuffled at runtime, keeping "No mistakes" last. Sentence-part items (capitals, punctuation) cannot be shuffled, and pickItems sorts e→m→h, so author `a` so the easy items are not always A, B, C.
+- `keep: true` stops shuffling for numbered choices ("Sentence 1…4", "Before 1"), so `a` is not 0 there. `ctx` is a ≤60-word paragraph box above the question, and "___" shows as a blank line.
+- Listening items carry the question at the end of `say`. After it, Scout reads "The choices are: A. …", because the camp promises no reading is needed.
+- Python `open(p,"w")` on Windows writes CRLF and turns the whole file into a diff. Pass `newline="\n"` or run `sed -i 's/\r$//'` afterwards.
 
 ## FEATURE — Gigglebeak Bar Model Quest (barquest/, G3 bar models) on the AdHoc page · 2026-12-10
 - Spec targeted a framework app; here `mountBarModelQuest()` is a no-build module, index.html is the Hub host.

@@ -223,3 +223,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 @keyframes pop { 0% { transform: scale(.6); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
 @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Phase 2: Language block */
+.ctx { background: #f8f9fa; border: 2px dashed #ced4da; border-radius: 14px; padding: 10px 14px; margin: 4px 0 8px; font-size: 1.12rem; line-height: 1.55; text-align: left; }
+.ctx .blank { display: inline-block; min-width: 3.5em; border-bottom: 3px solid var(--main); color: transparent; }
+.fmt-mistake .opt, .fmt-usage .opt { font-size: 1.25rem; letter-spacing: .01em; }

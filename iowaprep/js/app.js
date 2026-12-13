@@ -253,7 +253,9 @@
   // shuffle choices where the real test would not care about order
   function prepare(it) {
     var order = it.o.map(function (o, i) { return i; });
-    if (SHUFFLE[it.fmt]) order = shuffle(order);
+    if (SHUFFLE[it.fmt] && !it.keep) order = shuffle(order);     // keep: numbered choices ("Sentence 1"…) stay in order
+    // a spelling list of single words can be mixed too; "No mistakes" always stays last
+    else if (it.fmt === "mistake" && it.o.slice(0, 3).every(function (w) { return !/\s/.test(w); })) order = shuffle([0, 1, 2]).concat(3);
     return { it: it, opts: order.map(function (i) { return it.o[i]; }), good: order.indexOf(it.a), tries: 0, hinted: false, over: false, crossed: [] };
   }
 
@@ -302,6 +304,7 @@
       scoutRow(listen ? "Listen carefully!" : "Take your time. You can do this!") +
       '<div class="card q-card fmt-' + it.fmt + '">' +
         (it.svg ? '<div class="pic">' + SVG.draw(it.svg, it.alt) + "</div>" : "") +
+        (it.ctx ? '<div class="ctx">' + md(it.ctx).replace(/_{3,}/g, '<span class="blank">______</span>') + "</div>" : "") +
         '<p class="q-text">' + md(prompt) + "</p>" +
         (listen ? '<div class="row"><button class="btn go" id="hearBtn">🔊 Hear it again</button><button class="btn ghost" id="wordsBtn">👀 Show the words</button></div><p class="say-text" id="sayText"' + (noVoice ? "" : " hidden") + ">" + esc(it.say) + "</p>" : "") +
         '<div class="opts" role="group" aria-label="Answer choices">' + q.opts.map(function (o, i) {
@@ -312,11 +315,13 @@
         '<p class="hint" id="hintText" hidden></p>' +
       "</div>" + '<div class="row nav" id="qNav"></div>';
     bindPassage();
-    var speakQ = function () { say(listen ? it.say + " " + q.opts.join(". ") : plain(prompt) + " " + q.opts.map(function (o, i) { return LET[i] + ". " + o; }).join(". ")); };
+    var choices = function () { return q.opts.map(function (o, i) { return LET[i] + ". " + o; }).join(". "); };
+    var speakQ = function () { say(listen ? it.say + " " + choices() : (it.ctx ? plain(it.ctx) + " " : "") + plain(prompt) + " " + choices()); };
     if (listen) {
       $("hearBtn").onclick = function () { say(it.say, 0.88); };
       $("wordsBtn").onclick = function () { $("sayText").hidden = false; };
-      say(it.say, 0.88);
+      // Listening needs no reading: Scout reads the story, then the choices
+      say(it.say, 0.88).then(function (ok) { if (ok && Q && Q.items[Q.i] === q && !q.over) say("The choices are: " + choices()); });
     } else speakQ();
     $("readQ").onclick = speakQ;
     $("hintBtn").onclick = function () {

@@ -3,6 +3,7 @@ const fs = require('fs'), path = require('path');
 const IP = require('../iowaprep/js/data.js');
 require('../iowaprep/js/items-tour.js');
 require('../iowaprep/js/items-reading.js');
+require('../iowaprep/js/items-language.js');
 const LG = require('../iowaprep/js/logic.js');
 const SVG = require('../iowaprep/js/svg.js');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
@@ -41,7 +42,11 @@ IP.items.forEach(it => {
   if (it.fmt === 'mistake') ok(it.o[3] === 'No mistakes', `${tag}: last option must be "No mistakes"`);
   if (it.fmt === 'notgiven') ok(it.o[4] === 'Not given', `${tag}: last option must be "Not given"`);
   if (it.fmt === 'usage') ok(/\[\[.+\]\]/.test(it.q) && it.o[3] === 'Correct as it is', `${tag}: usage needs [[part]] and "Correct as it is"`);
-  if (it.fmt === 'listen') ok(it.say && words(it.say) >= 8, `${tag}: listen needs the spoken text in say`);
+  if (it.fmt === 'listen') ok(it.say && words(it.say) >= 8 && /\?$/.test(it.say), `${tag}: listen needs the spoken text in say, ending with the question`);
+  if (it.ctx) ok(words(it.ctx) <= 60, `${tag}: ctx over 60 words`);
+  if (it.keep) ok(!FIXED.includes(it.fmt), `${tag}: keep only matters for shuffled formats`);
+  // a misspelled spelling word must not show up in its own explanation
+  if (it.sub === 'spell' && it.fmt === 'mistake' && it.a < 3 && !/\s/.test(it.o[it.a])) ok(!new RegExp('\\b' + it.o[it.a] + '\\b', 'i').test(it.why), `${tag}: why repeats the misspelling ${it.o[it.a]}`);
   if (it.fmt === 'pic') { ok(it.svg && SVG.kinds.includes(it.svg.k), `${tag}: pic needs a known svg kind`); ok(it.alt && words(it.alt) >= 5, `${tag}: pic needs alt text`); ok(SVG.draw(it.svg, it.alt).includes('role="img"'), `${tag}: svg must draw`); }
   if (it.fmt === 'passage') ok(IP.passages[it.p], `${tag}: unknown passage ${it.p}`);
   if (FIXED.includes(it.fmt)) fixedA.push(it.a);
@@ -49,6 +54,17 @@ IP.items.forEach(it => {
 });
 // fixed-order formats must not always hide the answer in the same spot
 if (fixedA.length >= 4) ok(new Set(fixedA).size >= 3, 'fixed-order answers sit in too few positions: ' + fixedA);
+
+// per skill: fixed-order answers move around, and "No mistakes" / "Correct as it is" is right sometimes, not mostly
+Object.entries(perSkill).forEach(([k, its]) => {
+  const fx = its.filter(i => FIXED.includes(i.fmt) && i.fmt !== 'notgiven');
+  if (fx.length < 6) return;
+  ok(new Set(fx.map(i => i.a)).size >= 3, `${k}: answers sit in too few positions`);
+  const none = fx.filter(i => i.a === 3).length / fx.length;
+  ok(none >= 0.1 && none <= 0.4, `${k}: "No mistakes"/"Correct as it is" is right ${Math.round(none * 100)}% of the time (aim 10–40%)`);
+});
+// a mistake item's three parts are different and none is blank
+IP.items.filter(i => i.fmt === 'mistake').forEach(i => ok(i.o.slice(0, 3).every(x => String(x).trim()), `${i.id}: blank part`));
 
 // every skill of a ready camp has enough questions for a 5-question quest
 IP.subtests.forEach(s => {
@@ -116,7 +132,7 @@ ok(5 + 9 === 14, 'lemonade sum');
 
 /* ---------- app & Hub wiring ---------- */
 const html = read('iowaprep/index.html');
-['js/data.js', 'js/items-tour.js', 'js/items-reading.js', 'js/svg.js', 'js/logic.js', 'js/app.js'].forEach(f => ok(html.includes('src="' + f + '"'), 'index.html loads ' + f));
+['js/data.js', 'js/items-tour.js', 'js/items-reading.js', 'js/items-language.js', 'js/svg.js', 'js/logic.js', 'js/app.js'].forEach(f => ok(html.includes('src="' + f + '"'), 'index.html loads ' + f));
 ok(html.indexOf('../js/profile-store.js') < html.indexOf('../js/voice.js') && html.indexOf('../js/voice.js') < html.indexOf('../js/activitydb.js') && html.indexOf('../js/activitydb.js') < html.indexOf('data-app="iowaprep"'), 'script order: profile-store → voice → activitydb → tracker');
 ok(html.indexOf('js/data.js') < html.indexOf('js/items-tour.js'), 'data.js before the item files');
 ok(read('js/catalog.js').includes('A("iowaprep"'), 'js/catalog.js needs iowaprep');

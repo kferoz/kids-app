@@ -46,27 +46,57 @@
     { id: "wordan", name: "Word Analysis", emoji: "🧩", color: "#ae3ec9", phase: 2,
       blurb: "Sounds, word parts and syllables.",
       links: [L("Pip's Word Builder Lab", "🧪", "../wordlab/index.html"), L("Syllable Beats", "🥁", "../syllables/index.html#g3")],
-      skills: [K("wa-vowel", "Vowel sounds"), K("wa-cons", "Blends & digraphs"), K("wa-affix", "Prefixes & suffixes"), K("wa-syll", "Syllables"), K("wa-compound", "Compound words")] },
+      skills: [
+        K("wa-vowel", "Vowel sounds", "Listen for the vowel", ["Say the word slowly and stretch the middle.", "Different letters can make the same sound: boat, snow, home.", "Match the SOUND, not the letters!"], "rain → long a. Same sound: play ✔ (not cat)"),
+        K("wa-cons", "Blends & digraphs", "Two letters, one job", ["sh, ch, th, wh and ph each make ONE new sound.", "In a blend like st or bl, you hear BOTH letters.", "Say the start or end of the word out loud."], "ship → /sh/. Same start: shell ✔ (not sip)"),
+        K("wa-affix", "Prefixes & suffixes", "Find the base word", ["Cover the prefix or suffix and find the base word.", "un- and dis- mean not. re- means again. pre- means before.", "-ful means full of. -less means without. -er can mean a person who."], "un + kind = not kind. help + less = without help."),
+        K("wa-syll", "Syllables", "Clap the beats", ["Clap each beat as you say the word.", "Every syllable has one vowel sound.", "Count the claps, not the letters."], "but-ter-fly → 3 claps = 3 syllables"),
+        K("wa-compound", "Compound words", "Two words make one", ["A compound word is two whole words stuck together.", "Cover one half. Is the other half a real word too?", "The parts give a clue to the meaning."], "sun + flower = sunflower 🌻")
+      ] },
     { id: "listen", name: "Listening", emoji: "🎧", color: "#0c8599", phase: 2,
       blurb: "Listen to Scout, then answer. No reading needed!",
       links: [L("Echo's Story Listener", "🎧", "../listen/index.html")],
-      skills: [K("l-detail", "Listening for details"), K("l-follow", "Following directions"), K("l-infer", "Listening inference")] },
+      skills: [
+        K("l-detail", "Listening for details", "Catch the details", ["Listen for who, what, where and when.", "Make a picture in your head as Scout talks.", "Tap 🔊 Hear it again if you need to."], "\"Ben fed his fish at seven.\" Who? Ben. What? fed his fish. When? at seven."),
+        K("l-follow", "Following directions", "Do it step by step", ["Listen for order words: first, next, then, last.", "Count the steps on your fingers.", "Check every part of the direction, not just one."], "\"Draw a star, then color it red.\" Step 1: star. Step 2: red."),
+        K("l-infer", "Listening inference", "Hear the clues", ["Scout won't say the answer out loud.", "Listen for clues: sounds, feelings, places.", "Clues + what you know = the answer."], "\"She grabbed a towel and her goggles.\" → She is going swimming!")
+      ] },
     { id: "spell", name: "Spelling", emoji: "✏️", color: "#e8590c", phase: 2,
       blurb: "Spot the word that is spelled wrong.",
       links: [L("Buzzy's Spelling Bee", "🐝", "../spellingbee/index.html")],
-      skills: [K("s-vowel", "Vowel patterns"), K("s-rules", "Adding endings"), K("s-homo", "Sound-alike words"), K("s-tricky", "Tricky words")] },
+      skills: [
+        K("s-vowel", "Vowel patterns", "Look at the vowel team", ["Long vowels often use a team: ai, ay, ee, ea, oa, ow.", "Magic e makes the vowel say its name: hop → hope.", "Picture the word. Does it LOOK right?"], "trane ✖ → train ✔ (ai in the middle)"),
+        K("s-rules", "Adding endings", "Ending rules", ["Short vowel + one consonant? Double it: hop → hopping.", "Word ends in e? Drop the e: bake → baking.", "Consonant + y? Change y to i: cry → cried."], "run + ing = running ✔ (not runing)"),
+        K("s-homo", "Sound-alike words", "Same sound, different word", ["Some words sound the same but mean different things.", "Read the whole phrase to know which word fits.", "two = 2, too = also, to = toward."], "\"a pair of shoes\" ✔ not \"a pear of shoes\" 🍐"),
+        K("s-tricky", "Tricky words", "Snap a photo with your eyes", ["Some words break the rules. Learn how they look.", "Spot the tricky part: friend has \"ie\".", "Say it in a funny way to remember: Wed-NES-day."], "becuz ✖ → because ✔")
+      ] },
     { id: "caps", name: "Capitalization", emoji: "🔠", color: "#d6336c", phase: 2,
       blurb: "Find the missing or extra capital letter.",
       links: [L("Sentence Studio", "✏️", "../writestudio/index.html"), L("Grammar Galaxy", "🪐", "../grammar/index.html")],
-      skills: [K("c-names", "Names & places"), K("c-dates", "Days, months & holidays"), K("c-titles", "Titles"), K("c-start", "Sentence starts & I")] },
+      skills: [
+        K("c-names", "Names & places", "Special names get capitals", ["People and pets: Ana, Rover.", "Places: Texas, Main Street, Lake Erie.", "Just \"the park\" or \"my street\"? No capital."], "We visited Chicago with Uncle Ray."),
+        K("c-dates", "Days, months & holidays", "Calendar words", ["Days: Monday, Friday.", "Months: May, October. Holidays: Thanksgiving.", "Seasons are NOT special: winter, spring."], "On Friday, March 3, we had no school."),
+        K("c-titles", "Titles", "Capital the big words", ["Books and movies: capital first, last and big words.", "Small words like a, the, of stay small inside.", "Titles for people too: Dr. Lee, Mrs. Diaz."], "Charlie and the Big Red Barn"),
+        K("c-start", "Sentence starts & I", "Starts and I", ["Every sentence starts with a capital.", "The word I is always a capital.", "A quote starts with a capital: Mom said, \"Come in.\""], "Today I read a book. It was fun.")
+      ] },
     { id: "punct", name: "Punctuation", emoji: "❗", color: "#f08c00", phase: 2,
       blurb: "Periods, question marks, commas and more.",
       links: [L("Sentence Studio", "✏️", "../writestudio/index.html"), L("Grammar Galaxy", "🪐", "../grammar/index.html")],
-      skills: [K("p-end", "End marks"), K("p-comma", "Commas"), K("p-apos", "Apostrophes"), K("p-quote", "Quotation marks")] },
+      skills: [
+        K("p-end", "End marks", "How does it end?", ["Telling sentence → period .", "Asking sentence → question mark ?", "Strong feeling → exclamation mark !"], "Where is my hat? (asking → ?)"),
+        K("p-comma", "Commas", "Commas are tiny pauses", ["Dates: May 5, 2026. Places: Austin, Texas.", "Lists: apples, pears, and plums.", "Letters: Dear Sam, … Love, Ana"], "We met on June 2, 2025, in Dallas, Texas."),
+        K("p-apos", "Apostrophes", "Who owns it? What is missing?", ["Owning: the dog's bone.", "Short words: do not → don't, it is → it's.", "Just more than one (cats)? No apostrophe!"], "Kim's bike can't go fast."),
+        K("p-quote", "Quotation marks", "Hug the talking", ["Quotation marks go around the exact words someone says.", "Put the comma or end mark INSIDE them.", "Words like said and asked stay outside."], "\"Let's go,\" said Dad.")
+      ] },
     { id: "written", name: "Written Expression", emoji: "📝", color: "#5c940d", phase: 2,
       blurb: "Pick the best way to write it.",
       links: [L("Sentence Studio", "✏️", "../writestudio/index.html")],
-      skills: [K("we-usage", "Word usage"), K("we-sentence", "Complete sentences"), K("we-topic", "Topic sentences"), K("we-order", "Order & details")] },
+      skills: [
+        K("we-usage", "Word usage", "Does it sound right?", ["Read it with each choice. Which sounds right?", "Check the time: yesterday → past tense.", "One or many? He runs. They run."], "Yesterday we goed home ✖ → Yesterday we went home ✔"),
+        K("we-sentence", "Complete sentences", "Who + what they do", ["A sentence needs a WHO (subject) and a DOES (verb).", "Two sentences mashed together need fixing.", "Join with and, but or so, or split with a period."], "\"Ran to the bus.\" Who ran? Add it: \"Lee ran to the bus.\""),
+        K("we-topic", "Topic sentences", "The umbrella sentence", ["A topic sentence tells what the whole paragraph is about.", "Every detail fits under it, like an umbrella.", "A sentence that does not fit does not belong."], "Topic: Dogs make great pets. Details: they play, they protect, they love you."),
+        K("we-order", "Order & details", "Put it in order", ["Stories and how-to steps go in time order.", "Look for first, next, then and finally.", "Pick the detail that tells MORE about the topic."], "First crack the egg. Next stir it. Then cook it.")
+      ] },
     { id: "mathcp", name: "Math Concepts & Problems", emoji: "📐", color: "#3b5bdb", phase: 3,
       blurb: "Numbers, shapes, measuring, graphs and word problems.",
       links: [L("Story Problems", "🦦", "../wordprob/index.html"), L("Bar Models", "🐤", "../barquest/index.html")],

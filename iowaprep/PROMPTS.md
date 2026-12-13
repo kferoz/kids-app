@@ -14,12 +14,12 @@ Every question is original. The app says it is independent practice and gives no
 
 ## Phases
 1. ✅ Foundation + Reading/Vocabulary: Trail Map, engine for all 7 formats, answer-sheet bubbles, Test Tour, 8 passages, 5 vocabulary skills, Grown-up corner (date, camp switches, skill table).
-2. Language block:
-   - Word Analysis
-   - Listening (`listen`)
-   - Spelling (`mistake`)
-   - Capitalization and Punctuation (`mistake`)
-   - Written Expression (`usage`)
+2. ✅ Language block (`items-language.js`, 195 items, 24 skills):
+   - Word Analysis: vowel sounds, blends and digraphs, prefixes and suffixes, syllables, compound words (`mc4`)
+   - Listening: details, following directions, inference (`listen`; Scout reads the choices too)
+   - Spelling: vowel patterns, adding endings, sound-alike words, tricky words (`mistake`)
+   - Capitalization and Punctuation, 4 skills each (`mistake`)
+   - Written Expression: usage and complete sentences (`usage`), topic sentences and order (`mc4` with `ctx`)
 3. Math:
    - Concepts & Problems items
    - Computation generators with "Not given", re-computed in the test
@@ -55,20 +55,23 @@ Every question is original. The app says it is independent practice and gives no
 { id, sub, skill, d: "e"|"m"|"h", fmt, q, o: [...], a, hint, why,
   p?   passage id (fmt passage)
   say? the text Scout reads aloud (fmt listen)
-  svg? IP_SVG spec, alt (fmt pic) }
+  svg? IP_SVG spec, alt (fmt pic)
+  ctx? a short paragraph in a box above the question (≤ 60 words; "___" shows as a blank)
+  keep? true = don't shuffle (numbered choices like "Sentence 1"…"Sentence 4"); a may be any index }
 ```
 
 | fmt | options | order | notes |
 |---|---|---|---|
 | mc4 | 4 | shuffled | `*word*` underlines |
 | passage | 4 | shuffled | 5–6 items per passage, 4+ skills |
-| listen | 4 | shuffled | `say` is hidden until "Show the words" |
+| listen | 4 | shuffled | `say` ends with the question and stays hidden until "Show the words" |
 | pic | 4 | shuffled | `svg` + `alt` (5+ words) |
 | mistake | 3 parts + "No mistakes" | fixed | spelling, capitals, punctuation |
 | usage | 3 + "Correct as it is" | fixed | `[[underlined part]]` in q |
 | notgiven | 4 + "Not given" | fixed | computation |
 
-- In shuffled formats, write the right answer first (`a: 0`). For fixed formats, vary `a`; the test checks that the answers sit in different positions.
+- In shuffled formats, write the right answer first (`a: 0`), unless the item has `keep`. A `mistake` item whose 3 parts are single words (a spelling list) is mixed at runtime, with "No mistakes" kept last. For fixed formats, vary `a`; the test checks that the answers sit in different positions.
+- In each fixed-format skill, "No mistakes" / "Correct as it is" should be right 10–40% of the time.
 - Limits: questions ≤ 30 words, options ≤ 14 words, passages ≤ 200 words with an average sentence ≤ 14 words.
 
 ### Passages: `IP.addPassages({ id: { title, emoji, kind, poem?, text: [...] } })`
