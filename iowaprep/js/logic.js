@@ -198,6 +198,56 @@
     return (hist || []).filter(function (h) { return h.sub !== "tour" && h.k !== "diag" && weekOf(today(h.t)) === wk; }).length;
   }
 
+  /* ---------- practice tests ----------
+     testItems: a section from one camp's questions. Stories stay whole
+     (whole passages until there are about n questions); otherwise the
+     skills take turns and difficulty is mixed about 3 easy : 4 medium :
+     3 hard, unseen questions first. The section runs easy → hard, like
+     the real test. seen = {itemId: true} across all skills. */
+  function testItems(pool, n, rnd, seen) {
+    rnd = rnd || Math.random; seen = seen || {};
+    var D = { e: 0, m: 1, h: 2 };
+    var fresh = function (it) { return seen[it.id] ? 1 : 0; };
+    if (pool.some(function (it) { return it.p; })) {
+      var groups = {};
+      pool.forEach(function (it) { if (it.p) (groups[it.p] = groups[it.p] || []).push(it); });
+      var ps = Object.keys(groups).map(function (p) { return { p: p, f: groups[p].filter(fresh).length / groups[p].length + rnd() * 0.5 }; })
+        .sort(function (a, b) { return a.f - b.f; });
+      var out = [];
+      for (var i = 0; i < ps.length && out.length < n - 2; i++) out = out.concat(groups[ps[i].p]);
+      return out;
+    }
+    // greedy: each pick scores unseen (+3), a difficulty the mix still needs (+2),
+    // and a skill picked fewer times so far (−1 per earlier pick); random breaks ties
+    var want = { e: Math.round(n * 0.3), h: Math.round(n * 0.3) }; want.m = n - want.e - want.h;
+    var left = pool.slice(), picked = [], perSkill = {};
+    while (picked.length < n && left.length) {
+      var best = -1, bestScore = -1e9;
+      for (var j = 0; j < left.length; j++) {
+        var it = left[j], sc = (seen[it.id] ? 0 : 3) + (want[it.d] > 0 ? 2 : 0) - (perSkill[it.skill] || 0) + rnd() * 0.5;
+        if (sc > bestScore) { bestScore = sc; best = j; }
+      }
+      var got = left.splice(best, 1)[0];
+      picked.push(got); want[got.d]--; perSkill[got.skill] = (perSkill[got.skill] || 0) + 1;
+    }
+    return picked.sort(function (a, b) { return D[a.d] - D[b.d]; });
+  }
+  // answers[i] = chosen option index (in the prepared order) or null
+  function testScore(items, answers) {
+    var right = 0, bySkill = {};
+    items.forEach(function (q, i) {
+      var ok = answers[i] === q.good, k = q.it.skill;
+      bySkill[k] = bySkill[k] || { right: 0, n: 0 }; bySkill[k].n++;
+      if (ok) { right++; bySkill[k].right++; }
+    });
+    return { right: right, n: items.length, pct: items.length ? Math.round(100 * right / items.length) : 0, bySkill: bySkill, blank: answers.filter(function (a) { return a == null; }).length };
+  }
+  // the gentle pace bar: 0 → 1 over the suggested time, with a calm word
+  function pace(elapsedMs, n) {
+    var r = elapsedMs / (n * 60000);
+    return { r: Math.min(1, r), word: r < 0.5 ? "🐢 Plenty of time" : r < 0.85 ? "⏳ About halfway there" : r < 1 ? "🙂 Almost at the suggested time" : "🌼 Past the suggested time. Finish calmly!" };
+  }
+
   // for grown-ups: plain numbers per skill
   function report(r) {
     if (!r || !r.n) return { level: "new", n: 0, acc: 0, hint: 0, lucky: 0 };
@@ -208,7 +258,8 @@
   var api = { LEVELS: LEVELS, GAP: GAP, today: today, blank: blank, rec: rec, scoreAnswer: scoreAnswer, avg: avg, level: level,
     levelInfo: levelInfo, levelRank: levelRank, answer: answer, endQuest: endQuest, isDue: isDue, pickItems: pickItems,
     todaysQuest: todaysQuest, campLevel: campLevel, report: report,
-    diagNextDiff: diagNextDiff, diagBand: diagBand, BANDS: BANDS, campNeed: campNeed, weekOf: weekOf, weekPlan: weekPlan, questsThisWeek: questsThisWeek };
+    diagNextDiff: diagNextDiff, diagBand: diagBand, BANDS: BANDS, campNeed: campNeed, weekOf: weekOf, weekPlan: weekPlan, questsThisWeek: questsThisWeek,
+    testItems: testItems, testScore: testScore, pace: pace };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.IPLogic = api;
 })(typeof window !== "undefined" ? window : this);

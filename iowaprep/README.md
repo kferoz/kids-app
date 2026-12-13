@@ -26,6 +26,8 @@ Camps open so far:
 
 **🔎 Starting Check**: 3 adaptive questions per camp, in 4 short parts. It sets the starting point for the **weekly plan**: each week, two focus camps (the ones that need it most) and a small quest goal. The plan counts back from the test date that grown-ups set.
 
+**📝 Practice Tests**: mini tests per camp, plus the Big Practice Test (one section per camp, over several days). They work like the real test: one try, no hints, skip and come back, an answer sheet and an optional gentle pace bar. Then you review your mistakes. Two $1 challenges: 80%+ on the whole Big Practice Test, and every camp at 🌳.
+
 Kids get two tries. After a miss, Scout suggests the 💡 hint, and the wrong choice is crossed out.
 
 **Grown-ups** (parent PIN):

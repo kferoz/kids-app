@@ -29,10 +29,10 @@ Every question is original. The app says it is independent practice and gives no
    - 🔎 Starting Check: 4 parts (Reading & Words, Language, Math, Science & Social), 3 adaptive questions per camp (36 in all): medium first, then harder after a right answer or easier after a miss. One try, no hints, neutral feedback. Saved in `ip_v1.diag { subs: {camp: {right, n, at}}, parts, skipped }`.
    - Weekly plan (`IPLogic.weekPlan`): the 2 neediest camps are this week's focus, and Today's Quest prefers them. Stages: learn → practice (last 4 weeks) → rest (last 3 days). Week goal: 5 / 4 / 2 quests. Kids see "This week" and its dots, never a countdown.
    - Grown-ups: the plan table, Starting Check results, and "Needs a boost" skills with "practice more in…" links
-6. Practice tests:
-   - mini sections and a full practice test split over days
-   - the pace bar, bubble sheet and mistake review
-   - $1 challenges: a full test at ≥80%, and all 12 camps 🌳
+6. ✅ Practice tests (📝 on the Trail Map):
+   - Mini tests: 10 questions from one camp. The Big Practice Test: one 8-question section per camp, saved section by section over days (`ip_v1.tests { mini: {camp: {last, best, at}}, full: { sec: {camp: {right, n, at}}, best, last } }`).
+   - Test rules: one changeable answer, no hints, skip and come back (a skipped-questions warning at Finish), a full answer-sheet row per question, a gentle pace bar (1 min per question, kid toggle `ip_v1.pace`, never stops), mistake review with the answer and why.
+   - $1 challenges in `ip_trophies` and js/dollars.js: `full-test` (whole Big Practice Test ≥ 80%) and `all-camps` (every camp that is switched on at 🌳 or better).
 7. Rewards and breaks + Admin Iowa tab:
    - 2 brain-break games
    - the heatmap

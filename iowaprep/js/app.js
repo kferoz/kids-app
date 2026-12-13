@@ -56,6 +56,8 @@
   V.skills = obj(V.skills); V.stickers = arr(V.stickers); V.done = obj(V.done); V.hist = arr(V.hist);
   V.quests = +V.quests || 0; V.jokes = +V.jokes || 0;
   V.diag = obj(V.diag); V.diag.subs = obj(V.diag.subs); V.diag.parts = obj(V.diag.parts);   // Starting Check results
+  V.tests = obj(V.tests); V.tests.mini = obj(V.tests.mini); V.tests.full = obj(V.tests.full); V.tests.full.sec = obj(V.tests.full.sec);   // practice tests
+  if (V.pace == null) V.pace = true;
   var S = { points: +get(K.pts, 0) || 0, mute: localStorage.getItem(K.mute) === "1" };
   function cfg() { var c = obj(get(K.cfg, {})); c.off = arr(c.off); return c; }
   function save() { put(K.v, V); put(K.stk, V.stickers); put(K.pts, S.points); if (get(K.tro, null) == null) put(K.tro, []); }
@@ -180,7 +182,7 @@
      HOME: the Trail Map
      ============================================================ */
   function home() {
-    hush(); Q = null;
+    hush(); stopPace(); Q = null; T = null;
     setTop("Scout's Test Trek", false);
     var name = ME ? ME.name : "";
     var hello = (name ? "Hoo-hoo, " + name + "! " : "Hoo-hoo! ") + "I'm Scout. Let's hike the Test Trek, one camp at a time!";
@@ -199,11 +201,13 @@
           (s.ready && !s.tour ? leaf(lv) : "") + (due ? '<span class="due" title="Review time">⏰</span>' : "") + "</button></li>";
       }).join("") + "</ol>" +
       '<div class="home-btns"><button class="btn" id="stkBtn">🎟️ Sticker Book</button><button class="btn" id="jokeBtn">😂 Joke Vault <span class="badge">' + V.jokes + "</span></button>" +
-        '<button class="btn" id="diagBtn">🔎 Starting Check</button><button class="btn" id="leafBtn">🌳 What do the leaves mean?</button><button class="btn ghost" id="grownBtn">👪 Grown-ups</button></div>' +
+        '<button class="btn" id="testBtn">📝 Practice Tests</button><button class="btn" id="diagBtn">🔎 Starting Check</button><button class="btn" id="leafBtn">🌳 What do the leaves mean?</button><button class="btn ghost" id="grownBtn">👪 Grown-ups</button></div>' +
       '<p class="disclaimer">Iowa-style practice made for this app. These are not real Iowa Assessments questions, and the app does not give official scores.</p>';
     talk(hello);
     if (tq) $("todayBtn").onclick = function () { sfx.tap(); if (tq.diag) diagHome(); else startQuest(tq); };
     $("diagBtn").onclick = function () { sfx.tap(); diagHome(); };
+    $("testBtn").onclick = function () { sfx.tap(); testsHome(); };
+    if ($("weekTest")) $("weekTest").onclick = function () { sfx.tap(); testsHome(); };
     view.querySelectorAll("[data-focus]").forEach(function (b) { b.onclick = function () { sfx.tap(); camp(b.getAttribute("data-focus")); }; });
     view.querySelectorAll("[data-c]").forEach(function (b) { b.onclick = function () { sfx.tap(); camp(b.getAttribute("data-c")); }; });
     $("stkBtn").onclick = stickerBook; $("jokeBtn").onclick = jokeVault; $("leafBtn").onclick = leafKey; $("grownBtn").onclick = grownUps;
@@ -447,6 +451,7 @@
 
   function checkStickers() {
     var got = [];
+    checkAllCamps();
     function give(id) { if (V.stickers.indexOf(id) >= 0) return; V.stickers.push(id); var s = D.stickers.filter(function (x) { return x.id === id; })[0]; if (s) got.push(s); }
     [[1, "q1"], [5, "q5"], [10, "q10"], [25, "q25"]].forEach(function (m) { if (V.quests >= m[0]) give(m[1]); });
     if (tourDone()) give("camp-tour");
@@ -474,6 +479,7 @@
     return '<div class="week"><div class="w-head"><b>🗓️ This week</b><span class="w-dots" title="' + Math.min(done, goal) + " of " + goal + ' quests">' + dots + "</span></div>" +
       "<p>" + esc(STAGE_KID[P.stage]) + "</p>" +
       (P.focus.length ? '<div class="w-focus">' + P.focus.map(function (id) { var s = BY[id]; return '<button class="chip" data-focus="' + id + '" style="--cc:' + s.color + '">' + s.emoji + " " + esc(s.name) + "</button>"; }).join("") + "</div>" : "") +
+      (P.stage === "practice" ? '<button class="btn go" id="weekTest">📝 Try a practice test</button>' : "") +
       (done >= goal ? '<p class="w-done">🎉 Week goal done! Extra quests still grow your leaves.</p>' : "") + "</div>";
   }
   function dayStr(day, opts) { return new Date(day * 86400000).toLocaleDateString(undefined, Object.assign({ timeZone: "UTC" }, opts || { month: "short", day: "numeric" })); }
@@ -500,9 +506,20 @@
         '<p class="small left">Later weeks are a forecast. Each Monday the plan looks again at what has grown and picks the camps that need it most.</p>' : "") +
       "<h3>🔎 Starting Check</h3>" + (diagRows ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Camp</th><th>Result</th><th>Right</th><th>Date</th></tr></thead><tbody>' + diagRows + "</tbody></table></div>" +
         '<p class="small left">3 questions per camp that get easier or harder as your child answers. It only sets a starting point; quests soon take over.</p>' : "<p class=\"left\">Not taken yet. It's on the Trail Map (🔎 Starting Check).</p>") +
+      testsHtml() +
       "<h3>🌱 Needs a boost</h3>" + (weak.length ? '<ul class="hist">' + weak.map(function (w) {
         return "<li>" + w.s.emoji + " <b>" + esc(w.k.name) + "</b> (" + esc(w.s.name) + ")" + ((w.s.links || []).length ? ": practice more in " + w.s.links.map(function (l) { return '<a href="' + l.href + '">' + l.emoji + " " + esc(l.name) + "</a>"; }).join(", ") : "") + "</li>";
       }).join("") + "</ul>" : "<p class=\"left\">Nothing yet. Skills show up here after 3+ answers at 🌱.</p>");
+  }
+
+  function testsHtml() {
+    var F = fullState(), rows = F.camps.map(function (c) {
+      var sec = V.tests.full.sec[c.id], m = V.tests.mini[c.id];
+      return "<tr><td>" + c.emoji + " " + esc(c.name) + "</td><td>" + (sec ? sec.right + " of " + sec.n : "–") + "</td><td>" + (m ? m.last + "% (best " + m.best + "%)" : "–") + "</td></tr>";
+    }).join("");
+    return "<h3>📝 Practice tests</h3>" + '<p class="left">Big Practice Test: ' + F.done.length + " of " + F.camps.length + " sections" + (F.n ? ", " + F.pct + "% right so far" : "") + (V.tests.full.best != null ? " · best whole test " + V.tests.full.best + "%" : "") + "</p>" +
+      '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Camp</th><th>Big test section</th><th>Mini test: last (best)</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+      '<p class="small left">Tests use one try and no hints, like the real thing. The pace bar is a gentle guide (about 1 minute a question) and never stops a test. $1 challenges: 80%+ on the whole Big Practice Test, and every camp at 🌳.</p>';
   }
 
   /* ============================================================
@@ -608,6 +625,191 @@
   }
 
   /* ============================================================
+     PRACTICE TESTS (Phase 6)
+     Mini tests: 10 questions from one camp. The Big Practice Test:
+     one 8-question section per camp, done over several days.
+     Test rules, like the real thing: one answer per question (you
+     may change it before you finish), no hints, skip and come back,
+     a full answer sheet, and an optional, gentle pace bar that never
+     stops the test. Mistakes are reviewed at the end.
+     ============================================================ */
+  var T = null, paceTimer = null;
+  var TIPS = ["Read ALL the choices before you pick.", "Not sure? Skip it, then come back at the end.", "Cross out answers you know are wrong.", "Check your answer sheet: one bubble for each question.",
+    "Reading questions? Look back in the story. That's allowed!", "Math: work it out first, then find your answer in the list.", "Take a deep breath. Calm brains think best."];
+  function trophies() { return arr(get(K.tro, [])); }
+  function giveTrophy(id, title) {
+    var t = trophies(); if (t.indexOf(id) >= 0) return false;
+    t.push(id); put(K.tro, t);
+    if (window.Tracker && Tracker.log) Tracker.log("trophy", "won", { item: title });
+    return true;
+  }
+  // $1 challenge: every camp that is switched on has grown to 🌳 or ⭐
+  function checkAllCamps() {
+    var camps = SUBS.filter(function (s) { return !s.tour && s.ready && !isOff(s); });
+    if (camps.length && camps.every(function (s) { return LG.levelRank(LG.campLevel(s, V.skills)) >= 3; }) && giveTrophy("all-camps", "Every camp grown to Proficient"))
+      setTimeout(function () { popup("<h2>🏆 Super challenge!</h2><p>Every camp has grown to 🌳! That earns a real dollar: ask a grown-up to check the Dollar Bank.</p>", "Hooray!"); confetti(80); sfx.fanfare(); }, 1200);
+  }
+  function testCamps() { return SUBS.filter(function (s) { return !s.tour && s.ready && !isOff(s); }); }
+  function fullState() {
+    var F = V.tests.full, camps = testCamps(), done = camps.filter(function (s) { return F.sec[s.id]; });
+    var right = done.reduce(function (a, s) { return a + F.sec[s.id].right; }, 0), n = done.reduce(function (a, s) { return a + F.sec[s.id].n; }, 0);
+    return { camps: camps, done: done, right: right, n: n, pct: n ? Math.round(100 * right / n) : 0, finished: done.length === camps.length };
+  }
+  function testsHome() {
+    hush(); stopPace(); Q = null; T = null;
+    setTop("📝 Practice Tests", true);
+    var F = fullState(), tro = trophies();
+    var msg = "Practice tests feel like the real test: one try, no hints. Skip a hard one and come back. You've got this!";
+    view.innerHTML = scoutRow(msg) +
+      '<div class="card big-test"><h3>🏔️ The Big Practice Test</h3><p>One short section for each camp. Do one or two a day!</p>' +
+        '<div class="secs">' + F.camps.map(function (s) { var r = V.tests.full.sec[s.id]; return '<button class="sec-dot' + (r ? " done" : "") + '" data-full="' + s.id + '" title="' + esc(s.name) + '"><span>' + s.emoji + "</span><small>" + (r ? r.right + "/" + r.n : "▶") + "</small></button>"; }).join("") + "</div>" +
+        "<p><b>" + F.done.length + " of " + F.camps.length + " sections done</b>" + (F.n ? " · " + F.pct + "% right so far" : "") + "</p>" +
+        (F.finished ? '<button class="btn" id="fullAgain">🔁 Start a new Big Practice Test</button>' : '<button class="btn go big" id="fullGo">' + (F.done.length ? "Next section ➜" : "Start ➜") + "</button>") +
+        (V.tests.full.best != null ? '<p class="small">Best whole test: ' + V.tests.full.best + "%</p>" : "") + "</div>" +
+      '<div class="card"><h3>⚡ Mini tests</h3><p class="small">10 questions from one camp.</p><div class="pgrid">' + F.camps.map(function (s) {
+        var m = V.tests.mini[s.id];
+        return '<button class="pcard" data-mini="' + s.id + '"><span class="p-emoji">' + s.emoji + "</span><b>" + esc(s.name) + "</b><small>" + (m ? "Best " + m.best + "%" : "Not tried yet") + "</small></button>";
+      }).join("") + "</div></div>" +
+      '<div class="card"><h3>🏆 $1 challenges</h3><ul class="grow left">' +
+        "<li>" + (tro.indexOf("full-test") >= 0 ? "✅" : "⬜") + " Score 80% or more on the whole Big Practice Test</li>" +
+        "<li>" + (tro.indexOf("all-camps") >= 0 ? "✅" : "⬜") + " Grow every camp to 🌳 Proficient</li></ul></div>" +
+      '<label class="tg pace-tg"><input type="checkbox" id="paceTg"' + (V.pace ? " checked" : "") + "> ⏳ Show the gentle pace bar</label>";
+    talk(msg);
+    view.querySelectorAll("[data-mini]").forEach(function (b) { b.onclick = function () { sfx.tap(); startTest("mini", b.getAttribute("data-mini")); }; });
+    view.querySelectorAll("[data-full]").forEach(function (b) { b.onclick = function () { sfx.tap(); startTest("full", b.getAttribute("data-full")); }; });
+    if ($("fullGo")) $("fullGo").onclick = function () { sfx.tap(); startTest("full", F.camps.filter(function (s) { return !V.tests.full.sec[s.id]; })[0].id); };
+    if ($("fullAgain")) $("fullAgain").onclick = function () { V.tests.full.sec = {}; save(); testsHome(); };
+    $("paceTg").onchange = function () { V.pace = this.checked; save(); };
+  }
+  function startTest(kind, sid) {
+    var s = BY[sid], pool = [];
+    s.skills.forEach(function (k) { pool = pool.concat(ITEMS_OF[k.id]); });
+    var seen = {}; s.skills.forEach(function (k) { Object.keys(obj((V.skills[k.id] || {}).seen)).forEach(function (id) { seen[id] = 1; }); });
+    var items = LG.testItems(pool, kind === "full" ? 8 : 10, Math.random, seen);
+    if (!items.length) { toast("🚧 Nothing here yet!"); return; }
+    T = { kind: kind, sub: s, items: items.map(prepare), ans: items.map(function () { return null; }), i: 0, t0: Date.now(), done: false, tip: pick(TIPS) };
+    if (window.Tracker && Tracker.log) Tracker.log("lesson", "start", { item: "Practice test: " + s.name });
+    setTop("📝 " + s.emoji + " " + s.name, true);
+    view.innerHTML = scoutRow("Smart tip: " + T.tip) + '<div class="card"><h3>' + (kind === "full" ? "🏔️ Big Practice Test: " : "⚡ Mini test: ") + s.emoji + " " + esc(s.name) + "</h3>" +
+      "<p>" + T.items.length + " questions · one answer each · no hints</p><p>💡 " + esc(T.tip) + "</p></div>" +
+      '<div class="row nav"><span></span><button class="btn go big" id="tGo">I\'m ready! ➜</button></div>';
+    say("Smart tip: " + T.tip);
+    $("tGo").onclick = function () { hush(); T.t0 = Date.now(); startPace(); testAsk(); };
+  }
+  function startPace() { stopPace(); if (V.pace) paceTimer = setInterval(drawPace, 5000); }
+  function stopPace() { if (paceTimer) { clearInterval(paceTimer); paceTimer = null; } }
+  function drawPace() {
+    var b = $("paceBar"); if (!b || !T) return;
+    var P = LG.pace(Date.now() - T.t0, T.items.length);
+    b.querySelector("i").style.width = Math.round(P.r * 100) + "%"; b.querySelector("span").textContent = P.word;
+  }
+  function testAsk() {
+    var q = T.items[T.i], it = q.it, n = T.items.length, listen = it.fmt === "listen";
+    var noVoice = S.mute || !window.speechSynthesis;
+    view.innerHTML =
+      (V.pace ? '<div class="pace" id="paceBar"><i></i><span></span></div>' : "") +
+      '<div class="t-sheet" aria-label="Answer sheet">' + T.items.map(function (x, i) {
+        return '<button class="t-row' + (i === T.i ? " now" : "") + (T.ans[i] != null ? " ans" : "") + '" data-go="' + i + '"><b>' + (i + 1) + "</b>" + x.opts.map(function (o, j) { return '<i class="' + (T.ans[i] === j ? "on" : "") + '">' + LET[j] + "</i>"; }).join("") + "</button>";
+      }).join("") + "</div>" +
+      (it.p ? passageCard(it.p, window.innerWidth >= 700) : "") +
+      '<div class="card q-card fmt-' + it.fmt + '" id="tCard"><p class="t-num">Question ' + (T.i + 1) + " of " + n + "</p>" +
+        (it.svg ? '<div class="pic">' + SVG.draw(it.svg, it.alt) + "</div>" : "") +
+        (it.ctx ? '<div class="ctx">' + md(it.ctx).replace(/_{3,}/g, '<span class="blank">______</span>') + "</div>" : "") +
+        (it.vert ? '<div class="vert-wrap"><div class="vert" aria-hidden="true"><span>' + it.vert[0] + '</span><span class="op"><b>' + it.vert[1] + "</b>" + it.vert[2] + '</span><span class="ans"></span></div></div>' : "") +
+        '<p class="q-text">' + (it.vert ? (it.vert[1] === "+" ? "Add." : "Subtract.") + ' <span class="sr">' + esc(it.q) + "</span>" : md(it.q)) + "</p>" +
+        (listen ? '<div class="row"><button class="btn go" id="hearBtn">🔊 Hear it again</button><button class="btn ghost" id="wordsBtn">👀 Show the words</button></div><p class="say-text" id="sayText"' + (noVoice ? "" : " hidden") + ">" + esc(it.say) + "</p>" : "") +
+        '<div class="opts" role="group" aria-label="Answer choices">' + q.opts.map(function (o, i) {
+          return '<button class="opt' + (T.ans[T.i] === i ? " picked" : "") + '" data-i="' + i + '"><span class="let">' + LET[i] + '</span><span class="o-text">' + md(o) + "</span></button>";
+        }).join("") + "</div>" +
+        '<div class="row tools"><button class="btn ghost" id="readQ">🔊 Read it</button></div>' +
+      "</div>" +
+      '<div class="row nav"><button class="btn ghost" id="tPrev"' + (T.i ? "" : " disabled") + ">◀ Back</button>" +
+        (T.i < n - 1 ? '<button class="btn ' + (T.ans[T.i] != null ? "go" : "ghost") + '" id="tNext">' + (T.ans[T.i] != null ? "Next ▶" : "Skip for now ▶") + "</button>" : "") +
+        '<button class="btn ' + (T.i === n - 1 ? "go big" : "ghost") + '" id="tDone">✅ Finish</button></div>';
+    drawPace();
+    var choices = function () { return q.opts.map(function (o, i) { return LET[i] + ". " + o; }).join(". "); };
+    var speakQ = function () { say(listen ? it.say + " The choices are: " + choices() : (it.ctx ? plain(it.ctx) + " " : "") + plain(it.q) + " " + choices()); };
+    $("readQ").onclick = speakQ;
+    if (listen) { $("hearBtn").onclick = function () { say(it.say, 0.88); }; $("wordsBtn").onclick = function () { $("sayText").hidden = false; }; speakQ(); }
+    var rp = $("readP"); if (rp) rp.onclick = function (e) { e.preventDefault(); e.stopPropagation(); var P = D.passages[it.p]; say(P.title + ". " + P.text.map(function (t) { return t.replace(/^## |^> /, ""); }).join(" "), 0.88); };
+    view.querySelectorAll(".opt").forEach(function (b) { b.onclick = function () { testPick(+b.getAttribute("data-i")); }; });
+    view.querySelectorAll("[data-go]").forEach(function (b) { b.onclick = function () { hush(); T.i = +b.getAttribute("data-go"); testAsk(); }; });
+    $("tPrev").onclick = function () { hush(); if (T.i) { T.i--; testAsk(); } };
+    if ($("tNext")) $("tNext").onclick = function () { hush(); T.i++; testAsk(); };
+    $("tDone").onclick = function () { hush(); testFinishAsk(); };
+  }
+  function testPick(i) {
+    T.ans[T.i] = i; sfx.tap();
+    view.querySelectorAll(".opt").forEach(function (b, j) { b.classList.toggle("picked", j === i); });
+    var row = view.querySelector('[data-go="' + T.i + '"]');
+    if (row) { row.classList.add("ans"); row.querySelectorAll("i").forEach(function (x, j) { x.className = j === i ? "on" : ""; }); }
+    var nx = $("tNext"); if (nx) { nx.textContent = "Next ▶"; nx.className = "btn go"; nx.focus(); }
+  }
+  // leaving mid-test: nothing to lose if nothing is answered; otherwise ask in the app (no browser dialogs)
+  function confirmLeave() {
+    if (T.ans.every(function (a) { return a == null; })) return true;
+    var d = popup("<h2>Leave this test?</h2><p>Your answers in this section will not be saved.</p>" + '<button class="btn ghost" id="leaveYes">Leave the test</button>', "Keep going");
+    $("leaveYes").onclick = function () { d.remove(); stopPace(); testsHome(); };
+    return false;
+  }
+  function testFinishAsk() {
+    var blank = T.ans.filter(function (a) { return a == null; }).length;
+    if (!blank) { testFinish(); return; }
+    var d = popup("<h2>🤔 " + blank + " skipped</h2><p>You skipped " + blank + " question" + (blank > 1 ? "s" : "") + ". A guess is better than a blank! Go back to " + (blank > 1 ? "them" : "it") + "?</p>" +
+      '<button class="btn ghost" id="finAnyway">Finish anyway</button>', "↩️ Go back");
+    d.querySelector("[data-close]").addEventListener("click", function () { T.i = T.ans.indexOf(null); testAsk(); });
+    $("finAnyway").onclick = function () { d.remove(); testFinish(); };
+  }
+  function testFinish() {
+    stopPace(); hush();
+    T.done = true;
+    var R = LG.testScore(T.items, T.ans), now = Date.now(), s = T.sub;
+    T.items.forEach(function (q, i) { var ok = T.ans[i] === q.good; LG.answer(V.skills, q.it.skill, q.it.id, ok ? 0 : 1, false, ok); });
+    if (window.Tracker) T.items.forEach(function (q, i) { Tracker.answer(T.ans[i] === q.good, "Iowa practice test: " + s.name, { item: q.it.id, fmt: q.it.fmt }); });
+    var extra = "";
+    if (T.kind === "mini") {
+      var m = V.tests.mini[s.id] = obj(V.tests.mini[s.id]); m.last = R.pct; m.best = Math.max(m.best || 0, R.pct); m.at = now;
+    } else {
+      V.tests.full.sec[s.id] = { right: R.right, n: R.n, at: now };
+      var F = fullState();
+      if (F.finished) {
+        V.tests.full.best = Math.max(V.tests.full.best || 0, F.pct); V.tests.full.last = F.pct; V.tests.full.at = now;
+        extra = '<div class="new-stk"><span>🏔️</span><b>Whole Big Practice Test: ' + F.pct + "% right!</b></div>";
+        if (F.pct >= 80 && giveTrophy("full-test", "Big Practice Test 80%+")) { extra += '<div class="new-stk"><span>🏆</span><b>$1 challenge won! Ask a grown-up to check the Dollar Bank.</b></div>'; confetti(80); }
+      }
+    }
+    V.hist.push({ t: now, k: "test:" + T.kind, sub: s.id, first: R.right, n: R.n, feel: "" }); if (V.hist.length > 60) V.hist.shift();
+    addPoints(10); checkStickers(); save(); hud();
+    if (window.Tracker) Tracker.complete("test-" + T.kind + "-" + s.id, R.right, R.n, { item: "Practice test: " + s.name, pct: R.pct });
+    var stars = R.pct >= 80 ? 3 : R.pct >= 60 ? 2 : 1;
+    var head = stars === 3 ? "Wow! A super test score!" : stars === 2 ? "Nice work! You're getting test-ready." : "You finished! Let's look at the tricky ones together.";
+    var wrong = T.items.map(function (q, i) { return i; }).filter(function (i) { return T.ans[i] !== T.items[i].good; });
+    var FS = fullState();
+    view.innerHTML = scoutRow(head) + '<div class="card party"><div class="stars-big">' + "⭐".repeat(stars) + '<span class="off">' + "⭐".repeat(3 - stars) + "</span></div>" +
+      "<p><b>" + R.right + " of " + R.n + "</b> right (" + R.pct + "%)" + (T.kind === "full" ? " · section " + FS.done.length + " of " + FS.camps.length : "") + "</p>" +
+      '<ul class="grow">' + Object.keys(R.bySkill).map(function (k) { var b = R.bySkill[k]; return "<li>" + (b.right === b.n ? "✅" : "🌱") + " <b>" + esc(SKILL[k].k.name) + "</b>: " + b.right + " of " + b.n + "</li>"; }).join("") + "</ul>" + extra +
+      "</div>" +
+      '<div class="row nav">' + (wrong.length ? '<button class="btn" id="revBtn">🔍 Look at my mistakes (' + wrong.length + ")</button>" : "<span></span>") + '<button class="btn go big" id="tBack">📝 Back to tests</button></div>';
+    sfx.fanfare(); confetti(stars * 20); say(head);
+    $("tBack").onclick = testsHome;
+    if ($("revBtn")) $("revBtn").onclick = function () { testReview(wrong); };
+  }
+  function testReview(wrong) {
+    setTop("🔍 Mistakes", true);
+    view.innerHTML = scoutRow("Mistakes help your brain grow. Let's see what happened!") + wrong.map(function (i) {
+      var q = T.items[i], it = q.it, mine = T.ans[i];
+      return '<div class="card review"><p class="t-num">Question ' + (i + 1) + "</p>" + (it.p ? '<p class="small">' + D.passages[it.p].emoji + " " + esc(D.passages[it.p].title) + "</p>" : "") +
+        (it.ctx ? '<div class="ctx">' + md(it.ctx).replace(/_{3,}/g, '<span class="blank">______</span>') + "</div>" : "") +
+        (it.svg ? '<div class="pic">' + SVG.draw(it.svg, it.alt) + "</div>" : "") +
+        '<p class="q-text">' + md(it.fmt === "listen" ? it.say : it.q) + "</p>" +
+        (mine != null ? '<p class="rv-no">✗ You chose ' + LET[mine] + ": " + md(q.opts[mine]) + "</p>" : '<p class="rv-no">⬜ Skipped</p>') +
+        '<p class="rv-yes">✓ Answer ' + LET[q.good] + ": " + md(q.opts[q.good]) + "</p><p>🦉 " + esc(it.why) + "</p></div>";
+    }).join("") + '<div class="row nav"><span></span><button class="btn go big" id="tBack">📝 Back to tests</button></div>';
+    say("Mistakes help your brain grow. Let's see what happened!");
+    $("tBack").onclick = testsHome;
+  }
+
+  /* ============================================================
      STICKER BOOK & JOKE VAULT
      ============================================================ */
   function stickerBook() {
@@ -680,19 +882,20 @@
   }
 
   /* ---------------- wiring ---------------- */
-  $("backBtn").onclick = function () { if (Q && Q.diag) diagHome(); else if (Q) camp(Q.sub.id); else home(); };
+  $("backBtn").onclick = function () { if (T) { if (T.done || confirmLeave()) testsHome(); } else if (Q && Q.diag) diagHome(); else if (Q) camp(Q.sub.id); else home(); };
   $("stkPill").onclick = stickerBook;
   $("muteBtn").onclick = function () { S.mute = !S.mute; localStorage.setItem(K.mute, S.mute ? "1" : "0"); if (S.mute) hush(); hud(); };
   document.addEventListener("keydown", function (e) {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     var q = Q && Q.items[Q.i];
     var k = e.key.toUpperCase(), li = LET.indexOf(k);
+    if (T && !T.done && $("tCard") && li >= 0 && li < T.items[T.i].opts.length) { e.preventDefault(); testPick(li); return; }
     if (q && !q.over && li >= 0 && li < q.opts.length && $("qNav")) { e.preventDefault(); choose(li); return; }
     if ((e.key === "Enter" || e.key === " ") && document.activeElement === document.body) {
       var n = $("nextQ") || $("toQ"); if (n && !n.disabled) { e.preventDefault(); n.click(); }
     }
   });
-  window.__ip = { q: function () { return Q && Q.items[Q.i]; }, state: function () { return V; }, plan: function () { return plan(); } };   // for tests
+  window.__ip = { t: function () { return T; }, q: function () { return Q && Q.items[Q.i]; }, state: function () { return V; }, plan: function () { return plan(); } };   // for tests
   save(); hud();
   home();
 })();

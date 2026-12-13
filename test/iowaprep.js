@@ -235,6 +235,26 @@ require('../iowaprep/js/items-scisoc.js');
   const diagWeak = LG.weekPlan(subs3, {}, { now, diag: { a: { right: 3, n: 3 }, b: { right: 0, n: 3 } } });
   ok(diagWeak.focus[0] === 'b', 'a weak Starting Check result moves a camp up');
   ok(LG.questsThisWeek([{ t: now, sub: 'x', k: 'skill:a' }, { t: now, sub: 'tour', k: 'skill:t' }, { t: now, sub: 'diag', k: 'diag' }, { t: now - 8 * 86400000, sub: 'x' }], now) === 1, 'week count skips tour, check and last week');
+  // practice tests: sections mix skills and difficulty, run easy → hard, stories stay whole
+  const sec = sub => IP.items.filter(i => i.sub === sub);
+  ['spell', 'mathcomp', 'science', 'listen', 'written'].forEach(sub => {
+    for (let r = 0; r < 20; r++) {
+      const t = LG.testItems(sec(sub), 10);
+      ok(t.length === 10 && new Set(t.map(i => i.id)).size === 10, sub + ': mini test has 10 different questions');
+      ok(t.every((x, k) => !k || 'emh'.indexOf(x.d) >= 'emh'.indexOf(t[k - 1].d)), sub + ': easy → hard');
+      ok(new Set(t.map(i => i.skill)).size === new Set(sec(sub).map(i => i.skill)).size, sub + ': every skill appears');
+    }
+  });
+  for (let r = 0; r < 20; r++) {
+    const t = LG.testItems(sec('reading'), 8), ps = [...new Set(t.map(i => i.p))];
+    ok(t.length >= 6 && ps.every(p => t.filter(i => i.p === p).length === IP.items.filter(i => i.p === p).length), 'reading section keeps whole stories');
+  }
+  const seenAll = {}; sec('caps').slice(0, 20).forEach(i => { seenAll[i.id] = 1; });
+  for (let r = 0; r < 20; r++) ok(LG.testItems(sec('caps'), 10, Math.random, seenAll).filter(i => !seenAll[i.id]).length >= 6, 'unseen questions first, but every skill still shows up (13 unseen in 2 skills → 6+ picked)');
+  const fake = [{ good: 0, it: { skill: 'a' } }, { good: 1, it: { skill: 'a' } }, { good: 2, it: { skill: 'b' } }];
+  const sc = LG.testScore(fake, [0, 3, null]);
+  ok(sc.right === 1 && sc.n === 3 && sc.pct === 33 && sc.blank === 1 && sc.bySkill.a.right === 1 && sc.bySkill.b.n === 1, 'test score');
+  ok(LG.pace(0, 10).r === 0 && LG.pace(10 * 60000, 10).r === 1 && LG.pace(20 * 60000, 10).r === 1 && /calmly/.test(LG.pace(11 * 60000, 10).word), 'pace bar: 1 minute a question, never past full');
 }
 
 /* ---------- app & Hub wiring ---------- */
@@ -247,6 +267,7 @@ ok(/apps: \[[^\]]*"iowaprep"/.test(read('js/syllabus.js')), 'js/syllabus.js adho
 ok(read('index.html').includes('href="iowaprep/index.html"'), 'index.html needs the Test Trek tile');
 ok(read('js/kidbar.js').includes('glob("IP_STICKERS")') && read('js/kidbar.js').includes('iowaprep: ["Test Trek"'), 'kidbar needs iowaprep APPS + LOCAL');
 ok(read('rewards/js/data.js').includes('id: "iowaprep"'), 'rewards/js/data.js needs iowaprep');
+ok(['full-test', 'all-camps'].every(t => read('js/dollars.js').includes('trophy("iowaprep", "ip_trophies", "' + t + '"') && read('iowaprep/js/app.js').includes('giveTrophy("' + t + '"')), 'dollars.js $1 challenges match the trophies the app gives');
 const adm = read('admin/js/admin.js'), m = adm.match(/id: "iowaprep"[\s\S]*?var n = (\d+)/);
 const skillsWithItems = Object.keys(perSkill).filter(k => !SUB.tour.skills.some(t => t.id === k)).length;
 ok(m && +m[1] === skillsWithItems, `admin.js iowaprep n must be ${skillsWithItems} (skills with questions), is ${m && m[1]}`);

@@ -115,6 +115,8 @@
     trophy("syllables", "sy_trophies", "g3-master", "Win the Grade 3 Syllable Master Challenge in Syllable Beats"),
     trophy("wordprob", "wp_trophies", "master", "Win the Master Challenge in Ozzy's Story Problem Theater (8 of 10 first try)"),
     trophy("barquest", "gb_trophies", "legend", "Master all five practice quests (10 of 10 each) in Gigglebeak Bar Model Quest"),
+    trophy("iowaprep", "ip_trophies", "full-test", "Score 80% or more on the whole Big Practice Test in Scout's Test Trek"),
+    trophy("iowaprep", "ip_trophies", "all-camps", "Grow every Test Trek camp to 🌳 Proficient in Scout's Test Trek"),
     trophy("booklog", "bl_trophies", "book-10", "Finish 10 real books, each with a book report, in Benny's Book Buddy"),
     trophy("listen", "ls_trophies", "champion", "Win the Listening Champion story in Echo's Story Listener (8 of 10 first try)"),
     trophy("dictionary", "dd_trophies", "master", "Win the Dictionary Dash Championship (8 of 10 first try)"),
