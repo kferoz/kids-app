@@ -6,6 +6,7 @@ require('../iowaprep/js/items-reading.js');
 require('../iowaprep/js/items-language.js');
 require('../iowaprep/js/items-math.js');
 require('../iowaprep/js/gen-math.js');
+require('../iowaprep/js/items-scisoc.js');
 const LG = require('../iowaprep/js/logic.js');
 const SVG = require('../iowaprep/js/svg.js');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
@@ -135,6 +136,7 @@ ok(5 + 9 === 14, 'lemonade sum');
   // a fresh load rebuilds exactly the same pool (ids keep their meaning)
   delete require.cache[require.resolve('../iowaprep/js/gen-math.js')];
   const before = IP.items.length; require('../iowaprep/js/gen-math.js');
+require('../iowaprep/js/items-scisoc.js');
   const again = IP.items.slice(before); IP.items.length = before;
   ok(again.length === pool.length && again.every((x, i) => x.id === pool[i].id && x.q === pool[i].q && x.o.join() === pool[i].o.join()), 'the seeded pool is the same every load');
   console.log('  re-computed ' + n + ' generated problems');
@@ -142,7 +144,7 @@ ok(5 + 9 === 14, 'lemonade sum');
 
 /* ---------- picture kit ---------- */
 {
-  const want = ['bar', 'clock', 'ruler', 'numline', 'frac', 'picto', 'array', 'grid', 'shape', 'rect', 'coins'];
+  const want = ['bar', 'clock', 'ruler', 'numline', 'frac', 'picto', 'array', 'grid', 'shape', 'rect', 'coins', 'map', 'cycle', 'timeline', 'thermo'];
   want.forEach(k => ok(SVG.kinds.includes(k), 'svg kit has ' + k));
   const used = new Set(IP.items.filter(i => i.svg).map(i => i.svg.k));
   want.forEach(k => ok(used.has(k), 'some question uses the ' + k + ' picture'));
@@ -156,6 +158,23 @@ ok(5 + 9 === 14, 'lemonade sum');
   ok(IP.items.find(i => i.id === 'md7').o[0] === String([8, 6, 4, 2].reduce((a, b) => a + b)), 'md7 sum');
   ok(IP.items.find(i => i.id === 'md5').o[0] === String((3 + 5 + 2) * 2), 'md5 picto total');
   ok(IP.items.find(i => i.id === 'mg6').svg.cells.length === 10, 'mg6 area = 10 cells');
+  // map: grid-square answers and the alt text match where the symbols really are
+  const cell = p => 'ABCDEFGH'[p[0]] + (p[1] + 1);
+  IP.items.filter(i => i.svg && i.svg.k === 'map').forEach(i => {
+    const m = i.svg, name = e => (m.key.find(k => k[0] === e) || [])[1];
+    m.places.forEach(p => ok(name(p[2]) && new RegExp(name(p[2]) + ' in ' + cell(p), 'i').test(i.alt), `${i.id}: alt must say ${name(p[2])} in ${cell(p)}`));
+    ok(m.places.every(p => p[0] < m.cols && p[1] < m.rows), i.id + ': places inside the grid');
+  });
+  const town = IP.items.find(i => i.id === 'hm2').svg, at = e => cell(town.places.find(p => p[2] === e));
+  ok(at('🏫') === 'A1', 'hm2: school in A1');
+  ok(town.places.find(p => cell(p) === 'C2')[2] === '🏪', 'hm3: C2 is the store');
+  // timeline: years go oldest → newest; the year question subtracts right
+  IP.items.filter(i => i.svg && i.svg.k === 'timeline').forEach(i => ok(i.svg.events.every((e, k, a) => !k || e[0] > a[k - 1][0]), i.id + ': timeline in order'));
+  ok(IP.items.find(i => i.id === 'hh6').o[0] === (2024 - 2018) + ' years', 'hh6 years');
+  // thermometer answers read the picture
+  ok(IP.items.find(i => i.id === 'se2').o[0] === '80°F' && IP.items.find(i => i.id === 'se2').svg.v === 80, 'se2 thermometer');
+  ok(IP.items.find(i => i.id === 'si7').svg.v - 50 + ' degrees' === IP.items.find(i => i.id === 'si7').o[0], 'si7 warmer by');
+  ok(IP.items.find(i => i.id === 'se5').svg.v < 32, 'se5 is below freezing');
 }
 
 /* ---------- logic ---------- */
@@ -196,7 +215,7 @@ ok(5 + 9 === 14, 'lemonade sum');
 
 /* ---------- app & Hub wiring ---------- */
 const html = read('iowaprep/index.html');
-['js/data.js', 'js/items-tour.js', 'js/items-reading.js', 'js/items-language.js', 'js/items-math.js', 'js/gen-math.js', 'js/svg.js', 'js/logic.js', 'js/app.js'].forEach(f => ok(html.includes('src="' + f + '"'), 'index.html loads ' + f));
+['js/data.js', 'js/items-tour.js', 'js/items-reading.js', 'js/items-language.js', 'js/items-math.js', 'js/gen-math.js', 'js/items-scisoc.js', 'js/svg.js', 'js/logic.js', 'js/app.js'].forEach(f => ok(html.includes('src="' + f + '"'), 'index.html loads ' + f));
 ok(html.indexOf('../js/profile-store.js') < html.indexOf('../js/voice.js') && html.indexOf('../js/voice.js') < html.indexOf('../js/activitydb.js') && html.indexOf('../js/activitydb.js') < html.indexOf('data-app="iowaprep"'), 'script order: profile-store → voice → activitydb → tracker');
 ok(html.indexOf('js/data.js') < html.indexOf('js/items-tour.js'), 'data.js before the item files');
 ok(read('js/catalog.js').includes('A("iowaprep"'), 'js/catalog.js needs iowaprep');

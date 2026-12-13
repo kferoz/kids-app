@@ -22,8 +22,7 @@ Camps open so far:
 - Reading and Vocabulary (Phase 1)
 - Word Analysis, Listening, Spelling, Capitalization, Punctuation and Written Expression (Phase 2)
 - Math Concepts & Problems and Math Computation (Phase 3)
-
-Science and Social Studies come in later phases.
+- Science and Social Studies (Phase 4)
 
 Kids get two tries. After a miss, Scout suggests the 💡 hint, and the wrong choice is crossed out.
 

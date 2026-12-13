@@ -13,7 +13,12 @@
      grid   { w, h } or { cells: [[x, y], …] }   unit squares
      shape  { s: triangle|square|rectangle|pentagon|hexagon|octagon|trapezoid|rhombus }
      rect   { w, h, unit }           side lengths written on it
-     coins  { c: "qqdnp" }           q 25¢ · d 10¢ · n 5¢ · p 1¢ Every picture needs alt text (the item's
+     coins  { c: "qqdnp" }           q 25¢ · d 10¢ · n 5¢ · p 1¢
+     map    { cols, rows, places: [[col, row, emoji]], key: [[emoji, label]] }
+            grid letters across (A, B…), numbers down; compass rose
+     cycle  { stages: [[emoji, label], …] }   arrows go round, clockwise
+     timeline { events: [[year, label], …] }  oldest on the left
+     thermo { v, min, max, step, unit } Every picture needs alt text (the item's
    `alt`), so a screen reader or read-aloud can say what it shows.
    ============================================================ */
 (function (root) {
@@ -160,6 +165,66 @@
     var x = 10, out = "";
     s.c.split("").forEach(function (k) { var c = COIN[k]; out += '<circle cx="' + (x + c[1]) + '" cy="40" r="' + c[1] + '" fill="' + c[2] + '" stroke="#343a40" stroke-width="2.5"/>' + txt(x + c[1], 46, c[0] + "¢", "sv-coin"); x += c[1] * 2 + 10; });
     return { w: x, h: 80, body: out };
+  };
+
+  var ARROW = '<defs><marker id="ipArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#343a40"/></marker></defs>';
+
+  KIT.map = function (s) {
+    var G = 58, L = 28, T = 28, out = "", W = L + s.cols * G, H = T + s.rows * G;
+    out += '<rect x="' + L + '" y="' + T + '" width="' + (s.cols * G) + '" height="' + (s.rows * G) + '" fill="#e6fcf5"/>';
+    for (var c = 0; c <= s.cols; c++) out += '<line x1="' + (L + c * G) + '" x2="' + (L + c * G) + '" y1="' + T + '" y2="' + H + '" stroke="#96f2d7" stroke-width="2"/>';
+    for (var r = 0; r <= s.rows; r++) out += '<line x1="' + L + '" x2="' + W + '" y1="' + (T + r * G) + '" y2="' + (T + r * G) + '" stroke="#96f2d7" stroke-width="2"/>';
+    for (c = 0; c < s.cols; c++) out += txt(L + c * G + G / 2, T - 8, "ABCDEFGH"[c], "sv-title");
+    for (r = 0; r < s.rows; r++) out += txt(L - 10, T + r * G + G / 2 + 6, String(r + 1), "sv-title");
+    (s.places || []).forEach(function (p) { out += '<text x="' + (L + p[0] * G + G / 2) + '" y="' + (T + p[1] * G + G / 2 + 11) + '" text-anchor="middle" class="sv-icon">' + p[2] + "</text>"; });
+    // compass rose to the right
+    var cx = W + 52, cy = T + 50;
+    out += '<circle cx="' + cx + '" cy="' + cy + '" r="30" fill="#fff" stroke="#343a40" stroke-width="2"/>' +
+      '<polygon points="' + cx + "," + (cy - 26) + " " + (cx - 7) + "," + cy + " " + (cx + 7) + "," + cy + '" fill="#e03131"/>' +
+      '<polygon points="' + cx + "," + (cy + 26) + " " + (cx - 7) + "," + cy + " " + (cx + 7) + "," + cy + '" fill="#495057"/>' +
+      txt(cx, cy - 34, "N", "sv-title") + txt(cx, cy + 48, "S", "sv-title") + txt(cx - 42, cy + 6, "W", "sv-title") + txt(cx + 42, cy + 6, "E", "sv-title");
+    // key under the compass
+    var ky = cy + 76;
+    out += txt(cx, ky, "Key", "sv-title");
+    (s.key || []).forEach(function (k, i) { out += '<text x="' + (cx - 46) + '" y="' + (ky + 26 + i * 28) + '" class="sv-icon" style="font-size:20px">' + k[0] + "</text>" + txt(cx - 18, ky + 22 + i * 28, k[1], "sv-lab", "start"); });
+    return { w: W + 120, h: Math.max(H + 10, ky + 20 + (s.key || []).length * 28), body: out };
+  };
+
+  KIT.cycle = function (s) {
+    var n = s.stages.length, C = 170, CY = 160, R = 100, r = 54, out = ARROW;
+    function pt(i, rr) { var a = 2 * Math.PI * i / n - Math.PI / 2; return [C + rr * Math.cos(a), CY + rr * Math.sin(a)]; }
+    // arrows run on an inner ring, so they never cross the stage labels
+    for (var i = 0; i < n; i++) {
+      var a1 = 2 * Math.PI * (i + 0.2) / n - Math.PI / 2, a2 = 2 * Math.PI * (i + 0.8) / n - Math.PI / 2;
+      out += '<path d="M' + (C + r * Math.cos(a1)).toFixed(1) + "," + (CY + r * Math.sin(a1)).toFixed(1) + " A" + r + "," + r + " 0 0,1 " + (C + r * Math.cos(a2)).toFixed(1) + "," + (CY + r * Math.sin(a2)).toFixed(1) + '" fill="none" stroke="#343a40" stroke-width="3" marker-end="url(#ipArr)"/>';
+    }
+    s.stages.forEach(function (st, i) {
+      var p = pt(i, R);
+      out += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="30" fill="#fff9db" stroke="#f59f00" stroke-width="3"/>' +
+        '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 10).toFixed(1) + '" text-anchor="middle" class="sv-icon">' + st[0] + "</text>" + txt(p[0].toFixed(1), (p[1] < CY - 40 ? p[1] - 38 : p[1] + 48).toFixed(1), st[1], "sv-lab");   // top stage: label above
+    });
+    return { w: 340, h: 320, body: out };
+  };
+
+  KIT.timeline = function (s) {
+    var ev = s.events, L = 70, R = 410, Y = 90, out = "";
+    var lo = ev[0][0], hi = ev[ev.length - 1][0], X = function (y) { return L + (R - L) * (y - lo) / ((hi - lo) || 1); };
+    out += '<line x1="' + (L - 10) + '" x2="' + (R + 10) + '" y1="' + Y + '" y2="' + Y + '" stroke="#343a40" stroke-width="4"/>';
+    ev.forEach(function (e, i) {
+      var x = X(e[0]).toFixed(1), up = i % 2 === 0;
+      out += '<circle cx="' + x + '" cy="' + Y + '" r="7" fill="#f76707" stroke="#343a40" stroke-width="2"/>' + txt(x, up ? Y - 42 : Y + 30, String(e[0]), "sv-title") + txt(x, up ? Y - 20 : Y + 52, e[1], "sv-lab");
+    });
+    return { w: 480, h: 160, body: out };
+  };
+
+  KIT.thermo = function (s) {
+    var min = s.min || 0, max = s.max || 100, step = s.step || 10, T = 20, B = 240, X = 60, out = "";
+    var Y = function (v) { return B - (B - T) * (v - min) / (max - min); };
+    out += '<rect x="' + (X - 12) + '" y="' + (T - 8) + '" width="24" height="' + (B - T + 16) + '" rx="12" fill="#fff" stroke="#343a40" stroke-width="3"/>' +
+      '<rect x="' + (X - 6) + '" y="' + Y(s.v).toFixed(1) + '" width="12" height="' + (B + 14 - Y(s.v)).toFixed(1) + '" fill="#e03131"/>' +
+      '<circle cx="' + X + '" cy="' + (B + 22) + '" r="20" fill="#e03131" stroke="#343a40" stroke-width="3"/>';
+    for (var v = min; v <= max; v += step) out += '<line x1="' + (X + 12) + '" x2="' + (X + 24) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#343a40" stroke-width="2"/>' + txt(X + 30, Y(v) + 5, v + (s.unit || ""), "sv-num", "start");
+    return { w: 150, h: 280, body: out };
   };
 
   function draw(spec, alt) {

@@ -121,12 +121,23 @@
       ] },
     { id: "science", name: "Science", emoji: "🔬", color: "#20c997", phase: 4,
       blurb: "Living things, Earth and space, and how things move.",
-      links: [L("Fun Facts Explorer", "🔍", "../funfacts/index.html")],
-      skills: [K("sc-life", "Life science"), K("sc-earth", "Earth & space"), K("sc-phys", "Physical science"), K("sc-inquiry", "Science thinking")] },
+      links: [L("Fun Facts Explorer", "🔍", "../funfacts/index.html"), L("Science Test Prep", "🔬", "../adventurepack/readingadventures/index.html#science"), L("Unit 2 Test Prep", "🌪️", "../adventurepack/stickerquest/index.html#unit2")],
+      skills: [
+        K("sc-life", "Life science", "Living things need things", ["Living things need food, water and air. Plants also need sunlight.", "Animals and plants grow and change in a life cycle.", "Body parts help living things survive: fur keeps warm, roots drink water."], "Frog life cycle: egg → tadpole → froglet → frog"),
+        K("sc-earth", "Earth & space", "Our Earth and sky", ["Earth spins once a day: that makes day and night.", "Water goes round and round: evaporate, clouds, rain.", "Weather is today's sky. Climate is the usual weather of a place."], "Sun heats a puddle → water vapor → cloud → rain"),
+        K("sc-phys", "Physical science", "Pushes, pulls and stuff", ["A push or a pull is a force. It can start, stop or turn things.", "Matter can be solid, liquid or gas.", "Heat can melt a solid. Cold can freeze a liquid."], "Ice (solid) + heat → water (liquid) + more heat → steam (gas)"),
+        K("sc-inquiry", "Science thinking", "Think like a scientist", ["Ask a question, guess (predict), then test it.", "A fair test changes only ONE thing.", "Measure and write down what you see. That is data."], "Do plants grow taller with more light? Same pots, same water, different light.")
+      ] },
     { id: "social", name: "Social Studies", emoji: "🌎", color: "#f76707", phase: 4,
       blurb: "Maps, communities, rules, money and the past.",
-      links: [],
-      skills: [K("ss-maps", "Maps & globes"), K("ss-community", "Communities"), K("ss-civics", "Rules & citizens"), K("ss-econ", "Money & jobs"), K("ss-history", "Long ago & today")] }
+      links: [L("Pirate Math: Communities Island", "🏝️", "../adventurepack/piratemath/index.html#ch1"), L("Why We Have the Bill of Rights", "📜", "../adventurepack/billofrights/index.html"), L("Unit 2 Test Prep", "🏛️", "../adventurepack/stickerquest/index.html#unit2")],
+      skills: [
+        K("ss-maps", "Maps & globes", "Read the map", ["The compass rose shows North, South, East and West.", "The key (legend) tells what each symbol means.", "A grid helps you find a place: letter + number, like B3."], "Find the 🏫 in the key, then on the map → square C2"),
+        K("ss-community", "Communities", "Where people live and work", ["Cities are busy and crowded. Suburbs are near cities. Rural places have farms.", "Community helpers keep us safe and healthy.", "People use land, water and weather to meet their needs."], "A farmer in a rural area grows food for people in the city."),
+        K("ss-civics", "Rules & citizens", "Fair rules, good citizens", ["Rules and laws keep people safe and things fair.", "A mayor leads a town. A governor leads a state. A president leads the country.", "Good citizens vote, help others and follow laws."], "The town votes for a new park → a citizen's voice counts."),
+        K("ss-econ", "Money & jobs", "Wants, needs and choices", ["Needs: food, water, shelter, clothes. Wants: things that are nice to have.", "Goods are things you buy. Services are work people do for you.", "Saving means keeping money to use later."], "Buying a toy is a good. A haircut is a service."),
+        K("ss-history", "Long ago & today", "Then and now", ["A timeline shows events in order, oldest first.", "Long ago, people used candles, wagons and letters.", "Today we use lights, cars and phones. Some things changed, some stayed."], "Long ago: a horse and wagon 🐎 → today: a car 🚗")
+      ] }
   ];
 
   // one sticker per camp (all its skills at 🌿 Developing or better) + trek milestones

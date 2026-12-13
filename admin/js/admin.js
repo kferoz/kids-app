@@ -103,9 +103,9 @@
       progress: function (r) { var s = r.obj("gigglebeak_v1"), m = s.mastery || {}, ws = s.ws || {}, cats = ["units", "twice", "times", "bigger", "mix"];
         var pts = cats.reduce(function (a, c) { return a + Math.min(10, +m[c] || 0); }, 0), wd = Object.keys(ws).filter(function (k) { return ws[k] > 0; }).length;
         return { done: pts, total: 50, label: pts + " of 50 mastery points · " + (s.solved || 0) + " problems solved · " + wd + " of 14 worksheet problems" + (s.bestStreak ? " · best streak " + s.bestStreak : "") }; } },
-    { id: "iowaprep", name: "Scout's Test Trek", emoji: "🧭", grades: ["g3"], subject: "Iowa-style test practice (Reading, Vocabulary, Language block, Math; more camps each phase)",
+    { id: "iowaprep", name: "Scout's Test Trek", emoji: "🧭", grades: ["g3"], subject: "Iowa-style test practice (all 12 Level 9 subtests)",
       // ip_v1 {skills: {skillId: {n, h[last 10 scores], box, due, hints, lucky}}, quests, stickers, hist}; skills with questions: iowaprep/js/items-*.js
-      progress: function (r) { var n = 47, v = r.obj("ip_v1"), sk = v.skills || {}, ks = Object.keys(sk).filter(function (k) { return k.indexOf("t-") !== 0 && sk[k] && sk[k].n; });
+      progress: function (r) { var n = 56, v = r.obj("ip_v1"), sk = v.skills || {}, ks = Object.keys(sk).filter(function (k) { return k.indexOf("t-") !== 0 && sk[k] && sk[k].n; });
         var hs = ks.reduce(function (a, k) { return a.concat(sk[k].h || []); }, []), pct = hs.length ? Math.round(100 * hs.filter(function (x) { return x === 1; }).length / hs.length) : 0;
         var lucky = ks.reduce(function (a, k) { return a + (sk[k].lucky || 0); }, 0);
         return { done: ks.length, total: n, label: ks.length + " of " + n + " skills started · " + (v.quests || 0) + " quests" + (hs.length ? " · " + pct + "% first try, no hint (recent)" : "") + (lucky ? " · " + lucky + " lucky-guess flags" : "") }; } },

@@ -24,7 +24,7 @@ Every question is original. The app says it is independent practice and gives no
    - Concepts & Problems (`items-math.js`): 66 items over 8 skills (place value, fractions, geometry, measurement, time & money, graphs, estimation, word problems)
    - Computation (`gen-math.js`): a seeded pool of 96 "Not given" items (+ − × ÷, 3 levels × 8 each). The test re-computes 8,400 fresh problems.
    - SVG kit: ruler, number line, fraction strip/circle, pictograph, array, area grid, shapes, labeled rectangle, coins
-4. Science + Social Studies, with SVG maps and diagrams.
+4. ✅ Science + Social Studies (`items-scisoc.js`, 74 items, 9 skills), with new pictures: grid map (compass rose + key), life/water cycle, timeline, thermometer. All 12 camps are now open.
 5. Diagnostic + planner:
    - a 36-item adaptive diagnostic
    - the weekly plan from the test date
