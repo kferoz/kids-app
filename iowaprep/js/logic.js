@@ -103,21 +103,22 @@
   // when another choice exists.
   function todaysQuest(subtests, skills, opts) {
     opts = opts || {};
-    var off = opts.off || [], lastSub = opts.lastSub, now = opts.now;
+    var off = opts.off || [], lastSub = opts.lastSub, now = opts.now, focus = opts.focus || [];
     var cands = [];
     subtests.forEach(function (S) {
       if (off.indexOf(S.id) >= 0 || !S.ready || S.tour) return;
       S.skills.forEach(function (k, order) {
         var r = skills[k.id], lv = level(r);
         var pri = isDue(r, now) ? 0 : (r && r.n && levelRank(lv) < 3) ? 1 : !r || !r.n ? 2 : 3;
-        cands.push({ sub: S.id, skill: k.id, pri: pri, rank: levelRank(lv), order: order });
+        // this week's focus camps win ties (a due review still comes first)
+        cands.push({ sub: S.id, skill: k.id, pri: pri, rank: levelRank(lv), order: order, foc: pri > 0 && focus.indexOf(S.id) < 0 ? 1 : 0 });
       });
     });
     if (!cands.length) return null;
-    cands.sort(function (a, b) { return a.pri - b.pri || a.rank - b.rank || a.order - b.order; });
+    cands.sort(function (a, b) { return (a.pri === 0 || b.pri === 0 ? a.pri - b.pri : a.foc - b.foc || a.pri - b.pri) || a.rank - b.rank || a.order - b.order; });
     var best = cands[0];
     if (best.sub === lastSub) {
-      var other = cands.filter(function (c) { return c.sub !== lastSub && c.pri === best.pri; })[0];
+      var other = cands.filter(function (c) { return c.sub !== lastSub && c.pri === best.pri && c.foc === best.foc; })[0];
       if (other) best = other;
     }
     return best;
@@ -133,6 +134,70 @@
     return LEVELS[Math.max(1, Math.floor(sum / S.skills.length))].id;
   }
 
+  /* ---------- Starting Check (diagnostic) ----------
+     3 questions per camp. The first is medium; a right answer steps
+     up to hard, a miss steps down to easy; the third follows both. */
+  function diagNextDiff(rights) {
+    if (!rights.length) return "m";
+    if (rights.length === 1) return rights[0] ? "h" : "e";
+    return rights[0] && rights[1] ? "h" : !rights[0] && !rights[1] ? "e" : "m";
+  }
+  // rights + the difficulty of each → a band for the camp
+  var BANDS = [
+    { id: "start", name: "Just starting", leaf: "🌱" },
+    { id: "grow", name: "Growing", leaf: "🌿" },
+    { id: "strong", name: "Strong", leaf: "🌳" }
+  ];
+  function diagBand(right, n) { var r = n ? right / n : 0; return r >= 0.99 ? BANDS[2] : r >= 0.6 ? BANDS[1] : BANDS[0]; }
+
+  /* ---------- the study plan ----------
+     need(camp): lower = needs more practice. */
+  //   played (a quest finished): the camp's leaf, 1 🌱 … 4 ⭐
+  //   only a Starting Check: 0 (none right) … 3 (all right)
+  //   nothing yet: 1.5, between a weak and a strong check
+  function campNeed(S, skills, diag) {
+    var played = S.skills.some(function (k) { return skills[k.id] && skills[k.id].quests; }), d = diag && diag[S.id];
+    if (played) return levelRank(campLevel(S, skills));
+    if (d) return 3 * d.right / Math.max(1, d.n);
+    return 1.5;
+  }
+  // Monday-based week number for a day number
+  function weekOf(day) { return Math.floor((day + 3) / 7); }      // day 0 (1970-01-01) was a Thursday
+  // { stage, daysLeft, weeksLeft, focus: [subId, subId], goal, weeks: [{ week, from, stage, focus }] }
+  //   stage: nodate | learn | practice (last 4 weeks) | rest (last 3 days) | after
+  function weekPlan(subtests, skills, opts) {
+    opts = opts || {};
+    var now = today(opts.now), off = opts.off || [], diag = opts.diag || {};
+    var camps = subtests.filter(function (S) { return !S.tour && S.ready && off.indexOf(S.id) < 0; });
+    var order = camps.map(function (S, i) { return { id: S.id, need: campNeed(S, skills, diag), i: i }; })
+      .sort(function (a, b) { return a.need - b.need || a.i - b.i; }).map(function (x) { return x.id; });
+    var testDay = opts.date ? today(Date.parse(opts.date + "T12:00:00")) : null;
+    var daysLeft = testDay == null ? null : testDay - now;
+    function stageFor(d) { return d == null ? "nodate" : d < 0 ? "after" : d <= 3 ? "rest" : d <= 28 ? "practice" : "learn"; }
+    function focusFor(w) {
+      if (!order.length) return [];
+      if (order.length === 1) return [order[0]];
+      var a = (2 * w) % order.length, b = (2 * w + 1) % order.length;
+      return [order[a], order[b]];
+    }
+    var stage = stageFor(daysLeft);
+    var plan = { stage: stage, daysLeft: daysLeft, weeksLeft: daysLeft == null ? null : Math.max(0, Math.ceil(daysLeft / 7)),
+      focus: stage === "rest" || stage === "after" ? [] : focusFor(0), goal: stage === "rest" ? 2 : stage === "practice" ? 4 : 5, order: order, weeks: [] };
+    if (daysLeft != null && daysLeft >= 0) {
+      var thisMon = now - ((now + 3) % 7);      // Monday of this week
+      for (var w = 0; thisMon + 7 * w <= testDay && w < 30; w++) {
+        var from = thisMon + 7 * w, st = stageFor(Math.max(0, testDay - Math.max(from, now)));
+        plan.weeks.push({ week: w, from: from, stage: st, focus: st === "rest" ? [] : focusFor(w) });
+      }
+    }
+    return plan;
+  }
+  // quests finished this week (Monday start), from ip_v1.hist
+  function questsThisWeek(hist, now) {
+    var wk = weekOf(today(now));
+    return (hist || []).filter(function (h) { return h.sub !== "tour" && h.k !== "diag" && weekOf(today(h.t)) === wk; }).length;
+  }
+
   // for grown-ups: plain numbers per skill
   function report(r) {
     if (!r || !r.n) return { level: "new", n: 0, acc: 0, hint: 0, lucky: 0 };
@@ -142,7 +207,8 @@
 
   var api = { LEVELS: LEVELS, GAP: GAP, today: today, blank: blank, rec: rec, scoreAnswer: scoreAnswer, avg: avg, level: level,
     levelInfo: levelInfo, levelRank: levelRank, answer: answer, endQuest: endQuest, isDue: isDue, pickItems: pickItems,
-    todaysQuest: todaysQuest, campLevel: campLevel, report: report };
+    todaysQuest: todaysQuest, campLevel: campLevel, report: report,
+    diagNextDiff: diagNextDiff, diagBand: diagBand, BANDS: BANDS, campNeed: campNeed, weekOf: weekOf, weekPlan: weekPlan, questsThisWeek: questsThisWeek };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.IPLogic = api;
 })(typeof window !== "undefined" ? window : this);

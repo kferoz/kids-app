@@ -55,6 +55,7 @@
   var V = obj(get(K.v, {}));
   V.skills = obj(V.skills); V.stickers = arr(V.stickers); V.done = obj(V.done); V.hist = arr(V.hist);
   V.quests = +V.quests || 0; V.jokes = +V.jokes || 0;
+  V.diag = obj(V.diag); V.diag.subs = obj(V.diag.subs); V.diag.parts = obj(V.diag.parts);   // Starting Check results
   var S = { points: +get(K.pts, 0) || 0, mute: localStorage.getItem(K.mute) === "1" };
   function cfg() { var c = obj(get(K.cfg, {})); c.off = arr(c.off); return c; }
   function save() { put(K.v, V); put(K.stk, V.stickers); put(K.pts, S.points); if (get(K.tro, null) == null) put(K.tro, []); }
@@ -163,7 +164,8 @@
   }
   function todays() {
     if (!tourDone()) { var t = BY.tour.skills.filter(function (k) { return !V.done["skill:" + k.id]; })[0]; return { sub: "tour", skill: t.id, why: "Start here: a quick tour of the test!" }; }
-    var c = LG.todaysQuest(SUBS, V.skills, { off: cfg().off, lastSub: V.lastSub });
+    if (!Object.keys(V.diag.parts).length && !V.diag.skipped) return { diag: true, sub: "tour", why: "A short check to see where to start. No grades!" };
+    var c = LG.todaysQuest(SUBS, V.skills, { off: cfg().off, lastSub: V.lastSub, focus: plan().focus });
     if (!c) return null;
     var q = questFor(c.skill);
     q.why = c.pri === 0 ? "Time for a quick review!" : c.pri === 1 ? "Let's help this skill grow." : c.pri === 2 ? "Something new to explore!" : "Keep it strong!";
@@ -185,8 +187,9 @@
     var tq = todays();
     var camps = SUBS.filter(function (s) { return !isOff(s); });
     view.innerHTML = scoutRow(hello) +
-      (tq ? '<button class="today" id="todayBtn"><span class="t-tag">🎯 Today\'s Quest</span><span class="t-what">' + BY[tq.sub].emoji + " " + esc(BY[tq.sub].name) + ": " + esc(questTitle(tq)) +
+      (tq ? '<button class="today" id="todayBtn"><span class="t-tag">🎯 Today\'s Quest</span><span class="t-what">' + (tq.diag ? "🔎 Starting Check" : BY[tq.sub].emoji + " " + esc(BY[tq.sub].name) + ": " + esc(questTitle(tq))) +
         '</span><span class="t-why">' + esc(tq.why) + '</span><span class="t-go">Start ➜</span></button>' : "") +
+      (tourDone() ? weekCard() : "") +
       '<ol class="trail">' + camps.map(function (s, i) {
         var lv = LG.campLevel(s, V.skills), started = s.skills.filter(function (k) { return V.skills[k.id] && V.skills[k.id].n; }).length;
         var due = s.skills.some(function (k) { return LG.isDue(V.skills[k.id]); });
@@ -196,10 +199,12 @@
           (s.ready && !s.tour ? leaf(lv) : "") + (due ? '<span class="due" title="Review time">⏰</span>' : "") + "</button></li>";
       }).join("") + "</ol>" +
       '<div class="home-btns"><button class="btn" id="stkBtn">🎟️ Sticker Book</button><button class="btn" id="jokeBtn">😂 Joke Vault <span class="badge">' + V.jokes + "</span></button>" +
-        '<button class="btn" id="leafBtn">🌳 What do the leaves mean?</button><button class="btn ghost" id="grownBtn">👪 Grown-ups</button></div>' +
+        '<button class="btn" id="diagBtn">🔎 Starting Check</button><button class="btn" id="leafBtn">🌳 What do the leaves mean?</button><button class="btn ghost" id="grownBtn">👪 Grown-ups</button></div>' +
       '<p class="disclaimer">Iowa-style practice made for this app. These are not real Iowa Assessments questions, and the app does not give official scores.</p>';
     talk(hello);
-    if (tq) $("todayBtn").onclick = function () { sfx.tap(); startQuest(tq); };
+    if (tq) $("todayBtn").onclick = function () { sfx.tap(); if (tq.diag) diagHome(); else startQuest(tq); };
+    $("diagBtn").onclick = function () { sfx.tap(); diagHome(); };
+    view.querySelectorAll("[data-focus]").forEach(function (b) { b.onclick = function () { sfx.tap(); camp(b.getAttribute("data-focus")); }; });
     view.querySelectorAll("[data-c]").forEach(function (b) { b.onclick = function () { sfx.tap(); camp(b.getAttribute("data-c")); }; });
     $("stkBtn").onclick = stickerBook; $("jokeBtn").onclick = jokeVault; $("leafBtn").onclick = leafKey; $("grownBtn").onclick = grownUps;
   }
@@ -298,11 +303,11 @@
 
   /* ---------- 2 Practice ---------- */
   function ask() {
-    var q = Q.items[Q.i], it = q.it, total = Q.items.length;
+    var q = Q.items[Q.i], it = q.it, total = Q.diag ? Q.diag.total : Q.items.length;
     var listen = it.fmt === "listen";
     var noVoice = S.mute || !window.speechSynthesis;
     var prompt = it.q;
-    view.innerHTML = stepper(1) +
+    view.innerHTML = (Q.diag ? '<div class="steps"><span class="now">🔎 Starting Check: ' + esc(DIAG_PARTS[Q.diag.part].name) + "</span></div>" : stepper(1)) +
       '<div class="q-top"><span>Question ' + (Q.i + 1) + " of " + total + '</span><div class="bar"><i style="width:' + Math.round(100 * Q.i / total) + '%"></i></div></div>' +
       (it.p ? passageCard(it.p, window.innerWidth >= 700) : "") +
       scoutRow(listen ? "Listen carefully!" : "Take your time. You can do this!") +
@@ -316,7 +321,7 @@
           return '<button class="opt" data-i="' + i + '"><span class="let">' + LET[i] + '</span><span class="o-text">' + md(o) + "</span></button>";
         }).join("") + "</div>" +
         '<div class="sheet" aria-hidden="true"><span>Answer sheet ' + (Q.i + 1) + ":</span>" + q.opts.map(function (o, i) { return '<i class="bub" id="bub' + i + '">' + LET[i] + "</i>"; }).join("") + "</div>" +
-        '<div class="row tools"><button class="btn ghost" id="readQ">🔊 Read it</button><button class="btn ghost" id="hintBtn">💡 Hint</button></div>' +
+        '<div class="row tools"><button class="btn ghost" id="readQ">🔊 Read it</button>' + (Q.diag ? "" : '<button class="btn ghost" id="hintBtn">💡 Hint</button>') + "</div>" +
         '<p class="hint" id="hintText" hidden></p>' +
       "</div>" + '<div class="row nav" id="qNav"></div>';
     bindPassage();
@@ -329,7 +334,7 @@
       say(it.say, 0.88).then(function (ok) { if (ok && Q && Q.items[Q.i] === q && !q.over) say("The choices are: " + choices()); });
     } else speakQ();
     $("readQ").onclick = speakQ;
-    $("hintBtn").onclick = function () {
+    if ($("hintBtn")) $("hintBtn").onclick = function () {
       if (q.over) return;
       q.hinted = true;
       $("hintText").hidden = false; $("hintText").textContent = "💡 " + it.hint; $("hintBtn").disabled = true;
@@ -344,6 +349,7 @@
     var q = Q.items[Q.i];
     if (!q || q.over || q.crossed.indexOf(i) >= 0) return;
     var btns = view.querySelectorAll(".opt"), it = q.it;
+    if (Q.diag) { diagChoose(q, i, btns); return; }
     for (var j = 0; j < 5; j++) bubble(j, q.crossed.indexOf(j) >= 0 ? "x" : "");
     bubble(i, "fill");
     if (i === q.good) {
@@ -380,7 +386,7 @@
   function nextBtn() {
     var last = Q.i === Q.items.length - 1;
     $("qNav").innerHTML = '<span></span><button class="btn go big" id="nextQ">' + (last ? "Finish ➜" : "Next ➜") + "</button>";
-    $("nextQ").onclick = function () { hush(); if (last) feel(); else { Q.i++; ask(); } };
+    $("nextQ").onclick = function () { hush(); if (last) { if (Q.diag) diagFinish(); else feel(); } else { Q.i++; ask(); } };
     $("nextQ").focus();
   }
 
@@ -452,6 +458,156 @@
   }
 
   /* ============================================================
+     STUDY PLAN (week by week, counted back from the test date)
+     ============================================================ */
+  function plan() { var c = cfg(); return LG.weekPlan(SUBS, V.skills, { off: c.off, diag: V.diag.subs, date: c.date }); }
+  var STAGE_KID = {
+    nodate: "This week, Scout picked two camps to grow.",
+    learn: "This week, Scout picked two camps to grow.",
+    practice: "Practice-test weeks! Keep your camps strong.",
+    rest: "Easy week! Short reviews, good sleep, big breakfast. You're ready!",
+    after: "You did it! Keep exploring any camp you like."
+  };
+  function weekCard() {
+    var P = plan(), done = LG.questsThisWeek(V.hist), goal = P.goal;
+    var dots = ""; for (var i = 0; i < goal; i++) dots += '<i class="' + (i < done ? "on" : "") + '"></i>';
+    return '<div class="week"><div class="w-head"><b>🗓️ This week</b><span class="w-dots" title="' + Math.min(done, goal) + " of " + goal + ' quests">' + dots + "</span></div>" +
+      "<p>" + esc(STAGE_KID[P.stage]) + "</p>" +
+      (P.focus.length ? '<div class="w-focus">' + P.focus.map(function (id) { var s = BY[id]; return '<button class="chip" data-focus="' + id + '" style="--cc:' + s.color + '">' + s.emoji + " " + esc(s.name) + "</button>"; }).join("") + "</div>" : "") +
+      (done >= goal ? '<p class="w-done">🎉 Week goal done! Extra quests still grow your leaves.</p>' : "") + "</div>";
+  }
+  function dayStr(day, opts) { return new Date(day * 86400000).toLocaleDateString(undefined, Object.assign({ timeZone: "UTC" }, opts || { month: "short", day: "numeric" })); }
+  var STAGE_GROWN = { nodate: "No test date yet. Focus camps still rotate by need.", learn: "Learning weeks: 5 quests a week, focused on the 2 camps that need it most.",
+    practice: "Last 4 weeks: practice tests plus 4 quests a week.", rest: "Rest week: 2 light reviews, no new skills.", after: "The test date has passed." };
+  function planHtml() {
+    var P = plan();
+    var rows = P.weeks.map(function (w) {
+      return "<tr><td>" + (w.week === 0 ? "<b>This week</b>" : "Week of " + dayStr(w.from)) + "</td><td>" + { learn: "📚 Learn", practice: "📝 Practice tests", rest: "😴 Rest" }[w.stage] + "</td><td>" +
+        (w.focus.length ? w.focus.map(function (id) { return BY[id].emoji + " " + esc(BY[id].name); }).join(", ") : "Light review") + "</td></tr>";
+    }).join("");
+    var weak = [];
+    SUBS.forEach(function (s) {
+      if (s.tour || !s.ready || isOff(s)) return;
+      s.skills.forEach(function (k) { var r = V.skills[k.id]; if (r && r.n >= 3 && LG.levelRank(LG.level(r)) <= 1) weak.push({ s: s, k: k }); });
+    });
+    var diagRows = SUBS.filter(function (s) { return V.diag.subs[s.id]; }).map(function (s) {
+      var d = V.diag.subs[s.id], b = LG.diagBand(d.right, d.n);
+      return "<tr><td>" + s.emoji + " " + esc(s.name) + "</td><td>" + b.leaf + " " + b.name + "</td><td>" + d.right + " of " + d.n + "</td><td>" + new Date(d.at).toLocaleDateString() + "</td></tr>";
+    }).join("");
+    return "<h3>🧭 Study plan</h3>" + '<p class="left">' + esc(STAGE_GROWN[P.stage]) + "</p>" +
+      (P.focus.length ? '<p class="left"><b>This week\'s focus:</b> ' + P.focus.map(function (id) { return BY[id].emoji + " " + esc(BY[id].name); }).join(" and ") + " · " + LG.questsThisWeek(V.hist) + " of " + P.goal + " quests done</p>" : "") +
+      (rows ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Week</th><th>Stage</th><th>Focus camps</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+        '<p class="small left">Later weeks are a forecast. Each Monday the plan looks again at what has grown and picks the camps that need it most.</p>' : "") +
+      "<h3>🔎 Starting Check</h3>" + (diagRows ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Camp</th><th>Result</th><th>Right</th><th>Date</th></tr></thead><tbody>' + diagRows + "</tbody></table></div>" +
+        '<p class="small left">3 questions per camp that get easier or harder as your child answers. It only sets a starting point; quests soon take over.</p>' : "<p class=\"left\">Not taken yet. It's on the Trail Map (🔎 Starting Check).</p>") +
+      "<h3>🌱 Needs a boost</h3>" + (weak.length ? '<ul class="hist">' + weak.map(function (w) {
+        return "<li>" + w.s.emoji + " <b>" + esc(w.k.name) + "</b> (" + esc(w.s.name) + ")" + ((w.s.links || []).length ? ": practice more in " + w.s.links.map(function (l) { return '<a href="' + l.href + '">' + l.emoji + " " + esc(l.name) + "</a>"; }).join(", ") : "") + "</li>";
+      }).join("") + "</ul>" : "<p class=\"left\">Nothing yet. Skills show up here after 3+ answers at 🌱.</p>");
+  }
+
+  /* ============================================================
+     STARTING CHECK (diagnostic): 4 short parts, 3 questions per
+     camp, adaptive (medium first, then harder or easier). One try,
+     no hints, calm feedback. Answers count toward each skill.
+     ============================================================ */
+  var DIAG_PARTS = {
+    words: { name: "Reading & Words", emoji: "📖", subs: ["reading", "vocab", "wordan"] },
+    lang: { name: "Language", emoji: "✏️", subs: ["spell", "caps", "punct", "written", "listen"] },
+    math: { name: "Math", emoji: "📐", subs: ["mathcp", "mathcomp"] },
+    world: { name: "Science & Social Studies", emoji: "🔬", subs: ["science", "social"] }
+  };
+  function diagSubs(part) { return DIAG_PARTS[part].subs.filter(function (id) { return BY[id] && BY[id].ready && !isOff(BY[id]); }); }
+  function diagHome() {
+    hush(); Q = null;
+    setTop("🔎 Starting Check", true);
+    var msg = "This check shows where to start. It is not a test and there are no grades. Do one part at a time!";
+    view.innerHTML = scoutRow(msg) + '<div class="dparts">' + Object.keys(DIAG_PARTS).map(function (id) {
+      var P = DIAG_PARTS[id], subs = diagSubs(id), done = V.diag.parts[id];
+      if (!subs.length) return "";
+      return '<button class="dpart' + (done ? " done" : "") + '" data-part="' + id + '"><span class="c-emoji">' + P.emoji + "</span><span class=\"c-text\"><b>" + esc(P.name) + "</b><small>" + subs.length * 3 + " questions · " +
+        (done ? "✅ done, tap to redo" : "about " + subs.length * 2 + " minutes") + "</small></span>" +
+        (done ? '<span class="dres">' + subs.map(function (sid) { var d = V.diag.subs[sid]; return d ? LG.diagBand(d.right, d.n).leaf : ""; }).join("") + "</span>" : '<span class="k-go">Go ➜</span>') + "</button>";
+    }).join("") + "</div>" +
+      (Object.keys(V.diag.parts).length || V.diag.skipped ? "" : '<div class="row nav"><button class="btn ghost" id="skipDiag">Skip it for now</button><span></span></div>');
+    talk(msg);
+    view.querySelectorAll("[data-part]").forEach(function (b) { b.onclick = function () { sfx.tap(); startDiag(b.getAttribute("data-part")); }; });
+    if ($("skipDiag")) $("skipDiag").onclick = function () { V.diag.skipped = true; save(); home(); };
+  }
+  function startDiag(part) {
+    var subs = diagSubs(part);
+    Q = { diag: { part: part, subs: subs, si: 0, rights: [], used: {}, res: {}, total: subs.length * 3 }, items: [], i: 0, scores: [], first: 0, key: "diag", start: {}, spec: { sub: subs[0] }, sub: BY[subs[0]] };
+    var first = diagNext();
+    if (!first) { toast("🚧 Nothing to check here yet!"); diagHome(); return; }
+    Q.items.push(first);
+    setTop("🔎 " + DIAG_PARTS[part].name, true);
+    if (window.Tracker && Tracker.log) Tracker.log("lesson", "start", { item: "Starting Check: " + DIAG_PARTS[part].name });
+    ask();
+  }
+  // the next question for the current camp, at the difficulty the answers so far call for
+  function diagNext() {
+    var D2 = Q.diag;
+    if (D2.rights.length === 3) { D2.si++; D2.rights = []; D2.pass = null; }
+    var sid = D2.subs[D2.si];
+    if (!sid) return null;
+    var want = LG.diagNextDiff(D2.rights), used = D2.used, seen = {};
+    var pool;
+    if (sid === "reading") {
+      // one story for all three reading questions
+      if (!D2.pass) { var ps = Object.keys(D.passages).filter(function (p) { return PASS_ITEMS[p] && PASS_ITEMS[p][0].sub === "reading"; }); D2.pass = ps[Math.floor(Math.random() * ps.length)]; }
+      pool = PASS_ITEMS[D2.pass].filter(function (it) { return !used[it.id]; });
+    } else {
+      pool = [];
+      BY[sid].skills.forEach(function (k) { pool = pool.concat(ITEMS_OF[k.id].filter(function (it) { return !used[it.id]; })); });
+    }
+    if (!pool.length) return null;
+    Object.keys(used).forEach(function (id) { var it = used[id]; if (it.sub === sid) seen[it.skill] = 1; });
+    var DR = { e: 0, m: 1, h: 2 };
+    // best: a skill not yet asked in this camp, at the wanted difficulty; a little randomness breaks ties
+    pool.sort(function (a, b) {
+      var ka = (seen[a.skill] ? 4 : 0) + Math.abs(DR[a.d] - DR[want]), kb = (seen[b.skill] ? 4 : 0) + Math.abs(DR[b.d] - DR[want]);
+      return ka - kb || Math.random() - 0.5;
+    });
+    var it = pool[0]; used[it.id] = it;
+    Q.start[it.skill] = Q.start[it.skill] || LG.level(V.skills[it.skill]);
+    return prepare(it);
+  }
+  function diagChoose(q, i, btns) {
+    var it = q.it, right = i === q.good;
+    q.over = true;
+    btns[i].classList.add("picked"); btns.forEach(function (x) { x.disabled = true; });
+    bubble(i, "fill");
+    LG.answer(V.skills, it.skill, it.id, right ? 0 : 1, false, right);
+    Q.diag.rights.push(right);
+    var r = Q.diag.res[it.sub] = Q.diag.res[it.sub] || { right: 0, n: 0 };
+    r.n++; if (right) { r.right++; Q.first++; }
+    if (window.Tracker) Tracker.answer(right, "Iowa Starting Check: " + BY[it.sub].name, { item: it.id, fmt: it.fmt });
+    sfx.tap();
+    talk(pick(["Got it! On to the next one.", "Thanks! Next one.", "Nice focus! Keep going.", "Okay! Here comes another."]), "happy");
+    var nx = diagNext(); if (nx) Q.items.push(nx);
+    save(); nextBtn();
+  }
+  function diagFinish() {
+    var D2 = Q.diag, now = Date.now(), part = D2.part;
+    Object.keys(D2.res).forEach(function (sid) { V.diag.subs[sid] = { right: D2.res[sid].right, n: D2.res[sid].n, at: now }; });
+    V.diag.parts[part] = now;
+    V.hist.push({ t: now, k: "diag", sub: "diag", first: Q.first, n: Q.items.length, feel: "" }); if (V.hist.length > 60) V.hist.shift();
+    addPoints(5); save(); hud();
+    if (window.Tracker) Tracker.complete("diag-" + part, Q.first, Q.items.length, { item: "Starting Check: " + DIAG_PARTS[part].name });
+    var next = Object.keys(DIAG_PARTS).filter(function (p) { return !V.diag.parts[p] && diagSubs(p).length; })[0];
+    var head = next ? "Part done! Rest a bit, then try the next part when you're ready." : "All done! Now Scout knows where to start your trek.";
+    view.innerHTML = scoutRow(head) + '<div class="card party"><h3>🔎 ' + esc(DIAG_PARTS[part].name) + ": done!</h3>" +
+      '<ul class="grow">' + D2.subs.filter(function (sid) { return D2.res[sid]; }).map(function (sid) {
+        var b = LG.diagBand(D2.res[sid].right, D2.res[sid].n);
+        return "<li>" + b.leaf + " <b>" + BY[sid].emoji + " " + esc(BY[sid].name) + "</b>: " + b.name + "</li>";
+      }).join("") + "</ul>" +
+      '<p class="small">🌱 Just starting · 🌿 Growing · 🌳 Strong. Every camp grows with quests!</p></div>' +
+      '<div class="row nav">' + (next ? '<button class="btn ghost" id="homeB">🗺️ Back to the trail</button><button class="btn go big" id="nextPart">' + DIAG_PARTS[next].emoji + " Next part ➜</button>" : '<span></span><button class="btn go big" id="homeB">🗺️ Back to the trail</button>') + "</div>";
+    sfx.fanfare(); confetti(30); say(head);
+    $("homeB").onclick = home;
+    if (next) $("nextPart").onclick = function () { startDiag(next); };
+  }
+
+  /* ============================================================
      STICKER BOOK & JOKE VAULT
      ============================================================ */
   function stickerBook() {
@@ -499,7 +655,8 @@
       '<p class="small left">Practice results here are for learning only. They are not Iowa Assessments scores and do not predict them.</p>' +
       "<h3>🗓️ Test day</h3>" +
       '<p class="left"><label>Test date: <input type="date" id="dateIn" value="' + esc(c.date || "") + '"></label> ' + (days != null ? "<b>" + (days >= 0 ? days + " days to go" : "Test day has passed") + "</b>" : "") + "</p>" +
-      '<p class="small left">The weekly study plan (coming in a later update) counts back from this date. Children never see a countdown.</p>' +
+      '<p class="small left">The weekly plan below counts back from this date. Children never see a countdown, only "this week\'s focus".</p>' +
+      planHtml() +
       "<h3>🏕️ Camps to practice</h3>" + '<p class="small left">Switch off any part your school\'s test does not include. It hides that camp for every learner on this device.</p>' +
       '<div class="toggles">' + SUBS.filter(function (s) { return !s.tour; }).map(function (s) {
         return '<label class="tg"><input type="checkbox" data-sub="' + s.id + '"' + (c.off.indexOf(s.id) < 0 ? " checked" : "") + "> " + s.emoji + " " + esc(s.name) + (s.ready ? "" : ' <small>(phase ' + s.phase + ")</small>") + "</label>";
@@ -509,7 +666,7 @@
       '<p class="small left"><b>How to read this:</b> "First try, no hint" counts the last 10 answers. "Lucky?" counts quests that went well but felt tricky to your child: worth a quick chat. Levels only move up after good results on different days.</p>' +
       "<h3>📅 Recent quests</h3>" +
       (V.hist.length ? '<ul class="hist">' + V.hist.slice(-10).reverse().map(function (h) {
-        var s = BY[h.sub] || {}; return "<li>" + new Date(h.t).toLocaleDateString() + " · " + (s.emoji || "") + " " + esc(s.name || h.sub) + " · " + h.first + " of " + h.n + " first try · felt " + esc(h.feel || "") + "</li>";
+        var s = BY[h.sub] || (h.sub === "diag" ? { emoji: "🔎", name: "Starting Check" } : {}); return "<li>" + new Date(h.t).toLocaleDateString() + " · " + (s.emoji || "") + " " + esc(s.name || h.sub) + " · " + h.first + " of " + h.n + " first try · felt " + esc(h.feel || "") + "</li>";
       }).join("") + "</ul>" : "<p>No quests yet.</p>") +
       "</div>";
     $("dateIn").onchange = function () { var c2 = cfg(); c2.date = this.value || ""; put(K.cfg, c2); showGrown(); };
@@ -523,7 +680,7 @@
   }
 
   /* ---------------- wiring ---------------- */
-  $("backBtn").onclick = function () { if (Q) camp(Q.sub.id); else home(); };
+  $("backBtn").onclick = function () { if (Q && Q.diag) diagHome(); else if (Q) camp(Q.sub.id); else home(); };
   $("stkPill").onclick = stickerBook;
   $("muteBtn").onclick = function () { S.mute = !S.mute; localStorage.setItem(K.mute, S.mute ? "1" : "0"); if (S.mute) hush(); hud(); };
   document.addEventListener("keydown", function (e) {
@@ -535,7 +692,7 @@
       var n = $("nextQ") || $("toQ"); if (n && !n.disabled) { e.preventDefault(); n.click(); }
     }
   });
-  window.__ip = { q: function () { return Q && Q.items[Q.i]; }, state: function () { return V; } };   // for tests
+  window.__ip = { q: function () { return Q && Q.items[Q.i]; }, state: function () { return V; }, plan: function () { return plan(); } };   // for tests
   save(); hud();
   home();
 })();

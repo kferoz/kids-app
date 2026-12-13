@@ -211,6 +211,30 @@ require('../iowaprep/js/items-scisoc.js');
   const due = { b1: Object.assign(LG.blank(), { n: 5, h: [1, 1, 1, 1, 1], box: 2, due: LG.today(now) - 1 }) };
   ok(LG.todaysQuest(subs, due, { now }).skill === 'b1', 'a due review comes first');
   ok(LG.todaysQuest(subs, due, { now, off: ['s2'] }).skill === 'a1', 'switched-off camps are skipped');
+  // focus camps win ties, but a due review still comes first
+  ok(LG.todaysQuest(subs, {}, { now, focus: ['s2'] }).sub === 's2', 'focus camp first among new skills');
+  ok(LG.todaysQuest(subs, due, { now, focus: ['s1'] }).skill === 'b1', 'a due review beats the focus');
+  // Starting Check: medium first, then up after a right answer, down after a miss
+  ok(LG.diagNextDiff([]) === 'm' && LG.diagNextDiff([true]) === 'h' && LG.diagNextDiff([false]) === 'e', 'diag: m, then h or e');
+  ok(LG.diagNextDiff([true, true]) === 'h' && LG.diagNextDiff([false, false]) === 'e' && LG.diagNextDiff([true, false]) === 'm', 'diag: third question follows both');
+  ok(LG.diagBand(3, 3).id === 'strong' && LG.diagBand(2, 3).id === 'grow' && LG.diagBand(1, 3).id === 'start', 'diag bands');
+  // week numbers start on Monday (2026-12-14 is a Monday)
+  const mon = LG.today(Date.UTC(2026, 11, 14, 12)), sun = LG.today(Date.UTC(2026, 11, 20, 12));
+  ok(LG.weekOf(mon) === LG.weekOf(sun) && LG.weekOf(mon - 1) === LG.weekOf(mon) - 1, 'weeks run Monday to Sunday');
+  // the plan: weakest camps first, every camp gets a turn, stages count back from the date
+  const subs3 = [{ id: 'a', ready: 1, skills: [{ id: 'a1' }] }, { id: 'b', ready: 1, skills: [{ id: 'b1' }] }, { id: 'c', ready: 1, skills: [{ id: 'c1' }] }];
+  const strongA = { a1: Object.assign(LG.blank(), { n: 10, h: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], box: 4, quests: 3 }) };
+  const P = LG.weekPlan(subs3, strongA, { now, date: '2027-03-15' });
+  ok(P.stage === 'learn' && P.daysLeft === 92 && P.focus.join() === 'b,c', 'plan: the two weakest camps first (' + P.focus + ')');
+  ok(P.weeks.length >= 13 && P.weeks[0].week === 0, 'plan: a row per week up to the test');
+  const seenFocus = new Set(); P.weeks.slice(0, 2).forEach(w => w.focus.forEach(f => seenFocus.add(f))); ok(seenFocus.size === 3, 'plan: every camp gets a focus week');
+  ok(P.weeks.slice(-4).some(w => w.stage === 'practice') && P.weeks[P.weeks.length - 1].stage === 'rest', 'plan: practice weeks, then a rest week');
+  ok(LG.weekPlan(subs3, {}, { now, date: '2026-12-20' }).stage === 'practice' && LG.weekPlan(subs3, {}, { now, date: '2026-12-15' }).stage === 'rest', 'plan stages by days left');
+  ok(LG.weekPlan(subs3, {}, { now }).stage === 'nodate' && LG.weekPlan(subs3, {}, { now, date: '2026-12-01' }).stage === 'after', 'no date / date passed');
+  ok(LG.weekPlan(subs3, {}, { now, off: ['a', 'b'] }).focus.join() === 'c', 'plan skips switched-off camps');
+  const diagWeak = LG.weekPlan(subs3, {}, { now, diag: { a: { right: 3, n: 3 }, b: { right: 0, n: 3 } } });
+  ok(diagWeak.focus[0] === 'b', 'a weak Starting Check result moves a camp up');
+  ok(LG.questsThisWeek([{ t: now, sub: 'x', k: 'skill:a' }, { t: now, sub: 'tour', k: 'skill:t' }, { t: now, sub: 'diag', k: 'diag' }, { t: now - 8 * 86400000, sub: 'x' }], now) === 1, 'week count skips tour, check and last week');
 }
 
 /* ---------- app & Hub wiring ---------- */

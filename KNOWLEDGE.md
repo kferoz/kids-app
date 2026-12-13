@@ -1,4 +1,4 @@
-## FEATURE — Scout's Test Trek (iowaprep/, G3 Iowa-style test prep) Phases 1–4 · 2026-12-13
+## FEATURE — Scout's Test Trek (iowaprep/, G3 Iowa-style test prep) Phases 1–5 · 2026-12-13
 - Planned from six AI answers in docs/iowa/. It is only the Iowa layer: formats, mastery map, planner, mock tests. Each camp links out to existing apps instead of copying their content. Phases and the contract are in iowaprep/PROMPTS.md.
 - Reading is practised one passage at a time; each answer updates its own skill. Five per-skill questions would mean reading five stories.
 - Option order: mc4/passage/listen/pic are shuffled (author `a: 0`). mistake/usage/notgiven keep their order like the real test, and the test checks their answers sit in 3+ positions.
@@ -15,6 +15,10 @@
 - IP_SVG.draw caps each picture at 1.4× its viewBox width. Without that, small drawings (a 160px circle) fill a 380px box and look huge.
 - Phase 4 (Science + Social Studies, 74 items): map questions are checked against the picture. The test works out each symbol's grid square (A1…) from `places` and requires the alt text to say "<thing> in <square>". A moved symbol fails the test instead of silently giving a wrong answer.
 - SVG cycle: the arrows sit on an inner ring (r 54) and the top stage's label goes above its circle. On the same ring as the stages, the arrows crossed the side labels.
+- Phase 5 (Starting Check + plan): campNeed must rank a camp with no data (1.5) between a weak check (0) and a strong one (3). The first version added the check to the leaf rank, so a camp that failed the check (now 🌱 = 1) ranked below untouched camps (0.75) and never got focus.
+- The plan is recomputed from live mastery on every view, not stored. Only the current week's focus is "real"; later weeks are a forecast that rotates the need order 2 camps at a time. Weeks are Monday-based: weekOf(day) = floor((day + 3) / 7), because day 0 (1970-01-01) was a Thursday.
+- todaysQuest focus: focus camps win over priority, except due reviews (pri 0), which always come first. The lastSub rotation must compare `foc` too, or it jumps out of the focus camps.
+- The Starting Check reuses ask(), and Q.items grows one item at a time (diagNext after each answer). nextBtn's "last" test still works because the next item is pushed before nextBtn runs.
 - Python `open(p,"w")` on Windows writes CRLF and turns the whole file into a diff. Pass `newline="\n"` or run `sed -i 's/\r$//'` afterwards.
 
 ## FEATURE — Gigglebeak Bar Model Quest (barquest/, G3 bar models) on the AdHoc page · 2026-12-10

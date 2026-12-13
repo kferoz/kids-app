@@ -25,10 +25,10 @@ Every question is original. The app says it is independent practice and gives no
    - Computation (`gen-math.js`): a seeded pool of 96 "Not given" items (+ − × ÷, 3 levels × 8 each). The test re-computes 8,400 fresh problems.
    - SVG kit: ruler, number line, fraction strip/circle, pictograph, array, area grid, shapes, labeled rectangle, coins
 4. ✅ Science + Social Studies (`items-scisoc.js`, 74 items, 9 skills), with new pictures: grid map (compass rose + key), life/water cycle, timeline, thermometer. All 12 camps are now open.
-5. Diagnostic + planner:
-   - a 36-item adaptive diagnostic
-   - the weekly plan from the test date
-   - "Practice more" deep links for weak skills
+5. ✅ Diagnostic + planner:
+   - 🔎 Starting Check: 4 parts (Reading & Words, Language, Math, Science & Social), 3 adaptive questions per camp (36 in all): medium first, then harder after a right answer or easier after a miss. One try, no hints, neutral feedback. Saved in `ip_v1.diag { subs: {camp: {right, n, at}}, parts, skipped }`.
+   - Weekly plan (`IPLogic.weekPlan`): the 2 neediest camps are this week's focus, and Today's Quest prefers them. Stages: learn → practice (last 4 weeks) → rest (last 3 days). Week goal: 5 / 4 / 2 quests. Kids see "This week" and its dots, never a countdown.
+   - Grown-ups: the plan table, Starting Check results, and "Needs a boost" skills with "practice more in…" links
 6. Practice tests:
    - mini sections and a full practice test split over days
    - the pace bar, bubble sheet and mistake review
