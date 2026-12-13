@@ -1,0 +1,28 @@
+# 🦉 Scout's Test Trek
+
+Iowa-style test practice for Grade 3, guided by Scout the owl. All the questions are original. This is not official Iowa Assessments material, and it gives no official scores.
+
+The app has three main parts:
+- **Trail Map**: one camp for each Grade 3 (Level 9) subtest, plus a Test Tour. Each camp shows a leaf for how its skills are growing: 🌰 → 🌱 → 🌿 → 🌳 → ⭐.
+- **Today's Quest**: picks the next quest in this order: a skill due for review, a skill that still needs help, then something new. It changes camps so one subject doesn't take over.
+- **Quests**: about 10 calm minutes each:
+  - 👀 a trick
+  - 🎯 5 questions, or one story with its questions
+  - 🙂 "How did that feel?"
+  - 🎉 stars, stickers and a joke for the Joke Vault
+
+The questions look like the real test:
+- A–D letters and an answer-sheet bubble row
+- "No mistakes" and "Not given" choices
+- underlined-part questions
+- read-aloud Listening
+- graphs and clocks
+
+Kids get two tries. After a miss, Scout suggests the 💡 hint, and the wrong choice is crossed out.
+
+**Grown-ups** (parent PIN):
+- set the test date
+- switch off camps the school doesn't test
+- see each skill's level, accuracy, hint use, lucky-guess flags and next review
+
+Phases and the data contract are in `PROMPTS.md`. Checks: `node test/iowaprep.js`.

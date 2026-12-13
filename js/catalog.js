@@ -92,6 +92,7 @@
     A("readgym", "Koa's Reading Gym", "🐨", "readgym/index.html", "readgym", "language", "learn", ["g3"], "english"),
     A("syllables-kg", "Bongo's Syllable Beats: Clap the Beats", "🥁", "syllables/index.html#kg", "syllables", "language", "practice", ["kg"], "english"),
     A("syllables", "Bongo's Syllable Beats", "🥁", "syllables/index.html#g3", "syllables", "language", "practice", ["g3"], "english"),
+    A("iowaprep", "Scout's Test Trek (Iowa-style practice)", "🧭", "iowaprep/index.html", "iowaprep", "language", "tests", ["g3"], "english"),
     A("wordgarden", "Hazel's Word Garden", "🌱", "wordgarden/index.html", "wordgarden", "language", "practice", ["g3"], "english"),
     A("wordlab", "Pip's Word Builder Lab", "🧪", "wordlab/index.html", "wordlab", "language", "practice", ["g3"], "english"),
     A("fluency", "Fern's Fluency Flyer", "✈️", "fluency/index.html", "fluency", "language", "practice", ["g3"], "english"),

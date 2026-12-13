@@ -1,3 +1,12 @@
+## FEATURE — Scout's Test Trek (iowaprep/, G3 Iowa-style test prep) Phase 1 · 2026-12-13
+- Planned from six AI answers in docs/iowa/. It is only the Iowa layer: formats, mastery map, planner, mock tests. Each camp links out to existing apps instead of copying their content. Phases and the contract are in iowaprep/PROMPTS.md.
+- Reading is practised one passage at a time; each answer updates its own skill. Five per-skill questions would mean reading five stories.
+- Option order: mc4/passage/listen/pic are shuffled (author `a: 0`). mistake/usage/notgiven keep their order like the real test, and the test checks their answers sit in 3+ positions.
+- A hint or a second try scores 0.5, so a hint-only learner stays 🌿. ⭐ Mastered needs Leitner box ≥4, i.e. good results on different days.
+- Camp on/off switches and the test date live in the global `hub_iowa`; that is a family-wide school choice, not a per-kid one.
+- Driven tests: the profile-store prefix is "k"+id+"::", so kid id `k1` stores `kk1::ip_points`. Inside the page, getItem goes through the shim: read the bare key, or list localStorage.key(i).
+- Usage items need a time clue ("Yesterday, Sam [[runned]]…"), or a present-tense choice is also correct.
+
 ## FEATURE — Gigglebeak Bar Model Quest (barquest/, G3 bar models) on the AdHoc page · 2026-12-10
 - Spec targeted a framework app; here `mountBarModelQuest()` is a no-build module, index.html is the Hub host.
 - Module state is one key `gigglebeak_v1`; host storage adapter mirrors flat `gb_points` / `gb_trophies` for Rewards, kidbar, dollars.js.

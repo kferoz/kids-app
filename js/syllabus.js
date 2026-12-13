@@ -55,7 +55,7 @@
       note: "Print or save as PDF, with answer keys" },
     // apps: ready-made catalog apps that always show on the AdHoc page (and keep its card on
     // the Academy home for those grades even while the grown-ups' topics are switched off)
-    { id: "adhoc",     name: "AdHoc",           emoji: "🧪", color: "#868e96", setting: "adhoc", apps: ["syllables-kg", "syllables", "wordgarden", "wordlab", "fluency", "wordtwins", "idioms", "dictionary", "listen", "booklog", "wordprob", "barquest"] }
+    { id: "adhoc",     name: "AdHoc",           emoji: "🧪", color: "#868e96", setting: "adhoc", apps: ["syllables-kg", "syllables", "wordgarden", "wordlab", "fluency", "wordtwins", "idioms", "dictionary", "listen", "booklog", "wordprob", "barquest", "iowaprep"] }
   ];
   var GRADES = ["pk", "kg", "g1", "g2", "g3", "g4", "g5"];
   var MATCH = {

@@ -1,0 +1,155 @@
+/* ============================================================
+   Scout's Test Trek: camps, skills, tricks, stickers, jokes
+   ------------------------------------------------------------
+   One camp per Iowa Level 9 subtest (Grade 3), plus the Test Tour.
+   Items live in items-*.js and call IP.addItems / IP.addPassages,
+   so a camp is "ready" once it has items. See PROMPTS.md for the
+   full data contract. Every question in this app is original:
+   Iowa-style practice, not official Iowa Assessments material.
+   ============================================================ */
+(function (root) {
+  "use strict";
+
+  // skill: { id, name, trick: { t: title, l: [3 short lines], ex: worked example } }
+  function K(id, name, t, l, ex) { return { id: id, name: name, trick: t ? { t: t, l: l, ex: ex } : null }; }
+  function L(name, emoji, href) { return { name: name, emoji: emoji, href: href }; }
+
+  var SUBTESTS = [
+    { id: "tour", name: "Test Tour", emoji: "🧭", color: "#7048e8", phase: 1, tour: true,
+      blurb: "See how the test looks: bubbles, question types and smart tricks.",
+      skills: [
+        K("t-bubble", "Bubble answers", "Every answer has a letter", ["Each choice has a letter: A, B, C or D.", "On paper you fill the bubble with that letter.", "Fill it dark and all the way. One bubble per question!"], "Question 1 → answer B → fill ⓑ like this: ●"),
+        K("t-formats", "Question types", "Meet the question types", ["Some questions ask you to find a MISTAKE, or say \"No mistakes\".", "\"Not given\" means the right answer is not in the list.", "Some questions are read out loud. Listen carefully!"], "7 + 6 = ? A 12  B 14  C 15  D 11  E Not given → 13 is missing, so E!"),
+        K("t-tips", "Smart test tricks", "Scout's smart tricks", ["Read ALL the choices before you pick.", "Cross out answers you know are wrong.", "Stuck? Make your best guess and keep going."], "Which is a fruit? A rock  B apple  C shoe  D cloud → cross out rock, shoe, cloud → B!")
+      ] },
+    { id: "reading", name: "Reading", emoji: "📖", color: "#1c7ed6", phase: 1,
+      blurb: "Stories, poems and articles with questions about them.",
+      links: [L("Koa's Reading Gym", "🐨", "../readgym/index.html"), L("Reading Detectives", "🔍", "../detectives/index.html"), L("Clue Island", "🏝️", "../clueisland/index.html")],
+      skills: [
+        K("r-main", "Main idea", "Find the BIG idea", ["Ask: what is this MOSTLY about?", "The main idea covers the whole text, not one small part.", "A good title often tells the main idea."], "A story tells about a lost kite, a ladder and a fix. Mostly about? → getting the kite back."),
+        K("r-detail", "Details & facts", "Look back and find it", ["The answer is written in the text.", "Find a key word from the question in the text.", "Read the sentences around it to check."], "Who helped? Find \"helped\" or a name → \"Mr. Ortiz walked by…\""),
+        K("r-seq", "Sequence", "First, next, last", ["Watch for order words: first, then, after, finally.", "\"Right after\" means the very next thing.", "Put your finger on each event in the text."], "Dig a hole → lay eggs → cover them → swim away."),
+        K("r-cause", "Cause & effect", "Why did it happen?", ["The cause is WHY. The effect is WHAT happened.", "Clue words: because, so, since, that is why.", "Ask: what made this happen?"], "The wind pushed the kite (cause), so it got stuck (effect)."),
+        K("r-infer", "Inference", "Read between the lines", ["The text gives clues but does not say it.", "Clues + what you know = inference.", "Check: does the text back up my answer?"], "\"Her eyes filled with tears.\" Not written: she is sad. Clue + what you know!"),
+        K("r-feat", "Text features & craft", "Use the text's tools", ["Headings tell what a part is about.", "Bold words and captions teach key facts.", "Ask: why did the author write this: to teach, to tell a story or to persuade?"], "Want winter facts? Look under the heading \"Winter Rest\".")
+      ] },
+    { id: "vocab", name: "Vocabulary", emoji: "🔤", color: "#2f9e44", phase: 1,
+      blurb: "What words mean: same, opposite and words with two meanings.",
+      links: [L("Hazel's Word Garden", "🌱", "../wordgarden/index.html"), L("Bo & Jo's Word Twins", "👯", "../wordtwins/index.html"), L("Dictionary Dash", "📖", "../dictionary/index.html")],
+      skills: [
+        K("v-mean", "Word meaning", "Swap the word", ["Read the little phrase.", "Try each choice in place of the underlined word.", "Keep the one that means the same."], "a <u>huge</u> elephant → a VERY BIG elephant ✔"),
+        K("v-ctx", "Context clues", "Be a clue detective", ["Read the whole sentence, not just the word.", "Look for clue words that explain it.", "Put your guess in the sentence. Does it make sense?"], "\"The puppy was so drowsy it fell asleep.\" Fell asleep → drowsy = sleepy."),
+        K("v-syn", "Synonyms", "Same-meaning words", ["Synonyms are words that mean the SAME.", "Glad and happy are synonyms.", "Watch out for opposites in the choices!"], "quick = fast ✔ (slow is the opposite ✖)"),
+        K("v-ant", "Antonyms", "Opposite words", ["Antonyms mean the OPPOSITE.", "Hot and cold are antonyms.", "Watch out for same-meaning choices!"], "empty ↔ full ✔"),
+        K("v-multi", "Two-meaning words", "One word, two jobs", ["Some words have two meanings, like bat.", "Read the sentence to see which meaning.", "Match the one used the SAME way."], "A bat flew out of the cave (animal). Not a baseball bat!")
+      ] },
+    { id: "wordan", name: "Word Analysis", emoji: "🧩", color: "#ae3ec9", phase: 2,
+      blurb: "Sounds, word parts and syllables.",
+      links: [L("Pip's Word Builder Lab", "🧪", "../wordlab/index.html"), L("Syllable Beats", "🥁", "../syllables/index.html#g3")],
+      skills: [K("wa-vowel", "Vowel sounds"), K("wa-cons", "Blends & digraphs"), K("wa-affix", "Prefixes & suffixes"), K("wa-syll", "Syllables"), K("wa-compound", "Compound words")] },
+    { id: "listen", name: "Listening", emoji: "🎧", color: "#0c8599", phase: 2,
+      blurb: "Listen to Scout, then answer. No reading needed!",
+      links: [L("Echo's Story Listener", "🎧", "../listen/index.html")],
+      skills: [K("l-detail", "Listening for details"), K("l-follow", "Following directions"), K("l-infer", "Listening inference")] },
+    { id: "spell", name: "Spelling", emoji: "✏️", color: "#e8590c", phase: 2,
+      blurb: "Spot the word that is spelled wrong.",
+      links: [L("Buzzy's Spelling Bee", "🐝", "../spellingbee/index.html")],
+      skills: [K("s-vowel", "Vowel patterns"), K("s-rules", "Adding endings"), K("s-homo", "Sound-alike words"), K("s-tricky", "Tricky words")] },
+    { id: "caps", name: "Capitalization", emoji: "🔠", color: "#d6336c", phase: 2,
+      blurb: "Find the missing or extra capital letter.",
+      links: [L("Sentence Studio", "✏️", "../writestudio/index.html"), L("Grammar Galaxy", "🪐", "../grammar/index.html")],
+      skills: [K("c-names", "Names & places"), K("c-dates", "Days, months & holidays"), K("c-titles", "Titles"), K("c-start", "Sentence starts & I")] },
+    { id: "punct", name: "Punctuation", emoji: "❗", color: "#f08c00", phase: 2,
+      blurb: "Periods, question marks, commas and more.",
+      links: [L("Sentence Studio", "✏️", "../writestudio/index.html"), L("Grammar Galaxy", "🪐", "../grammar/index.html")],
+      skills: [K("p-end", "End marks"), K("p-comma", "Commas"), K("p-apos", "Apostrophes"), K("p-quote", "Quotation marks")] },
+    { id: "written", name: "Written Expression", emoji: "📝", color: "#5c940d", phase: 2,
+      blurb: "Pick the best way to write it.",
+      links: [L("Sentence Studio", "✏️", "../writestudio/index.html")],
+      skills: [K("we-usage", "Word usage"), K("we-sentence", "Complete sentences"), K("we-topic", "Topic sentences"), K("we-order", "Order & details")] },
+    { id: "mathcp", name: "Math Concepts & Problems", emoji: "📐", color: "#3b5bdb", phase: 3,
+      blurb: "Numbers, shapes, measuring, graphs and word problems.",
+      links: [L("Story Problems", "🦦", "../wordprob/index.html"), L("Bar Models", "🐤", "../barquest/index.html")],
+      skills: [K("m-place", "Place value"), K("m-frac", "Fractions"), K("m-geo", "Geometry"), K("m-meas", "Measurement"), K("m-time", "Time & money"), K("m-data", "Graphs & data"), K("m-est", "Estimation"), K("m-word", "Word problems")] },
+    { id: "mathcomp", name: "Math Computation", emoji: "➕", color: "#1971c2", phase: 3,
+      blurb: "Add, subtract, multiply and divide.",
+      links: [L("Times Table Takeoff", "✖️", "../multiply/index.html")],
+      skills: [K("mc-add", "Addition"), K("mc-sub", "Subtraction"), K("mc-mul", "Multiplication"), K("mc-div", "Division")] },
+    { id: "science", name: "Science", emoji: "🔬", color: "#20c997", phase: 4,
+      blurb: "Living things, Earth and space, and how things move.",
+      links: [L("Fun Facts Explorer", "🔍", "../funfacts/index.html")],
+      skills: [K("sc-life", "Life science"), K("sc-earth", "Earth & space"), K("sc-phys", "Physical science"), K("sc-inquiry", "Science thinking")] },
+    { id: "social", name: "Social Studies", emoji: "🌎", color: "#f76707", phase: 4,
+      blurb: "Maps, communities, rules, money and the past.",
+      links: [],
+      skills: [K("ss-maps", "Maps & globes"), K("ss-community", "Communities"), K("ss-civics", "Rules & citizens"), K("ss-econ", "Money & jobs"), K("ss-history", "Long ago & today")] }
+  ];
+
+  // one sticker per camp (all its skills at 🌿 Developing or better) + trek milestones
+  var STICKERS = [
+    { id: "q1", e: "🥾", name: "First Steps", why: "Finish your first quest" },
+    { id: "q5", e: "🎒", name: "Happy Hiker", why: "Finish 5 quests" },
+    { id: "q10", e: "🏕️", name: "Camp Builder", why: "Finish 10 quests" },
+    { id: "q25", e: "⛰️", name: "Mountain Climber", why: "Finish 25 quests" },
+    { id: "camp-tour", e: "🧭", name: "Trail Guide", why: "Finish the Test Tour" },
+    { id: "camp-reading", e: "📚", name: "Story Seeker", why: "Grow every Reading skill to 🌿" },
+    { id: "camp-vocab", e: "🔤", name: "Word Wizard", why: "Grow every Vocabulary skill to 🌿" },
+    { id: "camp-wordan", e: "🧩", name: "Word Builder", why: "Grow every Word Analysis skill to 🌿" },
+    { id: "camp-listen", e: "👂", name: "Super Listener", why: "Grow every Listening skill to 🌿" },
+    { id: "camp-spell", e: "🐝", name: "Spelling Star", why: "Grow every Spelling skill to 🌿" },
+    { id: "camp-caps", e: "👑", name: "Capital Captain", why: "Grow every Capitalization skill to 🌿" },
+    { id: "camp-punct", e: "❗", name: "Punctuation Pro", why: "Grow every Punctuation skill to 🌿" },
+    { id: "camp-written", e: "🖋️", name: "Writing Ranger", why: "Grow every Written Expression skill to 🌿" },
+    { id: "camp-mathcp", e: "📐", name: "Math Explorer", why: "Grow every Math Concepts skill to 🌿" },
+    { id: "camp-mathcomp", e: "🧮", name: "Number Ninja", why: "Grow every Computation skill to 🌿" },
+    { id: "camp-science", e: "🔬", name: "Science Scout", why: "Grow every Science skill to 🌿" },
+    { id: "camp-social", e: "🗺️", name: "Map Master", why: "Grow every Social Studies skill to 🌿" }
+  ];
+
+  // one new joke in the Joke Vault for every finished quest
+  var JOKES = [
+    ["Why did the student eat his homework?", "His teacher said it was a piece of cake!"],
+    ["Why was the math book sad?", "It had too many problems."],
+    ["What do you call an owl that does magic?", "Hoo-dini!"],
+    ["Why did the pencil go to the doctor?", "It felt a little dull."],
+    ["What is a tree's favorite subject?", "Geome-TREE!"],
+    ["Why did the music teacher need a ladder?", "To reach the high notes!"],
+    ["What did the paper say to the pencil?", "Write on!"],
+    ["Why are fish so smart?", "They live in schools!"],
+    ["What did one eraser say to the other?", "Let's rub it in!"],
+    ["Why did the clock get in trouble at school?", "It tocked too much!"],
+    ["What kind of tree fits in your hand?", "A palm tree!"],
+    ["Why did the kid bring a ladder to school?", "To go to high school!"],
+    ["What did zero say to eight?", "Nice belt!"],
+    ["How do bees get to school?", "On the school buzz!"],
+    ["Why can't a bicycle stand up by itself?", "It's two tired!"],
+    ["What do owls say when it rains?", "Too-wet-to-woo!"],
+    ["Why did the cookie go to the nurse?", "It felt crummy."],
+    ["What has four wheels and flies?", "A garbage truck!"],
+    ["Why did the sun skip college?", "It already had a million degrees!"],
+    ["What do you call a sleeping dinosaur?", "A dino-snore!"],
+    ["What did the ocean say to the beach?", "Nothing, it just waved."],
+    ["Why did the student wear sunglasses?", "Their future was so bright!"],
+    ["Which letter is full of water?", "C! (the sea)"],
+    ["How does the moon cut its hair?", "Eclipse it!"],
+    ["Why did the computer go to the doctor?", "It had a virus!"],
+    ["What do you call a bear with no teeth?", "A gummy bear!"],
+    ["What do you call a pig that does karate?", "A pork chop!"],
+    ["What is a cat's favorite color?", "Purr-ple!"],
+    ["What do you call a dog that does science?", "A lab!"],
+    ["Why did the owl invite friends over?", "It didn't want to be owl by itself!"]
+  ];
+
+  var PRAISE = ["Hoo-ray! That's right!", "Owl-standing!", "You nailed it!", "Sharp eyes!", "Great thinking!", "Yes! Super work!", "Wise as an owl!", "You found it!", "That's the one!", "Brilliant!"];
+  var KIND = ["Hmm, not quite. Look again!", "Good try! Check the clues one more time.", "Almost! Think it through again.", "That's okay! Here's the answer."];
+
+  var IP = {
+    subtests: SUBTESTS, stickers: STICKERS, jokes: JOKES, praise: PRAISE, kind: KIND,
+    items: [], passages: {},
+    addItems: function (list) { IP.items.push.apply(IP.items, list); },
+    addPassages: function (obj) { Object.keys(obj).forEach(function (k) { IP.passages[k] = obj[k]; }); }
+  };
+  root.IP = IP;
+  root.IP_STICKERS = STICKERS;      // kidbar reads this global for the 🎒 pocket
+  if (typeof module !== "undefined" && module.exports) module.exports = IP;
+})(typeof window !== "undefined" ? window : this);

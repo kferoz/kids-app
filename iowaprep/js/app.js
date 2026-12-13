@@ -1,0 +1,531 @@
+/* ============================================================
+   Scout's Test Trek: app (Grade 3 Iowa-style practice)
+   ------------------------------------------------------------
+   Trail Map → Camp (one per Iowa subtest) → Quest:
+     👀 Learn a trick → 🎯 5 questions (or one story + its
+     questions) → 🙂 How did that feel? → 🎉 Party
+   Question formats (see PROMPTS.md): mc4, passage, mistake, usage,
+   notgiven, listen, pic. Every answer goes on a mini answer sheet
+   (bubbles), like the paper test. Two tries per question; a hint
+   or a second try counts as half (js/logic.js), and right-but-
+   "tricky" answers are flagged as possible lucky guesses.
+
+   Storage (per learner via profile-store):
+     ip_v1        { skills: {skillId: record}, quests, stickers[],
+                    jokes, lastSub, done: {questKey: best stars},
+                    hist: [{t, k, sub, first, n}] (last 60) }
+     ip_points    ⭐ for the Rewards Center / kidbar
+     ip_stickers  sticker ids (mirror of ip_v1.stickers, for kidbar)
+     ip_trophies  [] until Phase 6 ($1 challenges)
+     ip_mute
+   Shared by every learner (hub_* stays global):
+     hub_iowa     { off: [subtest ids], date: "YYYY-MM-DD" }  (Grown-ups)
+   ============================================================ */
+(function () {
+  "use strict";
+
+  var D = window.IP, LG = window.IPLogic, SVG = window.IP_SVG;
+  var K = { v: "ip_v1", pts: "ip_points", stk: "ip_stickers", tro: "ip_trophies", mute: "ip_mute", cfg: "hub_iowa" };
+  var LET = ["A", "B", "C", "D", "E"];
+  var SHUFFLE = { mc4: 1, passage: 1, listen: 1, pic: 1 };      // the others keep their order, like the real test
+  var $ = function (id) { return document.getElementById(id); };
+  var view = $("view");
+
+  function get(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+  function put(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function obj(v) { return v && typeof v === "object" && !Array.isArray(v) ? v : {}; }
+  function arr(v) { return Array.isArray(v) ? v : []; }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  // *word* → underlined, [[part]] → underlined part (usage), **word** → bold
+  function md(s) { return esc(s).replace(/\[\[(.+?)\]\]/g, '<u class="ul">$1</u>').replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, '<u class="ul">$1</u>'); }
+  function plain(s) { return String(s).replace(/\[\[|\]\]|\*/g, ""); }
+
+  function kid() {
+    try {
+      var id = localStorage.getItem("hub_activeKid"), kids = JSON.parse(localStorage.getItem("hub_kids") || "[]");
+      for (var i = 0; i < kids.length; i++) if (String(kids[i].id) === String(id)) return kids[i];
+    } catch (e) {}
+    return null;
+  }
+  var ME = kid();
+
+  /* ---------------- state ---------------- */
+  var V = obj(get(K.v, {}));
+  V.skills = obj(V.skills); V.stickers = arr(V.stickers); V.done = obj(V.done); V.hist = arr(V.hist);
+  V.quests = +V.quests || 0; V.jokes = +V.jokes || 0;
+  var S = { points: +get(K.pts, 0) || 0, mute: localStorage.getItem(K.mute) === "1" };
+  function cfg() { var c = obj(get(K.cfg, {})); c.off = arr(c.off); return c; }
+  function save() { put(K.v, V); put(K.stk, V.stickers); put(K.pts, S.points); if (get(K.tro, null) == null) put(K.tro, []); }
+  function addPoints(n) { if (!n) return; S.points += n; put(K.pts, S.points); hud(); }
+
+  // camps, with what is ready (has items) and what Grown-ups switched off
+  var SUBS = D.subtests;
+  var BY = {}, SKILL = {}, ITEMS_OF = {}, PASS_ITEMS = {};
+  SUBS.forEach(function (s) { BY[s.id] = s; s.skills.forEach(function (k) { SKILL[k.id] = { k: k, sub: s }; ITEMS_OF[k.id] = []; }); });
+  D.items.forEach(function (it) { if (ITEMS_OF[it.skill]) ITEMS_OF[it.skill].push(it); if (it.p) (PASS_ITEMS[it.p] = PASS_ITEMS[it.p] || []).push(it); });
+  SUBS.forEach(function (s) { s.ready = s.skills.some(function (k) { return ITEMS_OF[k.id].length; }); });
+  function isOff(s) { return !s.tour && cfg().off.indexOf(s.id) >= 0; }
+  function tourDone() { return BY.tour.skills.every(function (k) { return V.done["skill:" + k.id]; }); }
+
+  /* ---------------- voice & sound ---------------- */
+  var speakToken = 0;
+  function say(text, rate) {
+    if (S.mute || !window.speechSynthesis || !text) return Promise.resolve(true);
+    var my = ++speakToken;
+    speechSynthesis.cancel();
+    return new Promise(function (res) {
+      var t = plain(text).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "").replace(/_+/g, "blank").replace(/[●◐✓✗]/g, "");
+      var u = new SpeechSynthesisUtterance(t), done = false;
+      u.lang = "en-US"; u.rate = rate || 0.92; u.pitch = 1.1;
+      function fin() { if (!done) { done = true; res(my === speakToken); } }
+      u.onend = fin; u.onerror = fin;
+      setTimeout(fin, 1500 + t.length * 90);
+      speechSynthesis.speak(u);
+    });
+  }
+  function hush() { speakToken++; if (window.speechSynthesis) speechSynthesis.cancel(); }
+  var actx = null;
+  function tone(freqs, dur, type, gap, vol) {
+    if (S.mute) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      freqs.forEach(function (f, i) {
+        var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * (gap || 0.1);
+        o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.16, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.05);
+      });
+    } catch (e) {}
+  }
+  var sfx = {
+    ding: function () { tone([880, 1320], 0.22, "triangle", 0.09); },
+    tap: function () { tone([660], 0.05); },
+    boop: function () { tone([320, 250], 0.18, "sine", 0.12); },
+    hoot: function () { tone([440, 392], 0.22, "sine", 0.18, 0.12); },
+    fanfare: function () { tone([523, 659, 784, 1047], 0.3, "triangle", 0.13); }
+  };
+
+  /* ---------------- Scout ---------------- */
+  function scoutRow(msg) {
+    return '<div class="sc-row"><div class="scout" id="scout" aria-hidden="true"><span>🦉</span></div>' +
+      '<div class="bubble" id="scoutSay" role="status" aria-live="polite">' + esc(msg || "") + "</div></div>";
+  }
+  function scout(mood) { var b = $("scout"); if (!b) return; b.className = "scout " + (mood || ""); void b.offsetWidth; b.classList.add("bop"); }
+  function talk(msg, mood, speak) { var b = $("scoutSay"); if (b) b.textContent = msg; scout(mood); return speak === false ? Promise.resolve(true) : say(msg); }
+
+  function hud() { $("ptsPill").textContent = "⭐ " + S.points; $("stkPill").textContent = "🎟️ " + V.stickers.length; $("muteBtn").textContent = S.mute ? "🔇" : "🔊"; }
+  function confetti(n) {
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var box = $("confetti"), cols = ["#f03e3e", "#fab005", "#40c057", "#228be6", "#be4bdb", "#fd7e14"];
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement("i");
+      p.style.left = Math.random() * 100 + "vw"; p.style.background = pick(cols);
+      p.style.animationDelay = Math.random() * 0.4 + "s"; p.style.animationDuration = 1.6 + Math.random() * 1.2 + "s";
+      box.appendChild(p);
+      setTimeout(function (el) { el.remove(); }.bind(null, p), 3400);
+    }
+  }
+  function popup(html, close) {
+    var d = document.createElement("div");
+    d.className = "veil"; d.innerHTML = '<div class="pop" role="dialog" aria-modal="true">' + html + '<button class="btn go big" data-close>' + (close || "OK!") + "</button></div>";
+    document.body.appendChild(d);
+    d.addEventListener("click", function (e) { if (e.target === d || e.target.hasAttribute("data-close")) { hush(); d.remove(); } });
+    var b = d.querySelector("[data-close]"); if (b) b.focus();
+    return d;
+  }
+  function toast(msg) { var t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove("on"); }, 2600); }
+  function setTop(title, back) { $("topTitle").textContent = title; $("backBtn").hidden = !back; }
+
+  function leaf(level) { var L = LG.levelInfo(level); return '<span class="leaf lv-' + L.id + '" title="' + L.name + '">' + L.leaf + "</span>"; }
+
+  /* ============================================================
+     TODAY'S QUEST
+     ============================================================ */
+  function questFor(skillId) {
+    var s = SKILL[skillId].sub;
+    if (s.id !== "reading") return { sub: s.id, skill: skillId };
+    // reading skills are practised inside a story: the story with the most
+    // unseen questions for that skill
+    var rec = V.skills[skillId] || {}, seen = obj(rec.seen), best = null, bestN = -1;
+    Object.keys(D.passages).forEach(function (pid) {
+      var its = arr(PASS_ITEMS[pid]), n = its.filter(function (it) { return it.skill === skillId; }).length;
+      if (!n) return;
+      var fresh = its.filter(function (it) { return seen[it.id] == null; }).length * 10 + n + Math.random();
+      if (fresh > bestN) { bestN = fresh; best = pid; }
+    });
+    return { sub: "reading", skill: skillId, passage: best };
+  }
+  function todays() {
+    if (!tourDone()) { var t = BY.tour.skills.filter(function (k) { return !V.done["skill:" + k.id]; })[0]; return { sub: "tour", skill: t.id, why: "Start here: a quick tour of the test!" }; }
+    var c = LG.todaysQuest(SUBS, V.skills, { off: cfg().off, lastSub: V.lastSub });
+    if (!c) return null;
+    var q = questFor(c.skill);
+    q.why = c.pri === 0 ? "Time for a quick review!" : c.pri === 1 ? "Let's help this skill grow." : c.pri === 2 ? "Something new to explore!" : "Keep it strong!";
+    return q;
+  }
+  function questTitle(q) {
+    if (q.passage) return D.passages[q.passage].emoji + " " + D.passages[q.passage].title;
+    return SKILL[q.skill].k.name;
+  }
+
+  /* ============================================================
+     HOME: the Trail Map
+     ============================================================ */
+  function home() {
+    hush(); Q = null;
+    setTop("Scout's Test Trek", false);
+    var name = ME ? ME.name : "";
+    var hello = (name ? "Hoo-hoo, " + name + "! " : "Hoo-hoo! ") + "I'm Scout. Let's hike the Test Trek, one camp at a time!";
+    var tq = todays();
+    var camps = SUBS.filter(function (s) { return !isOff(s); });
+    view.innerHTML = scoutRow(hello) +
+      (tq ? '<button class="today" id="todayBtn"><span class="t-tag">🎯 Today\'s Quest</span><span class="t-what">' + BY[tq.sub].emoji + " " + esc(BY[tq.sub].name) + ": " + esc(questTitle(tq)) +
+        '</span><span class="t-why">' + esc(tq.why) + '</span><span class="t-go">Start ➜</span></button>' : "") +
+      '<ol class="trail">' + camps.map(function (s, i) {
+        var lv = LG.campLevel(s, V.skills), started = s.skills.filter(function (k) { return V.skills[k.id] && V.skills[k.id].n; }).length;
+        var due = s.skills.some(function (k) { return LG.isDue(V.skills[k.id]); });
+        var sub = !s.ready ? "🚧 Opens soon" : s.tour ? (tourDone() ? "✅ Tour finished" : "Start here!") : started + " of " + s.skills.length + " skills started";
+        return '<li class="' + (i % 2 ? "r" : "l") + '"><button class="camp' + (s.ready ? "" : " soon") + '" data-c="' + s.id + '" style="--cc:' + s.color + '"' + (s.ready ? "" : " disabled") + ">" +
+          '<span class="c-emoji">' + s.emoji + '</span><span class="c-text"><b>' + esc(s.name) + "</b><small>" + sub + "</small></span>" +
+          (s.ready && !s.tour ? leaf(lv) : "") + (due ? '<span class="due" title="Review time">⏰</span>' : "") + "</button></li>";
+      }).join("") + "</ol>" +
+      '<div class="home-btns"><button class="btn" id="stkBtn">🎟️ Sticker Book</button><button class="btn" id="jokeBtn">😂 Joke Vault <span class="badge">' + V.jokes + "</span></button>" +
+        '<button class="btn" id="leafBtn">🌳 What do the leaves mean?</button><button class="btn ghost" id="grownBtn">👪 Grown-ups</button></div>' +
+      '<p class="disclaimer">Iowa-style practice made for this app. These are not real Iowa Assessments questions, and the app does not give official scores.</p>';
+    talk(hello);
+    if (tq) $("todayBtn").onclick = function () { sfx.tap(); startQuest(tq); };
+    view.querySelectorAll("[data-c]").forEach(function (b) { b.onclick = function () { sfx.tap(); camp(b.getAttribute("data-c")); }; });
+    $("stkBtn").onclick = stickerBook; $("jokeBtn").onclick = jokeVault; $("leafBtn").onclick = leafKey; $("grownBtn").onclick = grownUps;
+  }
+  function leafKey() {
+    popup("<h2>🌳 How skills grow</h2>" + LG.LEVELS.map(function (L) { return '<div class="lk"><span class="leaf lv-' + L.id + '">' + L.leaf + "</span><b>" + L.name + "</b></div>"; }).join("") +
+      '<p class="small">Skills grow when you answer on your own. ⏰ means a skill is ready for a quick review.</p>');
+  }
+
+  /* ============================================================
+     CAMP
+     ============================================================ */
+  function camp(id) {
+    hush(); Q = null;
+    var s = BY[id];
+    setTop(s.emoji + " " + s.name, true);
+    var msg = s.tour ? "Welcome to the Test Tour! Try each part so test day feels familiar." : s.blurb;
+    var passages = id === "reading" ? Object.keys(D.passages).filter(function (p) { return PASS_ITEMS[p] && PASS_ITEMS[p][0].sub === "reading"; }) : [];
+    view.innerHTML = scoutRow(msg) +
+      (passages.length ? '<h2 class="sec">📚 Stories, poems & articles</h2><div class="pgrid">' + passages.map(function (p) {
+        var P = D.passages[p], best = V.done["p:" + p];
+        return '<button class="pcard" data-p="' + p + '"><span class="p-emoji">' + P.emoji + '</span><b>' + esc(P.title) + "</b><small>" + P.kind + " · " + PASS_ITEMS[p].length + " questions</small>" +
+          '<span class="p-stars">' + (best ? "⭐".repeat(best) + "☆".repeat(3 - best) : "▶️") + "</span></button>";
+      }).join("") + "</div>" : "") +
+      '<h2 class="sec">' + (s.tour ? "🧭 Tour stops" : "🌱 Skills") + '</h2><ol class="skills">' + s.skills.map(function (k) {
+        var r = V.skills[k.id], lv = LG.level(r), has = ITEMS_OF[k.id].length, due = LG.isDue(r), done = V.done["skill:" + k.id];
+        return '<li><button class="skill" data-k="' + k.id + '"' + (has ? "" : " disabled") + ">" + (s.tour ? '<span class="leaf">' + (done ? "✅" : "▶️") + "</span>" : leaf(lv)) +
+          '<span class="k-text"><b>' + esc(k.name) + "</b><small>" + (has ? (s.tour ? (done ? "Done! Tap to try again" : "Try it") : LG.levelInfo(lv).name + (due ? " · ⏰ review time" : "")) : "🚧 Coming soon") + "</small></span>" +
+          '<span class="k-go">' + (has ? "Go ➜" : "") + "</span></button></li>";
+      }).join("") + "</ol>" +
+      (s.links && s.links.length ? '<div class="more"><b>More practice in the Hub:</b> ' + s.links.map(function (l) { return '<a class="chip" href="' + l.href + '">' + l.emoji + " " + esc(l.name) + "</a>"; }).join("") + "</div>" : "");
+    talk(msg);
+    view.querySelectorAll("[data-p]").forEach(function (b) { b.onclick = function () { sfx.tap(); startQuest({ sub: "reading", passage: b.getAttribute("data-p") }); }; });
+    view.querySelectorAll("[data-k]").forEach(function (b) { b.onclick = function () { sfx.tap(); startQuest(questFor(b.getAttribute("data-k"))); }; });
+  }
+
+  /* ============================================================
+     QUEST
+     ============================================================ */
+  var Q = null;
+  var STEPS = ["👀 Learn", "🎯 Practice", "🎉 Party"];
+  function stepper(n) { return '<div class="steps">' + STEPS.map(function (s, i) { return '<span class="' + (i < n ? "done" : i === n ? "now" : "") + '">' + s + "</span>"; }).join("") + "</div>"; }
+
+  function startQuest(spec) {
+    var s = BY[spec.sub], items;
+    if (spec.passage) items = arr(PASS_ITEMS[spec.passage]).slice();
+    else if (s.tour) items = ITEMS_OF[spec.skill].slice();
+    else items = LG.pickItems(ITEMS_OF[spec.skill], V.skills[spec.skill], 5);
+    if (!items.length) { toast("🚧 This one is coming soon!"); return; }
+    Q = { spec: spec, sub: s, items: items.map(prepare), i: 0, scores: [], first: 0, key: spec.passage ? "p:" + spec.passage : "skill:" + spec.skill, start: {} };
+    items.forEach(function (it) { Q.start[it.skill] = LG.level(V.skills[it.skill]); });
+    setTop(s.emoji + " " + questTitle(spec), true);
+    if (window.Tracker && Tracker.log) Tracker.log("lesson", "start", { item: s.name + ": " + questTitle(spec) });
+    learn();
+  }
+  // shuffle choices where the real test would not care about order
+  function prepare(it) {
+    var order = it.o.map(function (o, i) { return i; });
+    if (SHUFFLE[it.fmt]) order = shuffle(order);
+    return { it: it, opts: order.map(function (i) { return it.o[i]; }), good: order.indexOf(it.a), tries: 0, hinted: false, over: false, crossed: [] };
+  }
+
+  /* ---------- 1 Learn ---------- */
+  function learn() {
+    var sp = Q.spec, k = sp.skill ? SKILL[sp.skill].k : null, tr = k && k.trick;
+    var P = sp.passage && D.passages[sp.passage];
+    var msg = P ? (k ? "Today's reading skill: " + k.name + ". Read the " + P.kind.toLowerCase() + ", then answer the questions." : "Read the " + P.kind.toLowerCase() + " carefully. You can look back at it any time!")
+      : tr ? "Here's a trick: " + tr.t + "!" : "Let's practice!";
+    view.innerHTML = stepper(0) + scoutRow(msg) +
+      (tr ? '<div class="card trick"><h3>🦉 ' + esc(tr.t) + "</h3><ul>" + tr.l.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + '</ul><p class="ex"><b>Example:</b> ' + tr.ex + "</p></div>" : "") +
+      (P ? passageCard(sp.passage, true) : "") +
+      '<div class="row nav"><span></span><button class="btn go big" id="toQ">' + (P ? "I read it! Questions ➜" : "Let's go! ➜") + "</button></div>";
+    say(msg + (tr ? " " + tr.l.join(" ") : ""));
+    bindPassage();
+    $("toQ").onclick = function () { hush(); Q.i = 0; ask(); };
+  }
+  function passageCard(pid, open) {
+    var P = D.passages[pid];
+    var body = P.text.map(function (t) {
+      if (t.indexOf("## ") === 0) return "<h4>" + esc(t.slice(3)) + "</h4>";
+      if (t.indexOf("> ") === 0) return '<p class="cap">' + md(t.slice(2)) + "</p>";
+      return "<p" + (P.poem ? ' class="poem"' : "") + ">" + md(t).replace(/\n/g, "<br>") + "</p>";
+    }).join("");
+    return '<details class="passage"' + (open ? " open" : "") + '><summary><span>' + P.emoji + " <b>" + esc(P.title) + "</b> <small>(" + P.kind + ")</small></span>" +
+      '<button class="mini" id="readP" title="Read it to me" aria-label="Read it to me">🔊</button></summary><div class="p-body" id="pBody">' + body + "</div></details>";
+  }
+  function bindPassage() {
+    var b = $("readP"); if (!b) return;
+    b.onclick = function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var P = D.passages[Q.spec.passage];
+      say(P.title + ". " + P.text.map(function (t) { return t.replace(/^## |^> /, ""); }).join(" "), 0.88);
+    };
+  }
+
+  /* ---------- 2 Practice ---------- */
+  function ask() {
+    var q = Q.items[Q.i], it = q.it, total = Q.items.length;
+    var listen = it.fmt === "listen";
+    var noVoice = S.mute || !window.speechSynthesis;
+    var prompt = it.q;
+    view.innerHTML = stepper(1) +
+      '<div class="q-top"><span>Question ' + (Q.i + 1) + " of " + total + '</span><div class="bar"><i style="width:' + Math.round(100 * Q.i / total) + '%"></i></div></div>' +
+      (it.p ? passageCard(it.p, window.innerWidth >= 700) : "") +
+      scoutRow(listen ? "Listen carefully!" : "Take your time. You can do this!") +
+      '<div class="card q-card fmt-' + it.fmt + '">' +
+        (it.svg ? '<div class="pic">' + SVG.draw(it.svg, it.alt) + "</div>" : "") +
+        '<p class="q-text">' + md(prompt) + "</p>" +
+        (listen ? '<div class="row"><button class="btn go" id="hearBtn">🔊 Hear it again</button><button class="btn ghost" id="wordsBtn">👀 Show the words</button></div><p class="say-text" id="sayText"' + (noVoice ? "" : " hidden") + ">" + esc(it.say) + "</p>" : "") +
+        '<div class="opts" role="group" aria-label="Answer choices">' + q.opts.map(function (o, i) {
+          return '<button class="opt" data-i="' + i + '"><span class="let">' + LET[i] + '</span><span class="o-text">' + md(o) + "</span></button>";
+        }).join("") + "</div>" +
+        '<div class="sheet" aria-hidden="true"><span>Answer sheet ' + (Q.i + 1) + ":</span>" + q.opts.map(function (o, i) { return '<i class="bub" id="bub' + i + '">' + LET[i] + "</i>"; }).join("") + "</div>" +
+        '<div class="row tools"><button class="btn ghost" id="readQ">🔊 Read it</button><button class="btn ghost" id="hintBtn">💡 Hint</button></div>' +
+        '<p class="hint" id="hintText" hidden></p>' +
+      "</div>" + '<div class="row nav" id="qNav"></div>';
+    bindPassage();
+    var speakQ = function () { say(listen ? it.say + " " + q.opts.join(". ") : plain(prompt) + " " + q.opts.map(function (o, i) { return LET[i] + ". " + o; }).join(". ")); };
+    if (listen) {
+      $("hearBtn").onclick = function () { say(it.say, 0.88); };
+      $("wordsBtn").onclick = function () { $("sayText").hidden = false; };
+      say(it.say, 0.88);
+    } else speakQ();
+    $("readQ").onclick = speakQ;
+    $("hintBtn").onclick = function () {
+      if (q.over) return;
+      q.hinted = true;
+      $("hintText").hidden = false; $("hintText").textContent = "💡 " + it.hint; $("hintBtn").disabled = true;
+      say(it.hint);
+    };
+    view.querySelectorAll(".opt").forEach(function (b) {
+      b.onclick = function () { choose(+b.getAttribute("data-i")); };
+    });
+  }
+  function bubble(i, cls) { var b = $("bub" + i); if (b) { b.className = "bub " + cls; } }
+  function choose(i) {
+    var q = Q.items[Q.i];
+    if (!q || q.over || q.crossed.indexOf(i) >= 0) return;
+    var btns = view.querySelectorAll(".opt"), it = q.it;
+    for (var j = 0; j < 5; j++) bubble(j, q.crossed.indexOf(j) >= 0 ? "x" : "");
+    bubble(i, "fill");
+    if (i === q.good) {
+      q.over = true; btns[i].classList.add("right"); btns.forEach(function (x) { x.disabled = true; });
+      var first = q.tries === 0, sc = LG.answer(V.skills, it.skill, it.id, q.tries, q.hinted, true);
+      Q.scores.push({ skill: it.skill, s: sc });
+      if (first) Q.first++;
+      addPoints(sc === 1 ? 3 : 1); sfx.ding(); confetti(first ? 14 : 6);
+      track(first && !q.hinted, it);
+      var p = pick(D.praise);
+      talk(p + " " + it.why, "happy", false); say(p + " " + it.why);
+      nextBtn();
+    } else {
+      q.tries++; q.crossed.push(i);
+      btns[i].classList.add("wrong"); btns[i].disabled = true; bubble(i, "x"); sfx.boop();
+      if (q.tries < 2) {
+        talk(D.kind[Math.floor(Math.random() * 3)] + (q.hinted ? "" : " Try the 💡 hint!"), "think");
+        return;
+      }
+      q.over = true;
+      LG.answer(V.skills, it.skill, it.id, q.tries, q.hinted, false);
+      Q.scores.push({ skill: it.skill, s: 0 });
+      track(false, it);
+      btns.forEach(function (x, j) { if (j === q.good) x.classList.add("right"); x.disabled = true; });
+      bubble(q.good, "fill good");
+      talk(D.kind[3] + " The answer is " + LET[q.good] + ". " + it.why, "think", false); say("That's okay! The answer is " + LET[q.good] + ". " + it.why);
+      nextBtn();
+    }
+    save();
+  }
+  function track(ok, it) {
+    if (window.Tracker) Tracker.answer(ok, "Iowa " + BY[it.sub].name + ": " + SKILL[it.skill].k.name, { item: it.id, fmt: it.fmt });
+  }
+  function nextBtn() {
+    var last = Q.i === Q.items.length - 1;
+    $("qNav").innerHTML = '<span></span><button class="btn go big" id="nextQ">' + (last ? "Finish ➜" : "Next ➜") + "</button>";
+    $("nextQ").onclick = function () { hush(); if (last) feel(); else { Q.i++; ask(); } };
+    $("nextQ").focus();
+  }
+
+  /* ---------- How did that feel? ---------- */
+  function feel() {
+    view.innerHTML = stepper(2) + scoutRow("How did that feel?") +
+      '<div class="card"><h3>How did that feel?</h3><div class="feels">' +
+        '<button class="feel" data-f="easy"><span>😀</span>Easy</button><button class="feel" data-f="ok"><span>🙂</span>Getting it</button><button class="feel" data-f="tricky"><span>😬</span>Tricky</button>' +
+      "</div></div>";
+    say("How did that feel? Easy, getting it, or tricky?");
+    view.querySelectorAll("[data-f]").forEach(function (b) { b.onclick = function () { sfx.tap(); finish(b.getAttribute("data-f")); }; });
+  }
+
+  /* ---------- 3 Party ---------- */
+  function finish(how) {
+    hush();
+    var bySkill = {}, grew = {};
+    Q.scores.forEach(function (x) { (bySkill[x.skill] = bySkill[x.skill] || []).push(x.s); });
+    Object.keys(bySkill).forEach(function (k) {
+      var r = LG.endQuest(V.skills, k, bySkill[k], how);
+      if (LG.levelRank(r.level) > LG.levelRank(Q.start[k] || "new")) grew[k] = true;
+    });
+    var total = Q.items.length, ratio = Q.first / total;
+    var stars = ratio >= 0.8 ? 3 : ratio >= 0.5 ? 2 : 1;
+    V.done[Q.key] = Math.max(stars, V.done[Q.key] || 0);
+    if (Q.spec.skill && Q.spec.passage) V.done["skill:" + Q.spec.skill] = Math.max(stars, V.done["skill:" + Q.spec.skill] || 0);
+    if (!Q.sub.tour) V.lastSub = Q.sub.id;
+    V.quests++;
+    V.hist.push({ t: Date.now(), k: Q.key, sub: Q.sub.id, first: Q.first, n: total, feel: how }); if (V.hist.length > 60) V.hist.shift();
+    var newJoke = V.jokes < D.jokes.length; if (newJoke) V.jokes++;
+    var joke = D.jokes[(V.jokes - 1 + D.jokes.length) % D.jokes.length];
+    addPoints(5);
+    var newStk = checkStickers();
+    save(); hud();
+    if (window.Tracker) Tracker.complete(Q.key, Q.first, total, { item: Q.sub.name + ": " + questTitle(Q.spec), stars: stars, feel: how });
+    var head = stars === 3 ? "Owl-standing! You're a test-trek star!" : stars === 2 ? "Great hiking! You're getting stronger!" : "You finished! Every quest makes your brain stronger.";
+    var grow = Object.keys(bySkill).map(function (k) {
+      var lv = LG.level(V.skills[k]);
+      return '<li' + (grew[k] ? ' class="up"' : "") + ">" + leaf(lv) + " <b>" + esc(SKILL[k].k.name) + "</b>: " + LG.levelInfo(lv).name + (grew[k] ? " ⬆️ grew!" : "") + "</li>";
+    }).join("");
+    var weak = Object.keys(bySkill).filter(function (k) { return LG.levelRank(LG.level(V.skills[k])) <= 1; });
+    view.innerHTML = stepper(3) + scoutRow(head) +
+      '<div class="card party"><div class="stars-big">' + "⭐".repeat(stars) + '<span class="off">' + "⭐".repeat(3 - stars) + "</span></div>" +
+        "<p><b>" + Q.first + " of " + total + "</b> right on the first try</p>" +
+        (Q.sub.tour ? "" : '<ul class="grow">' + grow + "</ul>") +
+        newStk.map(function (s) { return '<div class="new-stk"><span>' + s.e + "</span><b>New sticker: " + esc(s.name) + "</b></div>"; }).join("") +
+        '<div class="joke-card"><h3>😂 ' + (newJoke ? "New joke for your Joke Vault!" : "Joke time!") + '</h3><p class="j-q">' + esc(joke[0]) + '</p><button class="btn" id="punch">🦉 Tap for the answer</button><p class="j-a" id="jA" hidden>' + esc(joke[1]) + "</p></div>" +
+        (weak.length && BY[Q.sub.id].links && BY[Q.sub.id].links.length ? '<p class="more">🌱 Want extra practice? Try ' + BY[Q.sub.id].links.map(function (l) { return '<a href="' + l.href + '">' + l.emoji + " " + esc(l.name) + "</a>"; }).join(" or ") + "</p>" : "") +
+      "</div>" +
+      '<div class="row nav"><button class="btn ghost" id="again">🔁 Try again</button><button class="btn go big" id="homeB">🗺️ Back to the trail</button></div>';
+    sfx.fanfare(); confetti(stars * 22);
+    say(head);
+    $("punch").onclick = function () { $("jA").hidden = false; $("punch").hidden = true; scout("laugh"); sfx.hoot(); say(joke[0]).then(function (ok) { if (ok) say(joke[1]); }); };
+    var spec = Q.spec;
+    $("again").onclick = function () { startQuest(spec); };
+    $("homeB").onclick = home;
+  }
+
+  function checkStickers() {
+    var got = [];
+    function give(id) { if (V.stickers.indexOf(id) >= 0) return; V.stickers.push(id); var s = D.stickers.filter(function (x) { return x.id === id; })[0]; if (s) got.push(s); }
+    [[1, "q1"], [5, "q5"], [10, "q10"], [25, "q25"]].forEach(function (m) { if (V.quests >= m[0]) give(m[1]); });
+    if (tourDone()) give("camp-tour");
+    SUBS.forEach(function (s) {
+      if (s.tour || !s.ready) return;
+      if (s.skills.every(function (k) { return LG.levelRank(LG.level(V.skills[k.id])) >= 2; })) give("camp-" + s.id);
+    });
+    return got;
+  }
+
+  /* ============================================================
+     STICKER BOOK & JOKE VAULT
+     ============================================================ */
+  function stickerBook() {
+    popup("<h2>🎟️ My Sticker Book</h2><div class=\"stk-grid\">" + D.stickers.map(function (s) {
+      var has = V.stickers.indexOf(s.id) >= 0;
+      return '<div class="stk' + (has ? "" : " off") + '"><span>' + (has ? s.e : "❔") + "</span><b>" + esc(s.name) + "</b><small>" + esc(s.why) + "</small></div>";
+    }).join("") + '</div><p class="small">' + V.stickers.length + " of " + D.stickers.length + " stickers</p>");
+  }
+  function jokeVault() {
+    var list = D.jokes.slice(0, V.jokes);
+    var d = popup("<h2>😂 Scout's Joke Vault</h2>" + (list.length ? "<p>Tap a joke to see the funny part!</p>" + list.map(function (j, i) {
+      return '<button class="joke" data-j="' + i + '"><span class="j-q">' + esc(j[0]) + '</span><span class="j-a" hidden>' + esc(j[1]) + "</span></button>";
+    }).join("") : "<p>Finish a quest to unlock your first joke! 🔐</p>") + '<p class="small">' + list.length + " of " + D.jokes.length + " jokes unlocked</p>");
+    d.querySelectorAll("[data-j]").forEach(function (b) {
+      b.onclick = function () { var a = b.querySelector(".j-a"); a.hidden = false; var j = list[+b.getAttribute("data-j")]; say(j[0]).then(function (ok) { if (ok) say(j[1]); }); };
+    });
+  }
+
+  /* ============================================================
+     GROWN-UPS (parent PIN)
+     ============================================================ */
+  function grownUps() {
+    hush();
+    var AP = window.AdminPin;
+    if (!AP) { showGrown(); return; }
+    AP.gate({ title: "Scout's Test Trek: Grown-ups", back: "index.html", onOpen: showGrown });
+  }
+  function showGrown() {
+    Q = null;
+    setTop("👪 Grown-ups", true);
+    var c = cfg(), days = null;
+    if (c.date) { days = Math.ceil((new Date(c.date + "T00:00:00").getTime() - Date.now()) / 86400000); }
+    var rows = [];
+    SUBS.forEach(function (s) {
+      if (s.tour || !s.ready) return;
+      s.skills.forEach(function (k) {
+        if (!ITEMS_OF[k.id].length) return;
+        var r = LG.report(V.skills[k.id]), info = LG.levelInfo(r.level);
+        rows.push("<tr><td>" + s.emoji + " " + esc(s.name) + "</td><td>" + esc(k.name) + "</td><td>" + info.leaf + " " + info.name + "</td><td>" + r.n + "</td><td>" + (r.n ? r.acc + "%" : "–") + "</td><td>" + (r.n ? r.hint + "%" : "–") + "</td><td>" + (r.lucky || "") + "</td><td>" +
+          (r.n ? (LG.isDue(V.skills[k.id]) ? "due now" : "in " + (r.due - LG.today()) + " d") : "–") + "</td></tr>");
+      });
+    });
+    view.innerHTML = '<div class="card grown">' +
+      "<h2>👪 Grown-up corner" + (ME ? ": " + esc(ME.name) : "") + "</h2>" +
+      '<p class="small left">Practice results here are for learning only. They are not Iowa Assessments scores and do not predict them.</p>' +
+      "<h3>🗓️ Test day</h3>" +
+      '<p class="left"><label>Test date: <input type="date" id="dateIn" value="' + esc(c.date || "") + '"></label> ' + (days != null ? "<b>" + (days >= 0 ? days + " days to go" : "Test day has passed") + "</b>" : "") + "</p>" +
+      '<p class="small left">The weekly study plan (coming in a later update) counts back from this date. Children never see a countdown.</p>' +
+      "<h3>🏕️ Camps to practice</h3>" + '<p class="small left">Switch off any part your school\'s test does not include. It hides that camp for every learner on this device.</p>' +
+      '<div class="toggles">' + SUBS.filter(function (s) { return !s.tour; }).map(function (s) {
+        return '<label class="tg"><input type="checkbox" data-sub="' + s.id + '"' + (c.off.indexOf(s.id) < 0 ? " checked" : "") + "> " + s.emoji + " " + esc(s.name) + (s.ready ? "" : ' <small>(phase ' + s.phase + ")</small>") + "</label>";
+      }).join("") + "</div>" +
+      "<h3>🌳 Skills</h3>" +
+      (rows.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Camp</th><th>Skill</th><th>Level</th><th>Answers</th><th>First try, no hint</th><th>Hints used</th><th>Lucky?</th><th>Next review</th></tr></thead><tbody>' + rows.join("") + "</tbody></table></div>" : "<p>No skills yet.</p>") +
+      '<p class="small left"><b>How to read this:</b> "First try, no hint" counts the last 10 answers. "Lucky?" counts quests that went well but felt tricky to your child: worth a quick chat. Levels only move up after good results on different days.</p>' +
+      "<h3>📅 Recent quests</h3>" +
+      (V.hist.length ? '<ul class="hist">' + V.hist.slice(-10).reverse().map(function (h) {
+        var s = BY[h.sub] || {}; return "<li>" + new Date(h.t).toLocaleDateString() + " · " + (s.emoji || "") + " " + esc(s.name || h.sub) + " · " + h.first + " of " + h.n + " first try · felt " + esc(h.feel || "") + "</li>";
+      }).join("") + "</ul>" : "<p>No quests yet.</p>") +
+      "</div>";
+    $("dateIn").onchange = function () { var c2 = cfg(); c2.date = this.value || ""; put(K.cfg, c2); showGrown(); };
+    view.querySelectorAll("[data-sub]").forEach(function (b) {
+      b.onchange = function () {
+        var c2 = cfg(), id = b.getAttribute("data-sub"), i = c2.off.indexOf(id);
+        if (b.checked && i >= 0) c2.off.splice(i, 1); else if (!b.checked && i < 0) c2.off.push(id);
+        put(K.cfg, c2); toast(b.checked ? "Camp switched on" : "Camp switched off");
+      };
+    });
+  }
+
+  /* ---------------- wiring ---------------- */
+  $("backBtn").onclick = function () { if (Q) camp(Q.sub.id); else home(); };
+  $("stkPill").onclick = stickerBook;
+  $("muteBtn").onclick = function () { S.mute = !S.mute; localStorage.setItem(K.mute, S.mute ? "1" : "0"); if (S.mute) hush(); hud(); };
+  document.addEventListener("keydown", function (e) {
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    var q = Q && Q.items[Q.i];
+    var k = e.key.toUpperCase(), li = LET.indexOf(k);
+    if (q && !q.over && li >= 0 && li < q.opts.length && $("qNav")) { e.preventDefault(); choose(li); return; }
+    if ((e.key === "Enter" || e.key === " ") && document.activeElement === document.body) {
+      var n = $("nextQ") || $("toQ"); if (n && !n.disabled) { e.preventDefault(); n.click(); }
+    }
+  });
+  window.__ip = { q: function () { return Q && Q.items[Q.i]; }, state: function () { return V; } };   // for tests
+  save(); hud();
+  home();
+})();
