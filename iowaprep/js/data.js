@@ -195,11 +195,32 @@
     ["Why did the owl invite friends over?", "It didn't want to be owl by itself!"]
   ];
 
+  // 🎮 Brain breaks (never punish a wrong tap)
+  // Word Builder: put a word part on the base word that makes a REAL word.
+  //   { part, pre: true (prefix) | false (suffix), good, word, bad: [3 bases that make no word with this part] }
+  var BUILDER = [
+    { part: "un", pre: true, good: "happy", word: "unhappy", bad: ["jump", "sing", "tall"] },
+    { part: "re", pre: true, good: "build", word: "rebuild", bad: ["happy", "kind", "sad"] },
+    { part: "dis", pre: true, good: "like", word: "dislike", bad: ["run", "big", "sad"] },
+    { part: "pre", pre: true, good: "heat", word: "preheat", bad: ["kind", "jump", "blue"] },
+    { part: "un", pre: true, good: "lock", word: "unlock", bad: ["sit", "eat", "cry"] },
+    { part: "mis", pre: true, good: "spell", word: "misspell", bad: ["tall", "hot", "sun"] },
+    { part: "ful", pre: false, good: "help", word: "helpful", bad: ["big", "run", "sing"] },
+    { part: "less", pre: false, good: "fear", word: "fearless", bad: ["run", "jump", "tall"] },
+    { part: "ly", pre: false, good: "quick", word: "quickly", bad: ["run", "jump", "ship"] },
+    { part: "ness", pre: false, good: "kind", word: "kindness", bad: ["run", "jump", "sing"] },
+    { part: "ful", pre: false, good: "color", word: "colorful", bad: ["sit", "dog", "run"] },
+    { part: "re", pre: true, good: "read", word: "reread", bad: ["sing", "tall", "happy"] }
+  ];
+  // Fraction Pizza: shade the pizza to show the fraction. [top, bottom, words]
+  var PIZZA = [[1, 2, "one half"], [1, 3, "one third"], [2, 3, "two thirds"], [1, 4, "one fourth"], [3, 4, "three fourths"], [2, 4, "two fourths"],
+    [5, 6, "five sixths"], [3, 8, "three eighths"], [6, 8, "six eighths"], [4, 6, "four sixths"], [4, 4, "four fourths"], [1, 6, "one sixth"]];
+
   var PRAISE = ["Hoo-ray! That's right!", "Owl-standing!", "You nailed it!", "Sharp eyes!", "Great thinking!", "Yes! Super work!", "Wise as an owl!", "You found it!", "That's the one!", "Brilliant!"];
   var KIND = ["Hmm, not quite. Look again!", "Good try! Check the clues one more time.", "Almost! Think it through again.", "That's okay! Here's the answer."];
 
   var IP = {
-    subtests: SUBTESTS, stickers: STICKERS, jokes: JOKES, praise: PRAISE, kind: KIND,
+    subtests: SUBTESTS, stickers: STICKERS, jokes: JOKES, praise: PRAISE, kind: KIND, builder: BUILDER, pizza: PIZZA,
     items: [], passages: {},
     addItems: function (list) { IP.items.push.apply(IP.items, list); },
     addPassages: function (obj) { Object.keys(obj).forEach(function (k) { IP.passages[k] = obj[k]; }); }

@@ -182,7 +182,7 @@
      HOME: the Trail Map
      ============================================================ */
   function home() {
-    hush(); stopPace(); Q = null; T = null;
+    hush(); stopPace(); Q = null; T = null; B = null;
     setTop("Scout's Test Trek", false);
     var name = ME ? ME.name : "";
     var hello = (name ? "Hoo-hoo, " + name + "! " : "Hoo-hoo! ") + "I'm Scout. Let's hike the Test Trek, one camp at a time!";
@@ -201,12 +201,13 @@
           (s.ready && !s.tour ? leaf(lv) : "") + (due ? '<span class="due" title="Review time">⏰</span>' : "") + "</button></li>";
       }).join("") + "</ol>" +
       '<div class="home-btns"><button class="btn" id="stkBtn">🎟️ Sticker Book</button><button class="btn" id="jokeBtn">😂 Joke Vault <span class="badge">' + V.jokes + "</span></button>" +
-        '<button class="btn" id="testBtn">📝 Practice Tests</button><button class="btn" id="diagBtn">🔎 Starting Check</button><button class="btn" id="leafBtn">🌳 What do the leaves mean?</button><button class="btn ghost" id="grownBtn">👪 Grown-ups</button></div>' +
+        '<button class="btn" id="testBtn">📝 Practice Tests</button><button class="btn" id="breakBtn">🎮 Brain Breaks</button><button class="btn" id="diagBtn">🔎 Starting Check</button><button class="btn" id="leafBtn">🌳 What do the leaves mean?</button><button class="btn ghost" id="grownBtn">👪 Grown-ups</button></div>' +
       '<p class="disclaimer">Iowa-style practice made for this app. These are not real Iowa Assessments questions, and the app does not give official scores.</p>';
     talk(hello);
     if (tq) $("todayBtn").onclick = function () { sfx.tap(); if (tq.diag) diagHome(); else startQuest(tq); };
     $("diagBtn").onclick = function () { sfx.tap(); diagHome(); };
     $("testBtn").onclick = function () { sfx.tap(); testsHome(); };
+    $("breakBtn").onclick = function () { sfx.tap(); breaksHome(); };
     if ($("weekTest")) $("weekTest").onclick = function () { sfx.tap(); testsHome(); };
     view.querySelectorAll("[data-focus]").forEach(function (b) { b.onclick = function () { sfx.tap(); camp(b.getAttribute("data-focus")); }; });
     view.querySelectorAll("[data-c]").forEach(function (b) { b.onclick = function () { sfx.tap(); camp(b.getAttribute("data-c")); }; });
@@ -440,8 +441,9 @@
         '<div class="joke-card"><h3>😂 ' + (newJoke ? "New joke for your Joke Vault!" : "Joke time!") + '</h3><p class="j-q">' + esc(joke[0]) + '</p><button class="btn" id="punch">🦉 Tap for the answer</button><p class="j-a" id="jA" hidden>' + esc(joke[1]) + "</p></div>" +
         (weak.length && BY[Q.sub.id].links && BY[Q.sub.id].links.length ? '<p class="more">🌱 Want extra practice? Try ' + BY[Q.sub.id].links.map(function (l) { return '<a href="' + l.href + '">' + l.emoji + " " + esc(l.name) + "</a>"; }).join(" or ") + "</p>" : "") +
       "</div>" +
-      '<div class="row nav"><button class="btn ghost" id="again">🔁 Try again</button><button class="btn go big" id="homeB">🗺️ Back to the trail</button></div>';
+      '<div class="row nav"><button class="btn ghost" id="again">🔁 Try again</button>' + (V.quests % 2 === 0 ? '<button class="btn" id="brkB">🎮 Brain break</button>' : "") + '<button class="btn go big" id="homeB">🗺️ Back to the trail</button></div>';
     sfx.fanfare(); confetti(stars * 22);
+    if ($("brkB")) $("brkB").onclick = breaksHome;
     say(head);
     $("punch").onclick = function () { $("jA").hidden = false; $("punch").hidden = true; scout("laugh"); sfx.hoot(); say(joke[0]).then(function (ok) { if (ok) say(joke[1]); }); };
     var spec = Q.spec;
@@ -656,7 +658,7 @@
     return { camps: camps, done: done, right: right, n: n, pct: n ? Math.round(100 * right / n) : 0, finished: done.length === camps.length };
   }
   function testsHome() {
-    hush(); stopPace(); Q = null; T = null;
+    hush(); stopPace(); Q = null; T = null; B = null;
     setTop("📝 Practice Tests", true);
     var F = fullState(), tro = trophies();
     var msg = "Practice tests feel like the real test: one try, no hints. Skip a hard one and come back. You've got this!";
@@ -810,6 +812,91 @@
   }
 
   /* ============================================================
+     BRAIN BREAKS (Phase 7): two quick games, no mistakes count.
+     A wrong tap only wiggles and Scout gives a friendly nudge.
+     Word Builder: put the word part on the base that makes a real word.
+     Fraction Pizza: tap slices to shade the fraction.
+     ============================================================ */
+  var B = null;
+  function breaksHome() {
+    hush(); stopPace(); B = null; Q = null; T = null;
+    setTop("🎮 Brain Breaks", true);
+    var msg = "Time for a brain break! Pick a game. There's no way to lose.";
+    view.innerHTML = scoutRow(msg) + '<div class="pgrid">' +
+      '<button class="pcard" id="bWord"><span class="p-emoji">🧩</span><b>Word Builder</b><small>Snap word parts together</small></button>' +
+      '<button class="pcard" id="bPizza"><span class="p-emoji">🍕</span><b>Fraction Pizza</b><small>Shade the slices</small></button></div>' +
+      '<p class="small center">Brain breaks played: ' + (V.breaks || 0) + "</p>";
+    talk(msg);
+    $("bWord").onclick = function () { sfx.tap(); startBreak("word"); };
+    $("bPizza").onclick = function () { sfx.tap(); startBreak("pizza"); };
+  }
+  function startBreak(kind) {
+    B = { kind: kind, i: 0, rounds: shuffle(kind === "word" ? D.builder : D.pizza).slice(0, 6) };
+    if (window.Tracker && Tracker.log) Tracker.log("lesson", "start", { item: "Brain break: " + (kind === "word" ? "Word Builder" : "Fraction Pizza") });
+    kind === "word" ? wordRound() : pizzaRound();
+  }
+  function breakDone() {
+    V.breaks = (V.breaks || 0) + 1; addPoints(3); save();
+    if (window.Tracker) Tracker.complete("break-" + B.kind, B.rounds.length, B.rounds.length, { item: "Brain break" });
+    var msg = "Break done! Your brain is refreshed and ready.";
+    view.innerHTML = scoutRow(msg) + '<div class="card party"><div class="stars-big">🎉</div><p>+3 ⭐ for taking a smart break!</p></div>' +
+      '<div class="row nav"><button class="btn ghost" id="bMore">🎮 Another break</button><button class="btn go big" id="homeB">🗺️ Back to the trail</button></div>';
+    sfx.fanfare(); confetti(30); say(msg);
+    $("bMore").onclick = breaksHome; $("homeB").onclick = home;
+  }
+  function breakNext() { B.i++; setTimeout(function () { if (!B) return; if (B.i >= B.rounds.length) breakDone(); else (B.kind === "word" ? wordRound : pizzaRound)(); }, 1300); }
+  function wiggle(el) { el.classList.remove("wig"); void el.offsetWidth; el.classList.add("wig"); }
+  function wordRound() {
+    var r = B.rounds[B.i], bases = shuffle([r.good].concat(r.bad)), shape = r.pre ? r.part + " + ___" : "___ + " + r.part;
+    setTop("🧩 Word Builder " + (B.i + 1) + "/" + B.rounds.length, true);
+    var msg = r.pre ? "Which word can wear the prefix " + r.part + "?" : "Which word can take the suffix " + r.part + "?";
+    view.innerHTML = scoutRow(msg) + '<div class="card center"><div class="wb-part" id="wbPart">' + esc(shape) + "</div>" +
+      '<div class="wb-bases">' + bases.map(function (b) { return '<button class="wb-base" data-b="' + esc(b) + '">' + esc(b) + "</button>"; }).join("") + "</div></div>";
+    talk(msg);
+    view.querySelectorAll(".wb-base").forEach(function (btn) {
+      btn.onclick = function () {
+        var b = btn.getAttribute("data-b"), made = r.pre ? r.part + b : b + r.part;
+        if (b === r.good) {
+          view.querySelectorAll(".wb-base").forEach(function (x) { x.disabled = true; });
+          btn.classList.add("ok"); $("wbPart").innerHTML = "<b>" + esc(r.word) + "</b>"; sfx.ding(); confetti(10);
+          talk(r.word + "! A real word!", "", true); breakNext();
+        } else { wiggle(btn); sfx.boop(); talk("Hmm, " + made + " isn't a word. Try another!", "", true); }
+      };
+    });
+  }
+  function pizzaSvg(n, on) {
+    var cx = 100, cy = 100, R = 88, p = "";
+    for (var i = 0; i < n; i++) {
+      var a0 = -Math.PI / 2 + 2 * Math.PI * i / n, a1 = a0 + 2 * Math.PI / n;
+      var x0 = cx + R * Math.cos(a0), y0 = cy + R * Math.sin(a0), x1 = cx + R * Math.cos(a1), y1 = cy + R * Math.sin(a1);
+      p += '<path class="slice' + (on[i] ? " on" : "") + '" data-s="' + i + '" role="button" tabindex="0" aria-pressed="' + !!on[i] + '" aria-label="Slice ' + (i + 1) + '" d="M' + cx + " " + cy + " L" + x0.toFixed(1) + " " + y0.toFixed(1) + " A" + R + " " + R + " 0 0 1 " + x1.toFixed(1) + " " + y1.toFixed(1) + ' Z"/>';
+    }
+    return '<svg class="pizza" viewBox="0 0 200 200" role="group" aria-label="Pizza with ' + n + ' equal slices"><circle cx="100" cy="100" r="95" class="crust"/>' + p + "</svg>";
+  }
+  function pizzaRound() {
+    var r = B.rounds[B.i], top = r[0], bot = r[1], on = [];
+    setTop("🍕 Fraction Pizza " + (B.i + 1) + "/" + B.rounds.length, true);
+    var msg = "Tap slices to put cheese on " + r[2] + " of the pizza.";
+    view.innerHTML = scoutRow(msg) + '<div class="card center"><div class="frac-big"><span>' + top + "</span><span>" + bot + "</span></div>" +
+      '<div id="pz"></div><p class="small" id="pzN">0 of ' + bot + ' slices</p><button class="btn go big" id="pzCheck">✅ Check</button></div>';
+    talk(msg);
+    function draw() {
+      $("pz").innerHTML = pizzaSvg(bot, on);
+      var n = on.filter(Boolean).length; $("pzN").textContent = n + " of " + bot + " slices";
+      $("pz").querySelectorAll(".slice").forEach(function (s) {
+        var tog = function () { var i = +s.getAttribute("data-s"); on[i] = !on[i]; sfx.tap(); draw(); };
+        s.onclick = tog; s.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tog(); } };
+      });
+    }
+    draw();
+    $("pzCheck").onclick = function () {
+      var n = on.filter(Boolean).length;
+      if (n === top) { this.disabled = true; sfx.ding(); confetti(10); talk("Yum! " + top + " out of " + bot + " slices is " + r[2] + "!", "", true); breakNext(); }
+      else { wiggle($("pz")); sfx.boop(); talk("You have " + n + " slice" + (n === 1 ? "" : "s") + ". " + r[2].charAt(0).toUpperCase() + r[2].slice(1) + " needs " + top + " of the " + bot + ". " + (n < top ? "Add more!" : "Take some off!"), "", true); }
+    };
+  }
+
+  /* ============================================================
      STICKER BOOK & JOKE VAULT
      ============================================================ */
   function stickerBook() {
@@ -882,7 +969,7 @@
   }
 
   /* ---------------- wiring ---------------- */
-  $("backBtn").onclick = function () { if (T) { if (T.done || confirmLeave()) testsHome(); } else if (Q && Q.diag) diagHome(); else if (Q) camp(Q.sub.id); else home(); };
+  $("backBtn").onclick = function () { if (B) { if (B.kind) breaksHome(); else home(); } else if (T) { if (T.done || confirmLeave()) testsHome(); } else if (Q && Q.diag) diagHome(); else if (Q) camp(Q.sub.id); else home(); };
   $("stkPill").onclick = stickerBook;
   $("muteBtn").onclick = function () { S.mute = !S.mute; localStorage.setItem(K.mute, S.mute ? "1" : "0"); if (S.mute) hush(); hud(); };
   document.addEventListener("keydown", function (e) {
@@ -895,7 +982,7 @@
       var n = $("nextQ") || $("toQ"); if (n && !n.disabled) { e.preventDefault(); n.click(); }
     }
   });
-  window.__ip = { t: function () { return T; }, q: function () { return Q && Q.items[Q.i]; }, state: function () { return V; }, plan: function () { return plan(); } };   // for tests
+  window.__ip = { b: function () { return B; }, t: function () { return T; }, q: function () { return Q && Q.items[Q.i]; }, state: function () { return V; }, plan: function () { return plan(); } };   // for tests
   save(); hud();
   home();
 })();

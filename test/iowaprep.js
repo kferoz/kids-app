@@ -276,5 +276,46 @@ ok(!/fetch\(|XMLHttpRequest|navigator\.sendBeacon|WebSocket/.test(app), 'no netw
 ok(/not real Iowa Assessments questions/.test(read('iowaprep/js/app.js')), 'the independent-practice note is on the home page');
 ok(!/Riverside|ITBS/i.test(app + JSON.stringify(IP)), 'no publisher or official test names in the app');
 
+// ---------- Phase 7: brain breaks, grown-up report, Admin tab, worksheets ----------
+IP.builder.forEach(b => {
+  ok(b.word === (b.pre ? b.part + b.good : b.good + b.part), 'builder word = part + base: ' + b.word);
+  ok(b.bad.length === 3 && !b.bad.includes(b.good) && new Set(b.bad).size === 3, 'builder has 3 different wrong bases: ' + b.word);
+});
+ok(IP.builder.length >= 10 && IP.pizza.length >= 10, 'enough brain-break rounds for 6 a game');
+IP.pizza.forEach(([t, b, w]) => ok(t >= 1 && t <= b && b >= 2 && b <= 8 && /^(one|two|three|four|five|six) (half|thirds?|fourths?|sixths?|eighths?)$/.test(w), 'pizza fraction ' + t + '/' + b + ' ' + w));
+const RP = require('../iowaprep/js/report.js');
+{
+  const empty = RP.build({});
+  ok(empty.camps.length === 12 && empty.answers === 0 && empty.next.length === 3 && empty.next.every(n => n.why === 'Not tried yet'), 'report on a new learner: 12 camps, 3 untried skills to start');
+  ok(empty.camps.every(c => c.skills.every(k => k.level === 'new' && k.leaf)), 'report: everything starts 🌰');
+  const day = 864e5, now = Date.now();
+  const v = { quests: 6, skills: {
+      'm-frac': { n: 6, h: [0, 0, 0.5, 0, 1, 0], hints: 3, box: 0, due: now - day },
+      'r-main': { n: 6, h: [1, 1, 1, 1, 1, 1], hints: 0, box: 4, due: now + 9 * day },
+      's-vowel': { n: 5, h: [0.5, 0, 0.5, 0, 0.5], hints: 2, box: 0, due: now - day } },
+    hist: [{ feel: 'easy', first: 1, n: 6 }, { feel: 'easy', first: 2, n: 6 }, { feel: 'tricky', first: 6, n: 6 }, { feel: 'tricky', first: 5, n: 6 }],
+    tests: { mini: { punct: { best: 90, last: 80 } }, full: { sec: { reading: { right: 7, n: 8 } }, best: 85 } } };
+  const R = RP.build(v, { now, off: ['listen'] });
+  ok(R.camps.length === 11 && !R.camps.some(c => c.id === 'listen'), 'report leaves out switched-off camps');
+  ok(R.answers === 17 && R.hintPct === 29, 'report answers + hint % (' + R.answers + ', ' + R.hintPct + ')');
+  ok(R.conf.easy.n === 2 && R.conf.easy.acc === 25 && R.conf.tricky.acc === 92, 'confidence vs accuracy ' + JSON.stringify(R.conf));
+  ok(R.flags.some(f => f.kind === 'over') && R.flags.some(f => f.kind === 'under'), 'over- and under-confidence flags');
+  const nx = R.next.map(n => n.skill);
+  ok(nx.length === 3 && nx.includes('m-frac') && nx.includes('s-vowel') && !nx.includes('r-main'), 'next 3 starts with the weakest started skills: ' + nx);
+  ok(R.next.every(n => n.tip && n.camp), 'every home tip has a trick');
+  ok(R.tests.sections === 1 && R.tests.best === 85 && R.tests.mini.punct.best === 90, 'report carries test results');
+  ok(R.camps.find(c => c.id === 'reading').skills.find(k => k.id === 'r-main').level === 'mastered', 'boxed, perfect skill shows ⭐ mastered');
+}
+const admJs = read('admin/js/admin.js'), admHtml = read('admin/index.html');
+ok(/id: "iowa", label: "🧭 Iowa Prep"/.test(admJs) && /iowa: renderIowa/.test(admJs), 'Admin has the 🧭 Iowa Prep tab');
+ok(['iowaprep/js/data.js', 'iowaprep/js/logic.js', 'iowaprep/js/report.js'].every(f => admHtml.includes('../' + f)) && read('admin/iowa-report.html').includes('../iowaprep/js/report.js'), 'Admin + printable report load the report scripts');
+ok(admHtml.indexOf('iowaprep/js/report.js') < admHtml.indexOf('js/admin.js'), 'report.js loads before admin.js');
+const wsJs = read('worksheets/js/app.js');
+const tabs = JSON.parse(/var IP_TABS = (\{[^;]+\});/.exec(wsJs)[1].replace(/(\w+):/g, '"$1":'));
+const cards = /var IP_CARDS = \{([\s\S]+?)\};/.exec(wsJs)[1];
+ok([].concat(...Object.values(tabs)).sort().join() === IP.subtests.filter(s => !s.tour).map(s => s.id).sort().join(), 'worksheets cover all 12 camps');
+IP.subtests.filter(s => !s.tour).forEach(s => ok(cards.includes(s.id + ': ["' + s.emoji + '", "' + s.name + '"]'), 'worksheet card matches camp ' + s.id));
+ok(['items-tour', 'items-reading', 'items-language', 'items-math', 'gen-math', 'items-scisoc'].every(f => wsJs.includes('"' + f + '"') && html.includes('js/' + f + '.js')), 'worksheets load every item file the app loads');
+
 console.log(bad ? 'iowaprep: ' + bad + ' problems' : `iowaprep ok: ${checks} checks, ${IP.items.length} items, ${Object.keys(IP.passages).length} passages, ${skillsWithItems} skills`);
 process.exit(bad ? 1 : 0);

@@ -275,3 +275,20 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .rv-no { color: #c92a2a; font-weight: 600; }
 .rv-yes { color: var(--good); font-weight: 600; }
 .pace-tg { display: block; margin: 6px auto 14px; text-align: center; }
+
+/* Phase 7: brain breaks */
+.center { text-align: center; }
+.wb-part { font-size: 2.2rem; font-weight: 700; margin: 8px 0 16px; color: var(--main); }
+.wb-bases { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.wb-base { min-width: 120px; min-height: 64px; font: inherit; font-size: 1.4rem; font-weight: 600; border-radius: 16px; border: 3px solid #dee2e6; background: #fff; cursor: pointer; }
+.wb-base.ok { border-color: var(--good); background: #ebfbee; }
+.wig { animation: wig .45s; }
+@keyframes wig { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+.frac-big { display: inline-flex; flex-direction: column; font-size: 2rem; font-weight: 700; line-height: 1.1; }
+.frac-big span:first-child { border-bottom: 3px solid currentColor; padding: 0 8px; }
+.pizza { width: min(260px, 70vw); display: block; margin: 10px auto; }
+.pizza .crust { fill: #e8b06a; }
+.pizza .slice { fill: #fff3bf; stroke: #b5651d; stroke-width: 2.5; cursor: pointer; }
+.pizza .slice.on { fill: #ffd43b; }
+.pizza .slice:focus-visible { outline: none; stroke: #1971c2; stroke-width: 4; }
+@media (prefers-reduced-motion: reduce) { .wig { animation: none; } }

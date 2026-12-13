@@ -33,11 +33,10 @@ Every question is original. The app says it is independent practice and gives no
    - Mini tests: 10 questions from one camp. The Big Practice Test: one 8-question section per camp, saved section by section over days (`ip_v1.tests { mini: {camp: {last, best, at}}, full: { sec: {camp: {right, n, at}}, best, last } }`).
    - Test rules: one changeable answer, no hints, skip and come back (a skipped-questions warning at Finish), a full answer-sheet row per question, a gentle pace bar (1 min per question, kid toggle `ip_v1.pace`, never stops), mistake review with the answer and why.
    - $1 challenges in `ip_trophies` and js/dollars.js: `full-test` (whole Big Practice Test ≥ 80%) and `all-camps` (every camp that is switched on at 🌳 or better).
-7. Rewards and breaks + Admin Iowa tab:
-   - 2 brain-break games
-   - the heatmap
-   - a printable report
-   - an Iowa-style set in worksheets/
+7. ✅ Rewards and breaks + Admin Iowa tab:
+   - 🎮 Brain Breaks (home button; offered after every 2nd quest): Word Builder (`IP.builder`: prefix/suffix + base, 3 non-word bases) and Fraction Pizza (`IP.pizza`: tap slices). A wrong tap only wiggles with a nudge. 6 rounds, +3 ⭐, counted in `ip_v1.breaks`.
+   - `js/report.js` (`IPReport.build(ip_v1, {off, date})`, no DOM) feeds Admin → 🧭 Iowa Prep (skill heatmap, confidence vs. results with over/under flags, next 3 things to do at home, this week's focus) and `admin/iowa-report.html#<kid>` (printable).
+   - worksheets/ `#ip=<camp>&v=n`: Grade 3 Iowa-style sections from this bank (bubbles, answer sheet, key; Listening prints the scripts for a grown-up; Reading = 2 whole stories). Cards on the g3 English/Math/Science/Social tabs.
 
 ## Data contract
 

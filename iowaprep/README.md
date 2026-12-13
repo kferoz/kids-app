@@ -35,4 +35,6 @@ Kids get two tries. After a miss, Scout suggests the 💡 hint, and the wrong ch
 - switch off camps the school doesn't test
 - see each skill's level, accuracy, hint use, lucky-guess flags and next review
 
+**🎮 Brain Breaks**: Word Builder and Fraction Pizza, with no way to lose. **Grown-ups**: Admin → 🧭 Iowa Prep (skill map, confidence vs. results, next 3 things to do at home, printable report) and printable Iowa-style sections in Worksheets (Grade 3).
+
 Phases and the data contract are in `PROMPTS.md`. Checks: `node test/iowaprep.js`.

@@ -303,7 +303,7 @@
   var TABS = [
     { id: "overview", label: "📊 Overview" }, { id: "students", label: "👧 Students" },
     { id: "progress", label: "📈 Progress" }, { id: "suggest", label: "💡 Suggestions" },
-    { id: "forecast", label: "🔮 Forecast" }, { id: "log", label: "🧾 Activity Log" }, { id: "dollars", label: "💰 Money" }, { id: "academy", label: "🎓 Academy" }, { id: "spelling", label: "🐝 Spelling Bee" }, { id: "readlevels", label: "🎤 Reading Levels" }, { id: "data", label: "💾 Data" }
+    { id: "forecast", label: "🔮 Forecast" }, { id: "log", label: "🧾 Activity Log" }, { id: "dollars", label: "💰 Money" }, { id: "academy", label: "🎓 Academy" }, { id: "spelling", label: "🐝 Spelling Bee" }, { id: "iowa", label: "🧭 Iowa Prep" }, { id: "readlevels", label: "🎤 Reading Levels" }, { id: "data", label: "💾 Data" }
   ];
   function renderTabs() {
     var nav = $("tabs"); nav.innerHTML = "";
@@ -328,9 +328,9 @@
   function renderTab() {
     C.hideTip();
     var host = $("panel");
-    $("filters").hidden = S.tab === "data" || S.tab === "students" || S.tab === "dollars" || S.tab === "academy" || S.tab === "spelling" || S.tab === "readlevels";
+    $("filters").hidden = S.tab === "data" || S.tab === "students" || S.tab === "dollars" || S.tab === "academy" || S.tab === "spelling" || S.tab === "readlevels" || S.tab === "iowa";
     var fn = { overview: renderOverview, students: renderStudents, progress: renderProgress, suggest: renderSuggest,
-               forecast: renderForecast, log: renderLog, dollars: renderDollars, academy: renderAcademy, spelling: renderSpelling, readlevels: renderReadLevels, data: renderData }[S.tab];
+               forecast: renderForecast, log: renderLog, dollars: renderDollars, academy: renderAcademy, spelling: renderSpelling, iowa: renderIowa, readlevels: renderReadLevels, data: renderData }[S.tab];
     host.innerHTML = "";
     fn(host);
   }
@@ -734,6 +734,36 @@
         audit("reading_level", { kid: kid, app: app, level: n });
         renderTab();
       });
+    });
+  }
+  /* ---------- 🧭 Iowa Prep: Scout's Test Trek, per learner (iowaprep/js/report.js) ---------- */
+  function renderIowa(host) {
+    var RP = window.IPReport, cfg = {};
+    try { cfg = JSON.parse(localStorage.getItem("hub_iowa") || "{}") || {}; } catch (e) {}
+    var intro = section(host, "🧭 Iowa Prep",
+      "Scout's Test Trek is Iowa-style practice for 3rd grade: 12 camps, one per Level 9 subtest. These results are for learning at home only. They are not Iowa Assessments scores and do not predict them.");
+    intro.insertAdjacentHTML("beforeend", '<p><a class="btn" href="../iowaprep/index.html">🧭 Open Scout\'s Test Trek</a> ' + (cfg.date ? "Test date: <b>" + esc(cfg.date) + "</b>" : '<span class="muted">No test date set (set it in the app\'s 👪 Grown-ups corner).</span>') + "</p>");
+    if (!RP) return;
+    var kids = DB.kids().filter(function (k) { var v = reader(k.id).obj("ip_v1"); return k.grade === "g3" || (v.skills && Object.keys(v.skills).length); });
+    if (!kids.length) { section(host, "👧 Learners", "").insertAdjacentHTML("beforeend", '<p class="muted">No 3rd-grade learners yet.</p>'); return; }
+    kids.forEach(function (k) {
+      var v = reader(k.id).obj("ip_v1"), R = RP.build(v, { off: cfg.off || [], date: cfg.date });
+      var sec = section(host, esc(k.avatar + " " + k.name), R.quests + " quests · " + R.answers + " answers · " + R.firstTryPct + "% right on the first try (last 10 per skill) · hints on " + R.hintPct + "% of answers");
+      var heat = '<div class="ip-heat">' + R.camps.map(function (c) {
+        return '<div class="ip-hrow"><div class="ip-hcamp">' + c.emoji + " " + esc(c.name) + "</div>" + c.skills.map(function (s) {
+          return '<div class="ip-cell" style="background:' + s.color + '" title="' + esc(s.name) + ": " + esc(s.level) + (s.n ? ", " + s.acc + "% first try, " + s.hint + "% hints" : "") + '"><span>' + s.leaf + "</span><small>" + esc(s.name) + "</small></div>";
+        }).join("") + "</div>";
+      }).join("") + '</div><p class="muted small-note">🌰 not started · 🌱 beginning · 🌿 developing · 🌳 proficient · ⭐ mastered (held up on review days). Hover a square for numbers.</p>';
+      var conf = '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Quest felt…</th><th>Quests</th><th>First-try right</th></tr></thead><tbody>' +
+        [["easy", "😀 Easy"], ["ok", "🙂 Getting it"], ["tricky", "😬 Tricky"]].map(function (f) { var c = R.conf[f[0]]; return "<tr><td>" + f[1] + "</td><td>" + c.n + "</td><td>" + (c.n ? c.acc + "%" : "–") + "</td></tr>"; }).join("") + "</tbody></table></div>" +
+        (R.flags.length ? '<ul class="ip-flags">' + R.flags.map(function (f) { return "<li>" + (f.kind === "over" ? "⚠️ " : "💡 ") + esc(f.text) + "</li>"; }).join("") + "</ul>" : "");
+      var next = "<h4>🏡 Next 3 things to do at home</h4>" + (R.next.length ? '<ol class="ip-next">' + R.next.map(function (n) {
+        return "<li><b>" + n.emoji + " " + esc(n.name) + "</b> <span class=\"muted\">(" + esc(n.camp) + " · " + esc(n.why) + ")</span><br>" + esc(n.tip) + (n.example ? '<br><small class="muted">Example: ' + esc(n.example) + "</small>" : "") +
+          (n.link ? '<br><a href="' + esc(n.link.href.replace(/^\.\.\//, "../")) + '">' + n.link.emoji + " Practice in " + esc(n.link.name) + "</a>" : "") + "</li>";
+      }).join("") + "</ol>" : '<p class="muted">Nothing yet: start a quest first.</p>');
+      var plan = R.plan.focus.length ? '<p>🗓️ This week\'s focus: <b>' + R.plan.focus.map(function (id) { var c = R.camps.filter(function (x) { return x.id === id; })[0]; return c ? c.emoji + " " + esc(c.name) : id; }).join(" and ") + "</b></p>" : "";
+      sec.insertAdjacentHTML("beforeend", plan + "<h4>🌳 Skill map</h4>" + heat + "<h4>🙂 Confidence vs. results</h4>" + conf + next +
+        '<p><a class="btn" href="iowa-report.html#' + encodeURIComponent(k.id) + '">🖨 Printable report</a></p>');
     });
   }
   function renderSpelling(host) {

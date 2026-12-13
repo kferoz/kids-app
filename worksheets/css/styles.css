@@ -171,3 +171,23 @@ body { margin: 0; font-family: "Nunito", "Rubik", system-ui, sans-serif; backgro
   .key { columns: 2 !important; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Iowa-style practice sections (#ip=) */
+.ip-pass { border: 2px solid #ccc; border-radius: 10px; padding: 8px 14px; margin: 0 0 12px; break-inside: avoid; page-break-inside: avoid; }
+.ip-pass h3 { margin: 2px 0 6px; font-size: 1.05rem; }
+.ip-pass h4 { margin: 8px 0 2px; font-size: .95rem; }
+.ip-pass p, .ip-pass blockquote { margin: 0 0 6px; }
+.ip-say { display: inline-block; font-style: italic; background: #f1f3f5; border-left: 4px solid #868e96; padding: 2px 8px; margin: 2px 0 4px; }
+.ip-ctx { border: 1px dashed #999; padding: 6px 10px; margin: 4px 0; border-radius: 6px; }
+.ip-pic { max-width: 360px; margin: 4px 0; }
+.ip-pic svg { width: 100%; height: auto; }
+.ip-vert { display: inline-flex; flex-direction: column; align-items: flex-end; font: 600 22px/1.2 monospace; border-bottom: 2px solid #111; padding: 0 6px 2px; margin: 2px 0 6px 24px; }
+.ip-opts { list-style: none; padding: 0; margin: 4px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; }
+.ip-opts li { display: flex; gap: 8px; align-items: baseline; }
+.bub, .ip-rows i { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border: 1.5px solid #111; border-radius: 50%; font: 600 11px/1 sans-serif; font-style: normal; }
+.ip-sheet { break-inside: avoid; page-break-inside: avoid; border-top: 2px solid #111; margin-top: 14px; padding-top: 6px; }
+.ip-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 14px; }
+.ip-rows span { display: flex; gap: 5px; align-items: center; }
+.ip-rows b { min-width: 1.6em; }
+.ip-q { break-inside: avoid; page-break-inside: avoid; }
+@media (max-width: 520px) { .ip-opts { grid-template-columns: 1fr; } }

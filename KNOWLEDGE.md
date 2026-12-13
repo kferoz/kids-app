@@ -1,4 +1,4 @@
-## FEATURE — Scout's Test Trek (iowaprep/, G3 Iowa-style test prep) Phases 1–6 · 2026-12-13
+## FEATURE — Scout's Test Trek (iowaprep/, G3 Iowa-style test prep) Phases 1–7 · 2026-12-13
 - Planned from six AI answers in docs/iowa/. It is only the Iowa layer: formats, mastery map, planner, mock tests. Each camp links out to existing apps instead of copying their content. Phases and the contract are in iowaprep/PROMPTS.md.
 - Reading is practised one passage at a time; each answer updates its own skill. Five per-skill questions would mean reading five stories.
 - Option order: mc4/passage/listen/pic are shuffled (author `a: 0`). mistake/usage/notgiven keep their order like the real test, and the test checks their answers sit in 3+ positions.
@@ -22,6 +22,9 @@
 - Phase 6 (practice tests): sections are built greedily (unseen +3, needed difficulty +2, −1 per earlier pick of the same skill). The first round-robin-by-skill version picked only 5 of 13 unseen questions when they were bunched in 2 skills.
 - The test engine (T) is separate from the quest engine (Q): one answer per question that can be changed, skip and return, a full answer sheet, and no right/wrong until Finish. Leaving mid-test asks with the in-app popup, never window.confirm, because browser dialogs block the driven tests and the Android WebView.
 - $1: dollars.js `trophy("iowaprep","ip_trophies","full-test"|"all-camps")`. The test checks both ids appear in dollars.js AND in a giveTrophy() call, so they cannot drift apart.
+- Phase 7: `iowaprep/js/report.js` is the single source for Admin's 🧭 tab and admin/iowa-report.html, so the two cannot disagree. It runs in Node (tests) and the browser, and needs only data.js + logic.js, not the item files, so Admin stays light. Heatmap squares = skills of switched-on camps (hub_iowa.off), not always 56.
+- profile-store mirrors the ACTIVE learner's keys to flat names (`ip_v1`) in the open app. Drives should read `ip_v1` or `window.__ip.state()`; `k<id>::ip_v1` is only synced when switching learners. Admin reads other learners through reader(id).
+- worksheets `#ip=` loads the iowaprep item files on demand with the same order as iowaprep/index.html. The test asserts both lists match. Item `o` can have 5 choices (notgiven), so letters are ABCDE. Reading sections ask testItems for 12, because each story has 6 questions and testItems stops at n−2.
 - Python `open(p,"w")` on Windows writes CRLF and turns the whole file into a diff. Pass `newline="\n"` or run `sed -i 's/\r$//'` afterwards.
 
 ## FEATURE — Gigglebeak Bar Model Quest (barquest/, G3 bar models) on the AdHoc page · 2026-12-10

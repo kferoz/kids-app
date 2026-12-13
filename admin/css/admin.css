@@ -271,3 +271,14 @@ tr.muted td { color: var(--ink-muted); }
 .ah-gone { margin-top: 8px; }
 .ah-gone summary { cursor: pointer; font-weight: 700; min-height: 36px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* 🧭 Iowa Prep tab: skill heatmap */
+.ip-heat { display: grid; gap: 6px; margin: 6px 0; }
+.ip-hrow { display: flex; flex-wrap: wrap; gap: 4px; align-items: stretch; }
+.ip-hcamp { flex: 0 0 170px; font-weight: 600; font-size: .9rem; align-self: center; }
+.ip-cell { width: 92px; min-height: 52px; border-radius: 8px; padding: 3px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #1b1b1b; }
+.ip-cell span { font-size: 1.1rem; line-height: 1.1; }
+.ip-cell small { font-size: .68rem; line-height: 1.15; }
+.ip-flags, .ip-next { margin: 6px 0 10px; padding-left: 22px; }
+.ip-next li { margin-bottom: 8px; }
+@media (max-width: 600px) { .ip-hcamp { flex-basis: 100%; } .ip-cell { width: 76px; } }

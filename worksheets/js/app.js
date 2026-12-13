@@ -15,6 +15,7 @@
      #sps=<setId>     a grown-up's Spelling Bee word set
      #ah=<topicId>    a grown-up's AdHoc topic (Admin → 🎓 Academy)
      #hw=<n>          handwriting letters (Pre-K – Grade 1)
+     #ip=<campId>     Grade 3 Iowa-style practice section (iowaprep bank)
    &v=<n> = version: shuffles choices / makes new numbers; the
    answer key always matches. &nokey=1 leaves the key page out.
 
@@ -107,6 +108,10 @@
           return card({ href: hashOf({ hw: i, g: g }), emoji: "✏️", title: "Letters " + grp.split(" ")[0] + "–" + grp.split(" ").slice(-1)[0], meta: "Letter formation · " + (g === "pk" ? "ELOF / EYFS" : g === "kg" ? "K.L.1a" : "1.L.1a") });
         }).join(""));
       }
+    }
+    if (g === "g3" && IP_TABS[s]) {
+      html += section("🧭 Iowa-style test practice", "10-question sections like Scout's Test Trek: fill-in bubbles, an answer sheet and a key. New questions with every version.",
+        IP_TABS[s].map(function (id) { var c = IP_CARDS[id]; return card({ href: hashOf({ ip: id, v: 1 }), emoji: c[0], title: c[1], meta: "Iowa-style practice · Grade 3" }); }).join(""));
     }
     html += section(S.emoji + " " + esc(S.name) + " unit worksheets", "One worksheet per Academy unit: key ideas, practice questions, a think-and-write task and an answer key.",
       units.map(function (u) {
@@ -289,6 +294,49 @@
     return { html: page, keys: [], title: "Handwriting " + grp, total: 0 };
   }
 
+  /* ---------------- Iowa-style practice (Scout's Test Trek, Grade 3) ----------------
+     #ip=<camp id>&v=n: a 10-question section (8 + whole stories for Reading) from
+     iowaprep's own question bank, picked like its practice tests (IPLogic.testItems),
+     with fill-in bubbles. Listening questions print the script for a grown-up to read. */
+  var IP_FILES = ["data", "items-tour", "items-reading", "items-language", "items-math", "gen-math", "items-scisoc", "svg", "logic"];
+  var IP_TABS = { english: ["reading", "vocab", "wordan", "listen", "spell", "caps", "punct", "written"], math: ["mathcp", "mathcomp"], science: ["science"], social: ["social"] };
+  var IP_CARDS = { reading: ["📖", "Reading"], vocab: ["🔤", "Vocabulary"], wordan: ["🧩", "Word Analysis"], listen: ["🎧", "Listening"], spell: ["✏️", "Spelling"], caps: ["🔠", "Capitalization"],
+    punct: ["❗", "Punctuation"], written: ["📝", "Written Expression"], mathcp: ["📐", "Math Concepts & Problems"], mathcomp: ["➕", "Math Computation"], science: ["🔬", "Science"], social: ["🌎", "Social Studies"] };
+  var IP_SHUFFLE = { mc4: 1, passage: 1, listen: 1, pic: 1 };
+  function needIowa(cb) {
+    var i = 0;
+    (function nx(ok) { if (ok === false) return cb(false); if (i >= IP_FILES.length) return cb(true); need("../iowaprep/js/" + IP_FILES[i++] + ".js", nx); })();
+  }
+  function ipMd(s) { return esc(s).replace(/\[\[(.+?)\]\]/g, "<u>$1</u>").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<u>$1</u>"); }
+  function iowaSheet(sub, v) {
+    var IP = window.IP, LG = window.IPLogic, SV = window.IP_SVG, r = DR.rng(hashCode("ip:" + sub.id) + v * 7919);
+    var pool = IP.items.filter(function (it) { return it.sub === sub.id; });
+    var items = LG.testItems(pool, sub.id === "reading" ? 12 : 10, r.f), keys = [], shown = {}, LET = "ABCDE";
+    var body = items.map(function (it, n) {
+      var order = it.o.map(function (_, i) { return i; });
+      if (IP_SHUFFLE[it.fmt] && !it.keep) order = r.shuffle(order);
+      keys.push({ a: (n + 1) + ". " + LET[order.indexOf(it.a)], why: it.why });
+      var P = it.p && !shown[it.p] ? IP.passages[it.p] : null; if (P) shown[it.p] = 1;
+      return (P ? '<section class="ip-pass"><h3>' + (P.emoji || "📖") + " " + esc(P.title) + "</h3>" + P.text.map(function (t) {
+          return /^## /.test(t) ? "<h4>" + ipMd(t.slice(3)) + "</h4>" : /^> /.test(t) ? "<blockquote>" + ipMd(t.slice(2)) + "</blockquote>" : "<p>" + ipMd(t) + "</p>";
+        }).join("") + "</section>" : "") +
+        '<div class="q ip-q"><div class="qp"><b>' + (n + 1) + ".</b> " +
+        (it.fmt === "listen" ? '<span class="ip-say">Grown-up reads aloud: “' + esc(it.say) + '”</span><br>' : "") +
+        (it.vert ? (it.vert[1] === "+" ? "Add." : "Subtract.") + '</div><div class="ip-vert"><span>' + it.vert[0] + "</span><span>" + it.vert[1] + " " + it.vert[2] + "</span></div>" : ipMd(it.q) + "</div>") +
+        (it.ctx ? '<div class="ip-ctx">' + ipMd(it.ctx).replace(/_{3,}/g, '<i class="blank"></i>') + "</div>" : "") +
+        (it.svg && SV ? '<div class="ip-pic">' + SV.draw(it.svg, it.alt) + "</div>" : "") +
+        '<ul class="ip-opts">' + order.map(function (i, j) { return '<li><span class="bub">' + LET[j] + "</span> " + ipMd(it.o[i]) + "</li>"; }).join("") + "</ul></div>";
+    }).join("");
+    var sheet = '<section class="ip-sheet"><h2>✏️ Answer sheet</h2><div class="ip-rows">' + items.map(function (it, n) {
+      return "<span><b>" + (n + 1) + "</b>" + it.o.map(function (_, j) { return "<i>" + "ABCDE"[j] + "</i>"; }).join("") + "</span>";
+    }).join("") + "</div></section>";
+    var page = paper(head({ grade: "Grade 3", subject: "Iowa-style practice", emoji: sub.emoji, title: sub.name + " practice section", score: items.length,
+        how: "Read each question. Fill in ONE bubble for each answer. Skip a hard one and come back to it." +
+          (sub.id === "listen" ? " A grown-up reads each script aloud once or twice. The child does not see it." : "") }) +
+      body + sheet + '<p class="muted small">Iowa-style practice made for Kids Learning Hub. These are not real Iowa Assessments questions.</p>' + foot("Scout's Test Trek · " + sub.name, v));
+    return { html: page, keys: keys, title: "Grade 3 Iowa-style practice: " + sub.name, total: items.length };
+  }
+
   /* ============================================================
      SHEET SCREEN
      ============================================================ */
@@ -394,6 +442,14 @@
         qp.html + foot(t.title, +h.v || 1));
       return showSheet({ html: page, keys: qp.keys, title: t.title, total: qp.n }, h, backA, { id: "adhoc:" + t.id, versions: "shuffle" });
     }
+    if (h.ip) {
+      return needIowa(function (ok) {
+        var sub = ok && window.IP && IP.subtests.filter(function (x) { return x.id === h.ip && !x.tour; })[0];
+        var tab = Object.keys(IP_TABS).filter(function (k) { return IP_TABS[k].indexOf(h.ip) >= 0; })[0] || "english", backI = hashOf({ g: "g3", s: tab });
+        if (!sub) return fail("That practice section was not found.", backI);
+        showSheet(iowaSheet(sub, +h.v || 1), h, backI, { id: "iowa:" + sub.id, versions: "shuffle" });
+      });
+    }
     if (h.hw != null && h.hw !== "") {
       var hg = h.g || kidGrade();
       return showSheet(hwSheet(+h.hw, hg), h, hashOf({ g: hg, s: "english" }), { id: "hw:" + h.hw });
@@ -405,5 +461,5 @@
   route();
 
   // test hook
-  window.WorksheetsApp = { unitSheet: unitSheet, drillSheet: drillSheet, spellSheet: spellSheet, hwSheet: hwSheet, route: route };
+  window.WorksheetsApp = { iowaSheet: iowaSheet, unitSheet: unitSheet, drillSheet: drillSheet, spellSheet: spellSheet, hwSheet: hwSheet, route: route };
 })();
