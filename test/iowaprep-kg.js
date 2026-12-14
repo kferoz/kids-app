@@ -93,10 +93,21 @@ ok(KG.builder.length >= 10 && KG.pizza.length >= 10, 'enough brain-break rounds'
 KG.pizza.forEach(([t, n, w]) => ok(t >= 1 && t < n && n <= 8 && w === t + (t === 1 ? ' slice' : ' slices'), 'pizza ' + t + '/' + n));
 
 // logic works on the KG camps
-const camps = KG.subtests.filter(s => !s.tour);
+const camps = KG.subtests.filter(s => !s.tour); camps.forEach(s => { s.ready = KG.items.some(i => i.sub === s.id); });
 const P = LG.weekPlan(camps, {}, { date: '', now: Date.now() });
 ok(P && Array.isArray(P.focus), 'week plan runs on KG camps');
 camps.forEach(s => { const pool = KG.items.filter(i => i.sub === s.id); if (pool.length) { const t = LG.testItems(pool, 6); ok(t.length === Math.min(6, pool.length), s.id + ': mini test of 6'); } });
+
+const app_ = read('iowaprep/js/app.js');
+// Starting Check + plan on KG camps
+ok(LG.diagNextDiff([1, 1, 0, 1]) === 'm' && LG.diagNextDiff([0, 0, 1, 1]) === 'h' && LG.diagNextDiff([1, 0, 0]) === 'e', 'longer checks follow the last two answers');
+{
+  const diag = { kvocab: { right: 3, n: 3 }, kword: { right: 0, n: 3 }, klisten: { right: 2, n: 3 }, klang: { right: 3, n: 3 }, kmath: { right: 2, n: 6 }, kread: { right: 1, n: 3 } };
+  const P2 = LG.weekPlan(camps, {}, { diag, date: new Date(Date.now() + 70 * 864e5).toISOString().slice(0, 10), now: Date.now() });
+  ok(P2.focus.length === 2 && P2.focus.includes('kword') && P2.focus.includes('kmath'), 'plan focuses the weakest Starting Check camps: ' + P2.focus);
+  ok(P2.weeks.length >= 9 && P2.weeks.every(w => w.focus.every(id => SUB[id])), 'weekly plan uses KG camps only');
+}
+ok(/diagN\(sid\) \{ return KG && sid === "kmath" \? 6 : 3; \}/.test(app_), 'KG Math check asks 6');
 
 // wiring
 const html = read('iowaprep/index.html'), app = read('iowaprep/js/app.js');

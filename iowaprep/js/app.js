@@ -569,6 +569,9 @@
     math: { name: "Math", emoji: "📐", subs: ["mathcp", "mathcomp"] },
     world: { name: "Science & Social Studies", emoji: "🔬", subs: ["science", "social"] }
   };
+  // questions per camp in the Starting Check: 3, but 6 for KG Math (7 skills, the biggest K subtest)
+  function diagN(sid) { return KG && sid === "kmath" ? 6 : 3; }
+  function diagQs(subs) { return subs.reduce(function (a, sid) { return a + diagN(sid); }, 0); }
   function diagSubs(part) { return DIAG_PARTS[part].subs.filter(function (id) { return BY[id] && BY[id].ready && !isOff(BY[id]); }); }
   function diagHome() {
     hush(); Q = null;
@@ -577,8 +580,8 @@
     view.innerHTML = scoutRow(msg) + '<div class="dparts">' + Object.keys(DIAG_PARTS).map(function (id) {
       var P = DIAG_PARTS[id], subs = diagSubs(id), done = V.diag.parts[id];
       if (!subs.length) return "";
-      return '<button class="dpart' + (done ? " done" : "") + '" data-part="' + id + '"><span class="c-emoji">' + P.emoji + "</span><span class=\"c-text\"><b>" + esc(P.name) + "</b><small>" + subs.length * 3 + " questions · " +
-        (done ? "✅ done, tap to redo" : "about " + subs.length * 2 + " minutes") + "</small></span>" +
+      return '<button class="dpart' + (done ? " done" : "") + '" data-part="' + id + '"><span class="c-emoji">' + P.emoji + "</span><span class=\"c-text\"><b>" + esc(P.name) + "</b><small>" + diagQs(subs) + " questions · " +
+        (done ? "✅ done, tap to redo" : "about " + Math.round(diagQs(subs) * 2 / 3) + " minutes") + "</small></span>" +
         (done ? '<span class="dres">' + subs.map(function (sid) { var d = V.diag.subs[sid]; return d ? LG.diagBand(d.right, d.n).leaf : ""; }).join("") + "</span>" : '<span class="k-go">Go ➜</span>') + "</button>";
     }).join("") + "</div>" +
       (Object.keys(V.diag.parts).length || V.diag.skipped ? "" : '<div class="row nav"><button class="btn ghost" id="skipDiag">Skip it for now</button><span></span></div>');
@@ -588,7 +591,7 @@
   }
   function startDiag(part) {
     var subs = diagSubs(part);
-    Q = { diag: { part: part, subs: subs, si: 0, rights: [], used: {}, res: {}, total: subs.length * 3 }, items: [], i: 0, scores: [], first: 0, key: "diag", start: {}, spec: { sub: subs[0] }, sub: BY[subs[0]] };
+    Q = { diag: { part: part, subs: subs, si: 0, rights: [], used: {}, res: {}, total: diagQs(subs) }, items: [], i: 0, scores: [], first: 0, key: "diag", start: {}, spec: { sub: subs[0] }, sub: BY[subs[0]] };
     var first = diagNext();
     if (!first) { toast("🚧 Nothing to check here yet!"); diagHome(); return; }
     Q.items.push(first);
@@ -599,7 +602,7 @@
   // the next question for the current camp, at the difficulty the answers so far call for
   function diagNext() {
     var D2 = Q.diag;
-    if (D2.rights.length === 3) { D2.si++; D2.rights = []; D2.pass = null; }
+    if (D2.subs[D2.si] && D2.rights.length === diagN(D2.subs[D2.si])) { D2.si++; D2.rights = []; D2.pass = null; }
     var sid = D2.subs[D2.si];
     if (!sid) return null;
     var want = LG.diagNextDiff(D2.rights), used = D2.used, seen = {};

@@ -140,7 +140,8 @@
   function diagNextDiff(rights) {
     if (!rights.length) return "m";
     if (rights.length === 1) return rights[0] ? "h" : "e";
-    return rights[0] && rights[1] ? "h" : !rights[0] && !rights[1] ? "e" : "m";
+    var r = rights.slice(-2);      // longer checks (KG Math: 6) follow the last two answers
+    return r[0] && r[1] ? "h" : !r[0] && !r[1] ? "e" : "m";
   }
   // rights + the difficulty of each → a band for the camp
   var BANDS = [

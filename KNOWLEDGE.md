@@ -35,7 +35,7 @@
 - $1: dollars.js `trophy("iowaprep","ip_trophies","full-test"|"all-camps")`. The test checks both ids appear in dollars.js AND in a giveTrophy() call, so they cannot drift apart.
 - Phase 7: `iowaprep/js/report.js` is the single source for Admin's 🧭 tab and admin/iowa-report.html, so the two cannot disagree. It runs in Node (tests) and the browser, and needs only data.js + logic.js, not the item files, so Admin stays light. Heatmap squares = skills of switched-on camps (hub_iowa.off), not always 56.
 - Headless drives open Admin on a chosen tab without the PIN: set sessionStorage `adm_ok`="1" and `adm_view`={tab:"iowa"} first.
-- profile-store mirrors the ACTIVE learner's keys to flat names (`ip_v1`) in the open app. Drives should read `ip_v1` or `window.__ip.state()`; `k<id>::ip_v1` is only synced when switching learners. Admin reads other learners through reader(id).
+- profile-store WRAPS localStorage in app pages: getItem('ip_v1') reads k<id>::ip_v1 for the active learner, so asking for 'k<id>::ip_v1' there double-prefixes and returns null. Seed test data from the Hub page (raw storage) as `k<id>::key`. Admin reads other learners through reader(id).
 - worksheets `#ip=` loads the iowaprep item files on demand with the same order as iowaprep/index.html. The test asserts both lists match. Item `o` can have 5 choices (notgiven), so letters are ABCDE. Reading sections ask testItems for 12, because each story has 6 questions and testItems stops at n−2.
 - Python `open(p,"w")` on Windows writes CRLF and turns the whole file into a diff. Pass `newline="\n"` or run `sed -i 's/\r$//'` afterwards.
 
