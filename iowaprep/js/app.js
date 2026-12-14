@@ -771,6 +771,7 @@
     var speakQ = function () { say(listen ? it.say + " " + (it.fmt === "kpic" ? plain(it.q) + " " : "The choices are: ") + choices() : (it.show && KG ? showSay(it) : "") + (it.ctx ? plain(it.ctx) + " " : "") + plain(it.q) + " " + choices()); };
     $("readQ").onclick = speakQ;
     if (listen) { $("hearBtn").onclick = function () { say(it.say, 0.88); }; $("wordsBtn").onclick = function () { $("sayText").hidden = false; }; speakQ(); }
+    else if (KG) speakQ();      // little ones hear every test question (the real KG test is read aloud too)
     var rp = $("readP"); if (rp) rp.onclick = function (e) { e.preventDefault(); e.stopPropagation(); var P = D.passages[it.p]; say(P.title + ". " + P.text.map(function (t) { return t.replace(/^## |^> /, ""); }).join(" "), 0.88); };
     view.querySelectorAll(".opt").forEach(function (b) { b.onclick = function () { testPick(+b.getAttribute("data-i")); }; });
     view.querySelectorAll("[data-go]").forEach(function (b) { b.onclick = function () { hush(); T.i = +b.getAttribute("data-go"); testAsk(); }; });

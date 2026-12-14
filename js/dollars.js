@@ -117,6 +117,8 @@
     trophy("barquest", "gb_trophies", "legend", "Master all five practice quests (10 of 10 each) in Gigglebeak Bar Model Quest"),
     trophy("iowaprep", "ip_trophies", "full-test", "Score 80% or more on the whole Big Practice Test in Scout's Test Trek"),
     trophy("iowaprep", "ip_trophies", "all-camps", "Grow every Test Trek camp to 🌳 Proficient in Scout's Test Trek"),
+    trophy("iowaprep", "ip_trophies", "kg-full-test", "Score 80% or more on the whole Big Practice Test in Scout's Test Trek Jr. (Kindergarten)"),
+    trophy("iowaprep", "ip_trophies", "kg-all-camps", "Grow every Test Trek Jr. camp to 🌳 Proficient (Kindergarten)"),
     trophy("booklog", "bl_trophies", "book-10", "Finish 10 real books, each with a book report, in Benny's Book Buddy"),
     trophy("listen", "ls_trophies", "champion", "Win the Listening Champion story in Echo's Story Listener (8 of 10 first try)"),
     trophy("dictionary", "dd_trophies", "master", "Win the Dictionary Dash Championship (8 of 10 first try)"),

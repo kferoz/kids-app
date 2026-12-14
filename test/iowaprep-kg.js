@@ -109,6 +109,12 @@ ok(LG.diagNextDiff([1, 1, 0, 1]) === 'm' && LG.diagNextDiff([0, 0, 1, 1]) === 'h
 }
 ok(/diagN\(sid\) \{ return KG && sid === "kmath" \? 6 : 3; \}/.test(app_), 'KG Math check asks 6');
 
+// practice tests + $1
+ok(['kg-full-test', 'kg-all-camps'].every(t => read('js/dollars.js').includes('trophy("iowaprep", "ip_trophies", "' + t + '"')), 'dollars.js has the KG $1 challenges');
+ok(/var TP = KG \? "kg-" : ""/.test(app_) && /giveTrophy\(TP \+ "full-test"/.test(app_) && /giveTrophy\(TP \+ "all-camps"/.test(app_), 'the app gives kg- trophies on the KG track');
+ok(/KG \? \(kind === "full" \? 5 : 6\)/.test(app_) && /V.pace = !KG/.test(app_), 'KG tests: 6-question minis, 5-question sections, pace bar off by default');
+ok(/else if \(KG\) speakQ\(\);/.test(app_), 'KG test questions are read aloud');
+
 // wiring
 const html = read('iowaprep/index.html'), app = read('iowaprep/js/app.js');
 ok(html.indexOf('js/kg-data.js') > html.indexOf('js/data.js') && html.indexOf('js/kg-data.js') < html.indexOf('js/app.js'), 'index.html loads kg-data.js after data.js');
