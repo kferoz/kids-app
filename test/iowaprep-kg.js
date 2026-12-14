@@ -45,7 +45,8 @@ KG.items.forEach(it => {
   if (pics === 0) ok(it.o.every(o => o.length <= 30), tag + 'text choices are short');
   if (it.say) ok(words(it.say) <= 45 && /[.!?]$/.test(it.say), tag + 'story ≤ 45 words');
   if (it.sub === 'klisten' && it.skill !== 'kl-dir') ok(!!it.say, tag + 'listening stories need say');
-  if (it.show) ok(String(it.show).length <= 40, tag + 'show stays short');
+  if (it.show) ok(String(it.show).length <= (it.sub === 'kread' ? 60 : 40), tag + 'show stays short');
+  if (it.sub === 'kread') ok(it.quiet, tag + 'reading items never read the words aloud');
   // a picture's word must not be written in the question unless it is the thing being asked for
   (per[it.skill] = per[it.skill] || []).push(it);
 });

@@ -306,3 +306,4 @@ body.kg .q-text { font-size: 1.35rem; }
 @media (max-width: 420px) { .opts:has(.kopt) { gap: 8px; } .opt.kopt { min-height: 108px; } .k-lab { font-size: .9rem; } }
 .opt.kopt { padding-top: 30px; }
 @media (max-width: 420px) { .opt.kopt .let { width: 24px; height: 24px; font-size: .8rem; top: 4px; left: 5px; } .opt.kopt { padding-top: 26px; } }
+.k-show.k-words { font-family: "Andika", "Fredoka", system-ui, sans-serif; font-size: clamp(1.6rem, 5.5vw, 2.2rem); letter-spacing: .02em; line-height: 1.5; background: #fff9db; border-radius: 16px; padding: 10px 14px; }

@@ -13,7 +13,7 @@ The same app as the Grade 3 trek (`iowaprep/`), with its own camps, questions an
    - Hub wiring: catalog `iowaprep-kg`, the AdHoc page, the Admin progress (`nk`) and the kidbar stickers
 2. ✅ **Letters & Sounds + Language:** Word Analysis (letters, first sounds, letter-sound match, rhymes, last sounds) and Language (position words, one or many, he/she/they, size words).
 3. ✅ **Math:** counting, numbers, more/fewer, shapes, patterns, number stories and measurement, plus seeded counting and number-story generators that are re-computed in the tests.
-4. **Reading (Level 6 readiness):** picture-word matching, sight words, little sentences and tiny stories. The child reads these words alone (`quiet`).
+4. ✅ **Reading (Level 6 readiness):** picture-word matching, sight words, little sentences and tiny stories. The child reads these words alone (`quiet`).
 5. **Starting Check + planner:** the KG `DIAG_PARTS` (Words & Letters, Listening & Language, Math), the weekly plan and "practice more" links.
 6. **Practice tests + $1:** mini tests of 6 questions and full sections of 5; the pace bar is off by default; trophies `kg-full-test` and `kg-all-camps`.
 7. **Breaks + grown-ups:** Sound Builder and Pizza Party; an Admin 🧭 tab and printable report for KG learners; KG Iowa-style worksheets.

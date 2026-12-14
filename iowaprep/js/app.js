@@ -347,7 +347,7 @@
       scoutRow(listen ? "Listen carefully!" : "Take your time. You can do this!") +
       '<div class="card q-card fmt-' + it.fmt + '">' +
         (it.svg ? '<div class="pic">' + SVG.draw(it.svg, it.alt) + "</div>" : "") +
-        (it.show ? '<div class="k-show">' + esc(it.show) + "</div>" : "") +
+        (it.show ? '<div class="k-show' + (/\p{Extended_Pictographic}/u.test(it.show) ? "" : " k-words") + '">' + esc(it.show) + "</div>" : "") +
         (it.ctx ? '<div class="ctx">' + md(it.ctx).replace(/_{3,}/g, '<span class="blank">______</span>') + "</div>" : "") +
         (it.vert ? '<div class="vert-wrap"><div class="vert" aria-hidden="true"><span>' + it.vert[0] + '</span><span class="op"><b>' + it.vert[1] + "</b>" + it.vert[2] + '</span><span class="ans"></span></div></div>' : "") +
         '<p class="q-text">' + (it.vert ? (it.vert[1] === "+" ? "Add." : "Subtract.") + ' <span class="sr">' + esc(prompt) + "</span>" : md(prompt)) + "</p>" +
@@ -750,7 +750,7 @@
       (it.p ? passageCard(it.p, window.innerWidth >= 700) : "") +
       '<div class="card q-card fmt-' + it.fmt + '" id="tCard"><p class="t-num">Question ' + (T.i + 1) + " of " + n + "</p>" +
         (it.svg ? '<div class="pic">' + SVG.draw(it.svg, it.alt) + "</div>" : "") +
-        (it.show ? '<div class="k-show">' + esc(it.show) + "</div>" : "") +
+        (it.show ? '<div class="k-show' + (/\p{Extended_Pictographic}/u.test(it.show) ? "" : " k-words") + '">' + esc(it.show) + "</div>" : "") +
         (it.ctx ? '<div class="ctx">' + md(it.ctx).replace(/_{3,}/g, '<span class="blank">______</span>') + "</div>" : "") +
         (it.vert ? '<div class="vert-wrap"><div class="vert" aria-hidden="true"><span>' + it.vert[0] + '</span><span class="op"><b>' + it.vert[1] + "</b>" + it.vert[2] + '</span><span class="ans"></span></div></div>' : "") +
         '<p class="q-text">' + (it.vert ? (it.vert[1] === "+" ? "Add." : "Subtract.") + ' <span class="sr">' + esc(it.q) + "</span>" : md(it.q)) + "</p>" +
