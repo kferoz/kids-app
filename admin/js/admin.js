@@ -739,18 +739,21 @@
     });
   }
   /* ---------- 🧭 Iowa Prep: Scout's Test Trek, per learner (iowaprep/js/report.js) ---------- */
+  // Pre-K, K and Grade 1 learners use the Kindergarten trek (Scout's Test Trek Jr.): ipk_v1 + hub_iowa_kg
+  function iowaTrack(k) { return ["pk", "kg", "g1"].indexOf(k.grade) >= 0 ? "kg" : "g3"; }
+  function iowaCfg(track) { try { return JSON.parse(localStorage.getItem(track === "kg" ? "hub_iowa_kg" : "hub_iowa") || "{}") || {}; } catch (e) { return {}; } }
   function renderIowa(host) {
-    var RP = window.IPReport, cfg = {};
-    try { cfg = JSON.parse(localStorage.getItem("hub_iowa") || "{}") || {}; } catch (e) {}
+    var RP = window.IPReport, cfg = iowaCfg("g3"), cfgK = iowaCfg("kg");
     var intro = section(host, "🧭 Iowa Prep",
-      "Scout's Test Trek is Iowa-style practice for 3rd grade: 12 camps, one per Level 9 subtest. These results are for learning at home only. They are not Iowa Assessments scores and do not predict them.");
-    intro.insertAdjacentHTML("beforeend", '<p><a class="btn" href="../iowaprep/index.html">🧭 Open Scout\'s Test Trek</a> ' + (cfg.date ? "Test date: <b>" + esc(cfg.date) + "</b>" : '<span class="muted">No test date set (set it in the app\'s 👪 Grown-ups corner).</span>') + "</p>");
+      "Scout's Test Trek is Iowa-style practice: 12 camps for 3rd grade (one per Level 9 subtest), and Scout's Test Trek Jr. for Kindergarten (Levels 5–6 style: 6 camps, everything read aloud). These results are for learning at home only. They are not Iowa Assessments scores and do not predict them.");
+    intro.insertAdjacentHTML("beforeend", '<p><a class="btn" href="../iowaprep/index.html">🧭 Open Scout\'s Test Trek</a> ' + (cfg.date ? "Grade 3 test date: <b>" + esc(cfg.date) + "</b>" : '<span class="muted">No Grade 3 test date set (set it in the app\'s 👪 Grown-ups corner).</span>') +
+      ' <a class="btn" href="../iowaprep/index.html#g=kg">🧭 Open the Jr. trek (KG)</a> ' + (cfgK.date ? "KG test date: <b>" + esc(cfgK.date) + "</b>" : "") + "</p>");
     if (!RP) return;
-    var kids = DB.kids().filter(function (k) { var v = reader(k.id).obj("ip_v1"); return k.grade === "g3" || (v.skills && Object.keys(v.skills).length); });
-    if (!kids.length) { section(host, "👧 Learners", "").insertAdjacentHTML("beforeend", '<p class="muted">No 3rd-grade learners yet.</p>'); return; }
+    var kids = DB.kids().filter(function (k) { var kg = iowaTrack(k) === "kg", v = reader(k.id).obj(kg ? "ipk_v1" : "ip_v1"); return k.grade === "g3" || k.grade === "kg" || (v.skills && Object.keys(v.skills).length); });
+    if (!kids.length) { section(host, "👧 Learners", "").insertAdjacentHTML("beforeend", '<p class="muted">No Kindergarten or 3rd-grade learners yet.</p>'); return; }
     kids.forEach(function (k) {
-      var v = reader(k.id).obj("ip_v1"), R = RP.build(v, { off: cfg.off || [], date: cfg.date });
-      var sec = section(host, esc(k.avatar + " " + k.name), R.quests + " quests · " + R.answers + " answers · " + R.firstTryPct + "% right on the first try (last 10 per skill) · hints on " + R.hintPct + "% of answers");
+      var tr = iowaTrack(k), c = tr === "kg" ? cfgK : cfg, v = reader(k.id).obj(tr === "kg" ? "ipk_v1" : "ip_v1"), R = RP.build(v, { off: c.off || [], date: c.date, track: tr });
+      var sec = section(host, esc(k.avatar + " " + k.name) + (tr === "kg" ? " · Jr. trek (KG)" : " · Grade 3 trek"), R.quests + " quests · " + R.answers + " answers · " + R.firstTryPct + "% right on the first try (last 10 per skill) · hints on " + R.hintPct + "% of answers");
       var heat = '<div class="ip-heat">' + R.camps.map(function (c) {
         return '<div class="ip-hrow"><div class="ip-hcamp">' + c.emoji + " " + esc(c.name) + "</div>" + c.skills.map(function (s) {
           return '<div class="ip-cell" style="background:' + s.color + '" title="' + esc(s.name) + ": " + esc(s.level) + (s.n ? ", " + s.acc + "% first try, " + s.hint + "% hints" : "") + '"><span>' + s.leaf + "</span><small>" + esc(s.name) + "</small></div>";

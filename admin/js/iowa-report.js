@@ -8,8 +8,9 @@
   function render() {
     const id = decodeURIComponent(location.hash.slice(1)), kid = read("hub_kids", []).find(k => String(k.id) === id);
     if (!kid) { $("#out").innerHTML = `<p class="err">That learner was not found. <a href="index.html">Back to Admin</a></p>`; return; }
-    const cfg = read("hub_iowa", {}) || {}, v = read("k" + id + "::ip_v1", {}) || {};
-    const R = window.IPReport.build(v, { off: cfg.off || [], date: cfg.date });
+    const kg = ["pk", "kg", "g1"].includes(kid.grade);      // the Kindergarten trek (Scout's Test Trek Jr.)
+    const cfg = read(kg ? "hub_iowa_kg" : "hub_iowa", {}) || {}, v = read("k" + id + (kg ? "::ipk_v1" : "::ip_v1"), {}) || {};
+    const R = window.IPReport.build(v, { off: cfg.off || [], date: cfg.date, track: kg ? "kg" : "g3" });
     const today = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
     document.title = kid.name + " · Iowa-style practice report · " + today;
     $("#bar").hidden = false;
@@ -17,7 +18,7 @@
     const BAND = d => d.right / Math.max(1, d.n) >= 0.99 ? "🌳 Strong" : d.right / Math.max(1, d.n) >= 0.6 ? "🌿 Growing" : "🌱 Just starting";
     $("#out").innerHTML = `<article class="sheet">
       <h1>🧭 Scout's Test Trek: practice report</h1>
-      <p class="meta"><b>${esc(kid.name)}</b> · Grade 3 · ${esc(today)}${cfg.date ? " · test date " + esc(cfg.date) : ""}</p>
+      <p class="meta"><b>${esc(kid.name)}</b> · ${kg ? "Kindergarten (Jr. trek, Levels 5–6 style)" : "Grade 3"} · ${esc(today)}${cfg.date ? " · test date " + esc(cfg.date) : ""}</p>
       <p class="note">Iowa-style practice made for this app. These are learning results only: they are not Iowa Assessments scores and do not predict them.</p>
       <div class="stats"><span><b>${R.quests}</b> quests</span><span><b>${R.answers}</b> answers</span><span><b>${R.firstTryPct}%</b> right on the first try</span><span><b>${R.hintPct}%</b> with a hint</span><span><b>${R.stickers}</b> stickers</span></div>
       ${R.plan.focus.length ? `<p>This week's focus: <b>${R.plan.focus.map(c => camp(c).emoji + " " + esc(camp(c).name)).join(" and ")}</b></p>` : ""}

@@ -115,6 +115,27 @@ ok(/var TP = KG \? "kg-" : ""/.test(app_) && /giveTrophy\(TP \+ "full-test"/.tes
 ok(/KG \? \(kind === "full" \? 5 : 6\)/.test(app_) && /V.pace = !KG/.test(app_), 'KG tests: 6-question minis, 5-question sections, pace bar off by default');
 ok(/else if \(KG\) speakQ\(\);/.test(app_), 'KG test questions are read aloud');
 
+// grown-ups: report, Admin tab, printable report, worksheets
+const RP = require('../iowaprep/js/report.js');
+{
+  const R0 = RP.build({}, { track: 'kg' });
+  ok(R0.camps.length === 6 && R0.camps.every(c => SUB[c.id]) && R0.next.length === 3 && R0.next.every(n => SUB[n.camp] || KG.subtests.some(s => s.name === n.camp)), 'report on the KG track: 6 KG camps, 3 things to start');
+  const R1 = RP.build({ skills: { 'kw-rhyme': { n: 6, h: [0, 0, 0.5, 0, 0, 1], hints: 2, box: 0 } }, quests: 2 }, { track: 'kg', off: ['kread'] });
+  ok(R1.camps.length === 5 && R1.next[0].skill === 'kw-rhyme' && R1.answers === 6, 'KG report: weakest skill first, switched-off camp hidden');
+  ok(RP.build({}).camps.length === 12, 'the Grade 3 report is unchanged');
+  ok(RP.build({}).next.concat(R0.next).every(n => !/[<>]/.test(n.example)), 'home tips never show raw markup');
+}
+const admH = read('admin/index.html'), repH = read('admin/iowa-report.html'), repJ = read('admin/js/iowa-report.js');
+ok([admH, repH].every(h => h.indexOf('iowaprep/js/kg-data.js') > h.indexOf('iowaprep/js/data.js') && h.indexOf('iowaprep/js/kg-data.js') < h.indexOf('iowaprep/js/report.js')), 'Admin + printable report load kg-data.js before report.js');
+ok(/function iowaTrack\(k\) \{ return \["pk", "kg", "g1"\]/.test(adm) && /track: tr \}/.test(adm), 'Admin 🧭 tab picks the track per learner');
+ok(/"::ipk_v1"/.test(repJ) && /"hub_iowa_kg"/.test(repJ) && /track: kg \? "kg" : "g3"/.test(repJ), 'printable report reads the KG keys for KG learners');
+const ws = read('worksheets/js/app.js');
+const wsTabs = JSON.parse(/var IP_TABS_KG = (\{[^;]+\});/.exec(ws)[1].replace(/(\w+):/g, '"$1":'));
+ok([].concat(...Object.values(wsTabs)).sort().join() === camps.map(s => s.id).sort().join(), 'worksheets cover all 6 KG camps');
+const wsCards = /var IP_CARDS_KG = \{([^;]+)\};/.exec(ws)[1];
+camps.forEach(s => ok(wsCards.includes(s.id + ': ["' + s.emoji + '", "' + s.name + '"]'), 'worksheet card matches KG camp ' + s.id));
+FILES.forEach(f => ok(ws.includes('"' + f.replace('.js', '') + '"'), 'worksheets load ' + f));
+
 // wiring
 const html = read('iowaprep/index.html'), app = read('iowaprep/js/app.js');
 ok(html.indexOf('js/kg-data.js') > html.indexOf('js/data.js') && html.indexOf('js/kg-data.js') < html.indexOf('js/app.js'), 'index.html loads kg-data.js after data.js');

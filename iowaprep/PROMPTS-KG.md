@@ -16,7 +16,7 @@ The same app as the Grade 3 trek (`iowaprep/`), with its own camps, questions an
 4. ✅ **Reading (Level 6 readiness):** picture-word matching, sight words, little sentences and tiny stories. The child reads these words alone (`quiet`).
 5. ✅ **Starting Check + planner:** the KG `DIAG_PARTS` (Words & Letters, Listening & Language, Math). KG Math asks 6 questions (`diagN`), because it has 7 skills. Then the weekly plan and "practice more" links.
 6. ✅ **Practice tests + $1:** mini tests of 6 questions and full sections of 5; the pace bar is off by default; trophies `kg-full-test` and `kg-all-camps`.
-7. **Breaks + grown-ups:** Sound Builder and Pizza Party; an Admin 🧭 tab and printable report for KG learners; KG Iowa-style worksheets.
+7. ✅ **Breaks + grown-ups:** Sound Builder and Pizza Party; the Admin 🧭 tab and printable report pick each learner's track (`IPReport.build(v, {track: "kg"})`); worksheets `#ip=k…` on the KG English/Math tabs (8 picture questions, a grown-up read-aloud line, "do not read the choices" for quiet items).
 
 ## Question contract (`fmt: "kpic"`)
 `{ id, sub, skill, d: e|m|h, fmt: "kpic", q, o: [3], a: 0, hint, why, show?, say?, quiet?, nolab? }`

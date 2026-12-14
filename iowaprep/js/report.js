@@ -25,7 +25,9 @@
   function build(v, opts) {
     v = obj(v); opts = opts || {};
     var skills = obj(v.skills), hist = arr(v.hist), off = arr(opts.off), now = opts.now;
-    var subs = IP.subtests.filter(function (s) { return !s.tour && off.indexOf(s.id) < 0; });
+    // track "kg" = Scout's Test Trek Jr. (needs kg-data.js loaded)
+    var SRC = opts.track === "kg" ? (IP.kg || require("./kg-data.js")) : IP;
+    var subs = SRC.subtests.filter(function (s) { return !s.tour && off.indexOf(s.id) < 0; });
     // a camp is "ready" when it has questions; without the item files, assume all are
     subs.forEach(function (s) { if (s.ready == null) s.ready = true; });
     var answers = 0, hints = 0, firsts = 0, seenAns = 0;
@@ -69,7 +71,7 @@
       var lv = LG.level(x.r), why = !x.r || !x.r.n ? "Not tried yet" : LG.isDue(x.r, now) && LG.levelRank(lv) > 2 ? "Due for a review" : LG.levelInfo(lv).leaf + " " + LG.levelInfo(lv).name;
       var t = x.k.trick;
       return { skill: x.k.id, name: x.k.name, camp: x.s.name, emoji: x.s.emoji, why: why,
-        tip: t ? t.t + ": " + t.l[0] : "", example: t ? t.ex : "", link: arr(x.s.links)[0] || null };
+        tip: t ? t.t + ": " + t.l[0] : "", example: t ? String(t.ex).replace(/<[^>]+>/g, "") : "", link: arr(x.s.links)[0] || null };
     });
     var tests = obj(v.tests), full = obj(tests.full), sec = obj(full.sec);
     return { camps: camps, answers: answers, hintPct: hintPct, firstTryPct: seenAns ? Math.round(100 * firsts / seenAns) : 0,

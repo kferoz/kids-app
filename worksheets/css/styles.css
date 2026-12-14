@@ -191,3 +191,9 @@ body { margin: 0; font-family: "Nunito", "Rubik", system-ui, sans-serif; backgro
 .ip-rows b { min-width: 1.6em; }
 .ip-q { break-inside: avoid; page-break-inside: avoid; }
 @media (max-width: 520px) { .ip-opts { grid-template-columns: 1fr; } }
+/* Kindergarten Iowa-style sections: big pictures, 3 choices in a row */
+.ip-opts.k3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ip-opts.k3 li { flex-direction: column; align-items: center; text-align: center; gap: 2px; font-size: 15px; }
+.k-big { font-size: 40px; line-height: 1.15; }
+.k-show-p { font-size: 40px; text-align: center; white-space: pre-line; margin: 4px 0; }
+.k-show-p.words { font-family: "Andika", system-ui, sans-serif; font-size: 26px; line-height: 1.4; border: 2px solid #ccc; border-radius: 10px; padding: 6px 10px; }
