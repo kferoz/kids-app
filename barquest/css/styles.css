@@ -103,9 +103,11 @@
 .gb-quest { display: flex; flex-direction: column; background: #fff; border-radius: 1.3rem; box-shadow: var(--gb-shadow); overflow: hidden; border-left: .5rem solid var(--gb-c, #fab005); }
 .gb-q-units { --gb-c: var(--gb-blue); } .gb-q-twice { --gb-c: var(--gb-grape); } .gb-q-times { --gb-c: var(--gb-teal); }
 .gb-q-bigger { --gb-c: #e64980; } .gb-q-mix { --gb-c: #fab005; } .gb-q-hw { --gb-c: #495057; }
+.gb-q-groups { --gb-c: #1098ad; } .gb-q-total { --gb-c: #ae3ec9; } .gb-q-twostep { --gb-c: #e8590c; }
 .gb-qmain { display: flex; align-items: center; gap: .9rem; padding: .9rem 1rem .6rem; text-align: left; width: 100%; min-height: 5rem; }
 .gb-qmain:hover .gb-glyph { transform: rotate(-6deg) scale(1.06); }
-.gb-glyph { flex: 0 0 auto; display: grid; place-items: center; width: 3.6rem; height: 3.6rem; border-radius: 1rem; background: var(--gb-c); color: #fff; font-size: 1.5rem; font-weight: 700; transition: transform .2s; }
+.gb-glyph { flex: 0 0 auto; display: grid; place-items: center; width: 3.6rem; height: 3.6rem; border-radius: 1rem; background: var(--gb-c); color: #fff; font-size: 1.5rem; font-weight: 700; transition: transform .2s; white-space: nowrap; }
+.gb-q-groups .gb-glyph, .gb-q-total .gb-glyph, .gb-q-twostep .gb-glyph { font-size: 1.15rem; }
 .gb-qtext { flex: 1; min-width: 0; }
 .gb-qtext b { display: block; font-size: 1.15rem; }
 .gb-qtext small { display: block; color: var(--gb-soft); }
@@ -131,7 +133,9 @@
 .gb-reveal { font-size: 1.15rem; font-weight: 600; background: #f3f0ff; border-radius: 1rem; padding: .6rem .9rem; color: #5f3dc4; }
 
 /* ---------- bar model ---------- */
-.gb-bar { display: flex; align-items: stretch; gap: .4rem; margin: .8rem 0; padding: .7rem .5rem; background: #f8f9ff; border-radius: 1rem; }
+.gb-barfig { margin: .8rem 0; }
+.gb-bar { display: flex; align-items: stretch; gap: .4rem; margin: 0; padding: .7rem .5rem; background: #f8f9ff; border-radius: 1rem; }
+.gb-cap { margin: .35rem .3rem 0; text-align: center; font-weight: 600; color: #5f3dc4; }
 .gb-rows { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .6rem; }
 .gb-row { display: grid; grid-template-columns: minmax(3.8rem, 7rem) 1fr 3.2rem; align-items: center; gap: .4rem; }
 .gb-lbl { font-weight: 600; font-size: .95rem; line-height: 1.15; overflow-wrap: anywhere; }
@@ -141,6 +145,11 @@
 .gb-many .gb-cell { font-size: .9rem; }
 .gb-equal { background: var(--gb-blue); } .gb-small { background: var(--gb-grape); } .gb-large { background: var(--gb-teal); }
 .gb-plain { background: #868e96; }
+.gb-segs { display: flex; min-width: 0; }
+.gb-seg { min-width: 2.2rem; padding: 0 .2rem; font-size: .95rem; line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
+.gb-segpad { min-width: 0; }
+.gb-hl { background: #f59f00; box-shadow: inset 0 0 0 .2rem #fff3bf; }
+.gb-pnote { margin: .3rem 0; padding: .4rem .7rem; border-radius: .8rem; background: #f1f3f5; color: var(--gb-soft); font-size: .92rem; }
 .gb-dash { background: transparent; border: .18rem dashed #adb5bd; color: #868e96; }
 .gb-countc { box-shadow: inset 0 0 0 .2rem rgba(255, 255, 255, .55); }
 .gb-tag { font-weight: 700; font-size: 1rem; white-space: nowrap; }
@@ -152,6 +161,7 @@
   .gb-lbl, .gb-tag, .gb-btext { font-size: .82rem; }
   .gb-btext { flex-basis: 2.6rem; }
   .gb-many .gb-cell { font-size: .78rem; }
+  .gb-seg { font-size: .78rem; min-width: 1.8rem; }
 }
 
 /* ---------- problem ---------- */

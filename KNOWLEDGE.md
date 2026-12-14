@@ -1,3 +1,11 @@
+## FEATURE — Gigglebeak Bar Model Quest (barquest/, G3 bar models) on the AdHoc page · 2026-12-14
+- Module is no-build `mountBarModelQuest()`; state key `gigglebeak_v1`; host mirrors `gb_points` / `gb_trophies` for Rewards, kidbar, dollars.js.
+- Chapter 6 kinds use one `chain` engine: `GEN[name](rng, args?)` → steps + `bars[stage]`; new kind = new generator only.
+- Worksheet chain rows store generator `args` (numbers AND words), so steps read right against the printed text.
+- $1 Legend stays on the original five quests (`LEGEND`), so the child's money goal didn't move; new quests excluded.
+- Bar rows: box rows share one grid (`--cols`) to align; segment rows scale by `w` across the whole bar.
+- New worksheet day: data row + `ANS` in test/barquest.js + "23" and mastery total (80) in admin/js/admin.js.
+
 ## FEATURE — Scout's Test Trek Jr. (iowaprep KG track, Iowa Levels 5–6 style) · 2026-12-13
 - One app, two tracks. app.js swaps `D = IP.kg` and storage keys `K` before loading state; the engine is otherwise shared.
 - Track: `#g=kg|g3`, else grade pk/kg/g1 → KG. App, Admin, iowa-report and worksheets must keep this rule identical (the test checks).
@@ -43,14 +51,6 @@
 - worksheets `#ip=` loads the iowaprep item files on demand with the same order as iowaprep/index.html. The test asserts both lists match. Item `o` can have 5 choices (notgiven), so letters are ABCDE. Reading sections ask testItems for 12, because each story has 6 questions and testItems stops at n−2.
 - Python `open(p,"w")` on Windows writes CRLF and turns the whole file into a diff. Pass `newline="\n"` or run `sed -i 's/\r$//'` afterwards.
 
-## FEATURE — Gigglebeak Bar Model Quest (barquest/, G3 bar models) on the AdHoc page · 2026-12-10
-- Spec targeted a framework app; here `mountBarModelQuest()` is a no-build module, index.html is the Hub host.
-- Module state is one key `gigglebeak_v1`; host storage adapter mirrors flat `gb_points` / `gb_trophies` for Rewards, kidbar, dollars.js.
-- $1 = extra badge `legend` (all 5 practice quests at mastery 10); spec's 9 badges had no hard-enough win.
-- kidbar's floating 🏠 hides only for a visible `<a href>` to the Hub; a `<button>` exit gets covered, hence `exitHref`.
-- Ratio bar stages: 0 dashed placeholders (random order), 1 boxes "?", 2 numbered units, 3 values, 4 big tag, 5 both tags.
-- New worksheet days are data rows in data.js; test/barquest.js `ANS` and Admin's hardcoded "14" must follow.
-
 ## FINDING — Building an app with parallel agents (/workflows) · 2026-12-03
 - Write the data contract first (fields, globals, storage keys, scene kinds); each parallel agent builds only its own files against it.
 - Split that works: data.js ∥ index/css/app.js ∥ Hub wiring + test, then one integrator agent with all three summaries.
@@ -84,7 +84,7 @@
 ## FINDING — Browser test harness quirks · 2026-12-10
 - Fake speech needs `Object.defineProperty(window, 'speechSynthesis', {value})`; plain assignment silently keeps the real one (chromium-1223).
 - Screenshots right after render show empty animated boxes (`animation-delay` + backwards fill); wait ~1 s first.
-- RewardKit level-up parties (`.kb-veil .kb-ok`) block clicks in long driven runs; auto-dismiss them in drive scripts.
+- RewardKit level-up parties (`.kb-veil`) block clicks in long runs; inject `.kb-veil{display:none!important}` via init script.
 - Drive scripts live in the scratchpad; serve the repo on port 0 and launch the cached chromium-1223 via PLAYWRIGHT_CORE.
 - Three `favicon.ico` 404 console errors come from the ad-hoc test server, not the app; filter "Failed to load resource".
 - test/adhoc-ui.js "met an area model" is flaky (depends on a random question appearing); reruns pass.
@@ -465,6 +465,7 @@
 - CDP `type` into inputs may not land while hidden; set `.value` via JS and click submit instead.
 - Claude-in-Chrome cannot open `file://` URLs; IndexedDB under file:// stays untested by automation.
 - Python `open(p,"w")` on Windows writes CRLF; pass `newline=""` or LF files become whole-file git diffs.
+- Line endings vary per file (barquest app.js/logic.js are CRLF, data.js/css LF); check `git diff --stat` after scripted edits.
 - Line-ending-only changes alter the APK content hash: rebuild before committing, or the Stop hook bumps the version.
 - The Bash tool runs commands through `eval`: an apostrophe inside a quoted heredoc (Ma'am, Grandma's) breaks parsing. Write such files with the Write tool.
 

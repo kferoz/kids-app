@@ -37,7 +37,7 @@
   function speakable(t) {
     return String(t).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, "").replace(/★|☆|⭐/g, "")
       .replace(/÷/g, " divided by ").replace(/×/g, " times ").replace(/\s=\s\?/g, " equals what").replace(/\s=\s/g, " equals ")
-      .replace(/\s\+\s/g, " plus ").replace(/…/g, ".").replace(/\s+/g, " ").trim();
+      .replace(/\s\+\s/g, " plus ").replace(/\s[−-]\s/g, " minus ").replace(/…/g, ".").replace(/\s+/g, " ").trim();
   }
   var MOODS = { tutor: [1.15, 0.95], cheer: [1.45, 1.08], oops: [0.95, 0.88], joke: [1.35, 1.0], punch: [1.6, 1.05] };
 
@@ -166,24 +166,43 @@
     }
 
     /* ---------------- bar model ---------------- */
+    // rows are box rows ({n, vals, hl?}) on one shared grid so boxes line up, or
+    // segment rows ({segs:[{w, txt, cls}]}) whose widths follow w across the bar
     function barHTML(bar, label) {
-      var cols = 1, boxes = 0;
-      bar.rows.forEach(function (r) { cols = Math.max(cols, r.n); boxes += r.n; });
-      var desc = bar.rows.map(function (r) {
-        var v = r.vals.filter(function (x) { return x !== "" && x !== "?"; });
-        return r.label + ": " + (r.dashed ? "not drawn yet" : r.n + (r.n === 1 ? " box" : " boxes") + (v.length && !bar.count ? " of " + v[0] : ""));
-      }).join("; ") + "; " + bar.brace + ".";
-      var h = '<div class="gb-bar' + (cols > 6 ? " gb-many" : "") + '" role="img" aria-label="' + esc((label || "Bar model") + ": " + desc) + '" style="--cols:' + cols + '"><div class="gb-rows">';
-      var k = 0;
+      var cols = 1, segMax = 0, many = false;
       bar.rows.forEach(function (r) {
-        h += '<div class="gb-row"><span class="gb-lbl">' + esc(r.label) + '</span><span class="gb-cells">';
-        if (r.dashed) h += '<span class="gb-cell gb-dash" style="grid-column:1/-1">?</span>';
-        else r.vals.forEach(function (v) {
-          h += '<span class="gb-cell gb-' + r.cls + (bar.count ? " gb-countc" : "") + '" style="animation-delay:' + (REDUCE ? 0 : (k++) * 70) + 'ms">' + esc(v) + '</span>';
-        });
-        h += '</span><span class="gb-tag">' + esc(r.tag || "") + '</span></div>';
+        if (r.segs) { var sum = r.segs.reduce(function (a, g) { return a + g.w; }, 0); segMax = Math.max(segMax, sum); if (r.segs.length > 6) many = true; }
+        else cols = Math.max(cols, r.n);
       });
-      return h + '</div><span class="gb-brace" aria-hidden="true"></span><span class="gb-btext">' + esc(bar.brace) + '</span></div>';
+      var desc = bar.rows.map(function (r) {
+        if (r.segs) return r.label + ": " + r.segs.map(function (g) { return g.txt; }).join(", ") + (r.tag ? " " + r.tag : "");
+        var v = r.vals.filter(function (x) { return x !== "" && x !== "?"; });
+        return r.label + ": " + (r.dashed ? "not drawn yet" : r.n + (r.n === 1 ? " box" : " boxes") + (v.length && !bar.count ? " of " + v[0] : "") +
+          (r.hl ? ", " + r.hl + " marked" : "") + (r.tag ? " " + r.tag : ""));
+      }).join("; ") + (bar.brace ? "; " + bar.brace : "") + (bar.cap ? "; " + bar.cap : "") + ".";
+      var h = '<figure class="gb-barfig"><div class="gb-bar' + (cols > 6 || many ? " gb-many" : "") + (bar.brace ? "" : " gb-nobrace") + '" role="img" aria-label="' + esc((label || "Bar model") + ": " + desc) + '" style="--cols:' + cols + '"><div class="gb-rows">';
+      var k = 0;
+      function delay() { return 'animation-delay:' + (REDUCE ? 0 : (k++) * 70) + 'ms'; }
+      bar.rows.forEach(function (r) {
+        h += '<div class="gb-row"><span class="gb-lbl">' + esc(r.label) + '</span>';
+        if (r.segs) {
+          h += '<span class="gb-segs">';
+          r.segs.forEach(function (g) { h += '<span class="gb-cell gb-seg gb-' + esc(g.cls) + '" style="flex:' + g.w + ' 1 0;' + delay() + '">' + esc(g.txt) + '</span>'; });
+          var gap = segMax - r.segs.reduce(function (a, g) { return a + g.w; }, 0);
+          if (gap > 0) h += '<span class="gb-segpad" style="flex:' + gap + ' 1 0"></span>';
+          h += '</span>';
+        } else {
+          h += '<span class="gb-cells">';
+          if (r.dashed) h += '<span class="gb-cell gb-dash" style="grid-column:1/-1">?</span>';
+          else r.vals.forEach(function (v, i) {
+            h += '<span class="gb-cell gb-' + r.cls + (bar.count ? " gb-countc" : "") + (r.hl && i >= r.n - r.hl ? " gb-hl" : "") + '" style="' + delay() + '">' + esc(v) + '</span>';
+          });
+          h += '</span>';
+        }
+        h += '<span class="gb-tag">' + esc(r.tag || "") + '</span></div>';
+      });
+      h += '</div>' + (bar.brace ? '<span class="gb-brace" aria-hidden="true"></span><span class="gb-btext">' + esc(bar.brace) + '</span>' : "") + '</div>';
+      return h + (bar.cap ? '<figcaption class="gb-cap" aria-hidden="true">' + esc(bar.cap) + '</figcaption>' : "") + '</figure>';
     }
 
     /* ---------------- screens ---------------- */
@@ -214,7 +233,7 @@
         var meter = isHw ? done + " of " + WS.length + " done" : "Mastery " + m + " / " + L.MASTERY_MAX;
         var pct = isHw ? Math.round(100 * done / WS.length) : m * 10;
         h += '<div class="gb-quest gb-q-' + c.id + '"><button class="gb-qmain" data-act="quest" data-cat="' + c.id + '">' +
-          '<span class="gb-glyph" aria-hidden="true">' + esc(c.glyph) + '</span><span class="gb-qtext"><b>' + esc(c.title) + '</b><small>' + esc(c.blurb) + '</small>' +
+          '<span class="gb-glyph" aria-hidden="true">' + esc(c.glyph) + '</span><span class="gb-qtext"><b>' + esc(c.title) + '</b><small>' + esc(isHw ? WS.length + " problems from " + Object.keys(D.sheets).length + " printed pages." : c.blurb) + '</small>' +
           '<span class="gb-meter gb-thin" role="progressbar" aria-label="' + esc(c.title + " " + meter) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></span>' +
           '<small class="gb-mtext">' + meter + '</small></span></button>' +
           (c.lesson ? '<button class="gb-lessonbtn" data-act="lesson" data-cat="' + c.id + '">📖 Lesson</button>' : "") + '</div>';
@@ -274,7 +293,7 @@
       var head = R.single ? "Worksheet problem " + esc(p.id) : "Problem " + (R.i + 1) + " of " + n;
       var h = '<div class="gb-prob"><section class="gb-card gb-story"><div class="gb-lhead"><h2>' + head + '</h2>' +
         (R.single ? "" : '<span class="gb-dots">' + R.list.map(function (_, i) { return '<i class="' + (i < R.i ? "gb-on" : i === R.i ? "gb-cur" : "") + '"></i>'; }).join("") + '</span>') + '</div>' +
-        '<p class="gb-text">' + esc(p.text) + '</p><button class="gb-again" data-act="readp">🔊 Read the problem</button>' +
+        '<p class="gb-text">' + esc(p.text) + '</p>' + (p.note ? '<p class="gb-pnote">📝 ' + esc(p.note) + '</p>' : "") + '<button class="gb-again" data-act="readp">🔊 Read the problem</button>' +
         '<div class="gb-barwrap">' + barHTML(L.barRows(p, R.stage), "Our bar model") + '</div></section>' +
         '<section class="gb-card gb-ask">' + mascotRow(st.q) +
         '<p class="gb-stepno">Step ' + (R.si + 1) + ' of ' + p.steps.length + '</p>' +
@@ -435,7 +454,7 @@
       h += '</table><table class="gb-table"><caption>Worksheet problems (best stars)</caption><tr><th>Problem</th><th>Stars</th><th>Answer</th></tr>';
       D.worksheets.forEach(function (w) { var p = L.makeProblem(w); h += '<tr><td>' + esc(w.id) + '</td><td>' + starStr(S.ws[w.id] || 0) + '</td><td>' + p.answer + '</td></tr>'; });
       h += '</table><p class="gb-note">🔒 Stored on this device only: the optional name, points, stars, mastery, badges and settings (key <code>gigglebeak_v1</code>). Nothing is sent anywhere.</p>' +
-        '<p class="gb-note">The $1 Dollar Bank challenge is the 🦅 Sky-High Legend badge: all five practice quests mastered to 10.</p>' +
+        '<p class="gb-note">The $1 Dollar Bank challenge is the 🦅 Sky-High Legend badge: Equal Parts, Twice as Many, Times as Many, Find the Bigger Part and Mystery Mix all mastered to 10. The three Chapter 6 quests add to mastery and the other badges, not to the $1.</p>' +
         '<button class="gb-btn gb-danger" data-act="reset">🗑️ Reset all progress</button><p class="gb-pinrow" hidden></p>' +
         '<button class="gb-btn gb-soft" data-act="home">⬅ Back</button></section>';
       show("parent", h);

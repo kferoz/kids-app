@@ -98,11 +98,11 @@
         var ks = Object.keys(l).filter(function (k) { return l[k] && l[k].done; }), stars = ks.reduce(function (a, k) { return a + (l[k].stars || 0); }, 0);
         var pct = st.answered ? Math.round(100 * (st.first || 0) / st.answered) : 0;
         return { done: ks.length, total: n, label: ks.length + " of " + n + " lessons · " + stars + " of " + 3 * n + " stars" + (st.answered ? " · " + pct + "% first try" : "") }; } },
-    { id: "barquest", name: "Gigglebeak Bar Model Quest", emoji: "🐤", grades: ["g3"], subject: "Math bar models (equal parts, times as many)",
-      // all state in gigglebeak_v1 {points, solved, mastery {units,twice,times,bigger,mix: 0–10}, ws {A1..B10: stars}, badges}
-      progress: function (r) { var s = r.obj("gigglebeak_v1"), m = s.mastery || {}, ws = s.ws || {}, cats = ["units", "twice", "times", "bigger", "mix"];
+    { id: "barquest", name: "Gigglebeak Bar Model Quest", emoji: "🐤", grades: ["g3"], subject: "Math bar models (equal parts, times as many, groups, two-step)",
+      // all state in gigglebeak_v1 {points, solved, mastery {units,twice,times,bigger,groups,total,twostep,mix: 0–10}, ws {A1..C9: stars}, badges}
+      progress: function (r) { var s = r.obj("gigglebeak_v1"), m = s.mastery || {}, ws = s.ws || {}, cats = ["units", "twice", "times", "bigger", "groups", "total", "twostep", "mix"];
         var pts = cats.reduce(function (a, c) { return a + Math.min(10, +m[c] || 0); }, 0), wd = Object.keys(ws).filter(function (k) { return ws[k] > 0; }).length;
-        return { done: pts, total: 50, label: pts + " of 50 mastery points · " + (s.solved || 0) + " problems solved · " + wd + " of 14 worksheet problems" + (s.bestStreak ? " · best streak " + s.bestStreak : "") }; } },
+        return { done: pts, total: 80, label: pts + " of 80 mastery points · " + (s.solved || 0) + " problems solved · " + wd + " of 23 worksheet problems" + (s.bestStreak ? " · best streak " + s.bestStreak : "") }; } },
     { id: "iowaprep", name: "Scout's Test Trek", emoji: "🧭", grades: ["kg", "g3"], subject: "Iowa-style test practice (Grade 3: all 12 Level 9 subtests; Kindergarten: Levels 5–6 Jr. trek)",
       // ip_v1 {skills: {skillId: {n, h[last 10 scores], box, due, hints, lucky}}, quests, stickers, hist}; skills with questions: iowaprep/js/items-*.js
       // Pre-K/K/Grade 1 learners use the KG trek: ipk_v1, nk skills with questions (iowaprep/js/kg-items-*.js)

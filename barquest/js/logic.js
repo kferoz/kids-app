@@ -9,10 +9,18 @@
      equal: { id, type:"equal", cat, text, total, n, u, item, unit, units, answer, steps }
      ratio: { id, type:"ratio", cat, text, total, k, u, ask:"small"|"large",
               small:{label}, large:{label}, item, answer, steps }
+     chain: { id, type:"chain", gen, cat, text, note?, final, answer, steps, bars }
+            the engine for every other kind (Chapter 6): a generator in GEN
+            builds the ordered steps and one bar picture per stage.
    Step shape
      { kind:"choice"|"number"|"check", q, eq?, choices?:[{label,value}],
-       answer, hints:[h1,h2], explain, stage }
+       answer, hints:[h1,h2], explain, stage, op? }
+     op:true = "Pick the operation": choices are always + − × ÷ in that order.
    The bar model draws from (problem, stage): see barRows().
+   Bar shape { rows, brace?, cap? }; a row is either
+     boxes    { label, n, cls, vals:[n values], tag?, hl?, dashed? }
+              hl = how many boxes at the END of the row are highlighted
+     segments { label, segs:[{ w, txt, cls }], tag? }   widths ∝ w
    ============================================================ */
 (function (root) {
   "use strict";
@@ -22,10 +30,16 @@
     { id: "twice", title: "Twice as Many", glyph: "2×", lesson: "twice", blurb: "One has 2 units, one has 1." },
     { id: "times", title: "Times as Many", glyph: "3×", lesson: "times", blurb: "3, 4, 5 or 6 times as many." },
     { id: "bigger", title: "Find the Bigger Part", glyph: "×", lesson: "times", blurb: "Find one unit, then multiply." },
+    { id: "groups", title: "Groups and Totals", glyph: "×÷", lesson: "groups", blurb: "Pick × or ÷ for equal groups." },
+    { id: "total", title: "Find Them All", glyph: "All", lesson: "total", blurb: "Times as many, then the total." },
+    { id: "twostep", title: "Two-Step Stories", glyph: "1,2", lesson: "twostep", blurb: "What do I need to know FIRST?" },
     { id: "mix", title: "Mystery Mix", glyph: "?", lesson: null, blurb: "Any kind. Can you tell which?" },
     { id: "hw", title: "My Worksheets", glyph: "HW", lesson: null, blurb: "The problems from your printed pages." }
   ];
-  var PRACTICE = ["units", "twice", "times", "bigger", "mix"];
+  var PRACTICE = ["units", "twice", "times", "bigger", "groups", "total", "twostep", "mix"];
+  // the $1 Sky-High Legend badge: kept on the original five quests so the goal a
+  // child was already working toward did not move when the Chapter 6 quests came.
+  var LEGEND = ["units", "twice", "times", "bigger", "mix"];
   var LEVELS = [[0, "Hatchling"], [100, "Fledgling"], [250, "Flyer"], [500, "Soarer"], [900, "Sky Captain"], [1400, "Bar Model Legend"]];
   var ROUND = 5, MASTERY_MAX = 10;
 
@@ -40,7 +54,7 @@
     { id: "questmaster", e: "👑", name: "Quest Master", how: "Fill one quest's mastery bar to 10." },
     { id: "homework", e: "📝", name: "Homework Hero", how: "Finish every worksheet problem." },
     // the one "really hard" win: every practice quest mastered. js/dollars.js turns it into $1.
-    { id: "legend", e: "🦅", name: "Sky-High Legend", how: "Fill ALL five practice mastery bars to 10.", dollar: true }
+    { id: "legend", e: "🦅", name: "Sky-High Legend", how: "Fill the first five quests' mastery bars to 10 (Equal Parts to Bigger Part, plus Mystery Mix).", dollar: true }
   ];
 
   function ri(rng, a, b) { return a + Math.floor(rng() * (b - a + 1)); }
@@ -120,9 +134,310 @@
     return steps;
   }
 
+  /* ---------------- chain problems (Chapter 6) ----------------
+     Each GEN[name](rng, args?) returns { type:"chain", gen, text, final, steps, bars, args }.
+     With args (a worksheet row) the numbers and words are fixed; without, they are random.
+     New problem kinds are new generators; the engine does not change. */
+  var OPS = [{ label: "Add (+)", value: "+" }, { label: "Subtract (−)", value: "−" }, { label: "Multiply (×)", value: "×" }, { label: "Divide (÷)", value: "÷" }];
+  function opStep(stage, ans, q, h1, h2, explain) { return { kind: "choice", op: true, stage: stage, q: q, choices: OPS.slice(), answer: ans, hints: [h1, h2], explain: explain }; }
+  function numStep(stage, q, eq, ans, h1, h2, explain) { return { kind: "number", stage: stage, q: q, eq: eq, answer: ans, hints: [h1, h2], explain: explain }; }
+  function checkStep(stage, q, eq, explain) { return { kind: "check", stage: stage, q: q, eq: eq, answer: true, hints: ["", ""], explain: explain }; }
+  function boxes(label, n, val, cls, tag, hl) { var v = []; for (var i = 0; i < n; i++) v.push(val); return { label: label, n: n, cls: cls, vals: v, tag: tag || "", hl: hl || 0 }; }
+  function dashRow(label) { return { label: label, n: 1, cls: "plain", dashed: true, vals: [""] }; }
+  function segRow(label, segs, tag) { return { label: label, segs: segs, tag: tag || "" }; }
+  function repeatSegs(n, w, txt, cls) { var s = []; for (var i = 0; i < n; i++) s.push({ w: w, txt: String(txt), cls: cls }); return s; }
+  function poss(pr) { return pr === "she" ? "her" : pr === "he" ? "his" : "their"; }
+  function unitsWord(n) { return n + (n === 1 ? " unit" : " units"); }
+  function countBack(from, n) { var out = []; for (var v = from - 1; v > from - n && out.length < 2; v--) out.push(v); return "Count back " + n + " from " + from + (out.length ? ": " + out.join(", ") + ", …" : ". What number comes just before " + from + "?"); }
+  function countUp(a, b) {
+    var t = Math.ceil(a / 10) * 10; if (t === a) t = Math.floor(b / 10) * 10;
+    if (t <= a || t >= b) return "Count up from " + a + " to " + b + ". How many jumps did you make?";
+    return "Count up from " + a + " to " + b + ": " + a + " to " + t + " is " + (t - a) + ", and " + t + " to " + b + " is " + (b - t) + ". Add the jumps!";
+  }
+  function addHint(a, b) {
+    var ta = a - a % 10, tb = b - b % 10;
+    return "Add the tens first: " + ta + " + " + tb + " = " + (ta + tb) + ". Then add the ones: " + a % 10 + " + " + b % 10 + " = " + (a % 10 + b % 10) + ". Put them together!";
+  }
+
+  // contexts for the random versions
+  var GROUP_CTX = [
+    { item: "comic books", grp: "box", grps: "boxes", tot: function (w, p, a, b) { return "There are " + a + " comic books in a box. " + w + " bought " + b + " boxes of comic books. How many comic books did " + p + " buy in all?"; },
+      cnt: function (w, p, a, t) { return "There are " + a + " comic books in each box. " + w + " has " + t + " comic books. How many boxes of comic books does " + p + " have?"; } },
+    { item: "pencils", grp: "pack", grps: "packs", tot: function (w, p, a, b) { return "A pack has " + a + " pencils. " + w + " bought " + b + " packs. How many pencils did " + p + " buy in all?"; },
+      cnt: function (w, p, a, t) { return "A pack has " + a + " pencils. " + w + " needs " + t + " pencils for the class. How many packs should " + p + " buy?"; } },
+    { item: "wheels", grp: "bus", grps: "buses", tot: function (w, p, a, b) { return "A bus has " + a + " wheels. " + w + " washed the wheels of " + b + " buses. How many wheels did " + p + " wash in all?"; },
+      cnt: function (w, p, a, t) { return "A bus has " + a + " wheels. " + w + " washed " + t + " bus wheels in a morning. How many buses did " + p + " wash?"; } },
+    { item: "eggs", grp: "carton", grps: "cartons", tot: function (w, p, a, b) { return "Each carton holds " + a + " eggs. " + w + " bought " + b + " cartons. How many eggs did " + p + " buy in all?"; },
+      cnt: function (w, p, a, t) { return "Each carton holds " + a + " eggs. " + w + " packed " + t + " eggs. How many cartons did " + p + " fill?"; } },
+    { item: "stickers", grp: "sheet", grps: "sheets", tot: function (w, p, a, b) { return "A sheet has " + a + " stickers. " + w + " has " + b + " sheets of stickers. How many stickers does " + p + " have in all?"; },
+      cnt: function (w, p, a, t) { return "A sheet has " + a + " stickers. " + w + " has " + t + " stickers. How many sheets of stickers does " + p + " have?"; } },
+    { item: "cupcakes", grp: "tray", grps: "trays", tot: function (w, p, a, b) { return w + " baked " + b + " trays of cupcakes. Each tray has " + a + " cupcakes. How many cupcakes did " + p + " bake in all?"; },
+      cnt: function (w, p, a, t) { return w + " baked " + t + " cupcakes. Each tray holds " + a + " cupcakes. How many trays did " + p + " use?"; } },
+    { item: "marbles", grp: "bag", grps: "bags", tot: function (w, p, a, b) { return "There are " + a + " marbles in each bag. " + w + " has " + b + " bags. How many marbles does " + p + " have in all?"; },
+      cnt: function (w, p, a, t) { return w + " put " + t + " marbles into bags. Each bag holds " + a + " marbles. How many bags did " + p + " fill?"; } },
+    { item: "seeds", grp: "row", grps: "rows", tot: function (w, p, a, b) { return w + " planted " + b + " rows of seeds with " + a + " seeds in each row. How many seeds did " + p + " plant in all?"; },
+      cnt: function (w, p, a, t) { return w + " planted " + t + " seeds in rows of " + a + ". How many rows did " + p + " plant?"; } }
+  ];
+  var HAVE_ITEMS = ["cookies", "trading cards", "stickers", "marbles", "seashells", "books", "toy cars", "crayons", "shirts", "stamps"];
+  var GIVE_CTX = [
+    { item: "squishies", grp: "friends", txt: function (w, P, p, a, b, s, it) { return w + " wants to give " + a + " " + it + " to each of " + poss(p) + " " + b + " friends, but " + p + " is short of " + s + " " + it + ". How many " + it + " does " + p + " have?"; } },
+    { item: "pencils", grp: "bags", txt: function (w, P, p, a, b, s, it) { return w + " wants to put " + a + " " + it + " in each of " + b + " party bags, but " + p + " is short of " + s + " " + it + ". How many " + it + " does " + p + " have?"; } }
+  ];
+  var SHORT_ITEMS = ["squishies", "stickers", "pencils", "cookies", "bracelets", "balloons", "erasers", "cards"];
+  var JAR_CTX = [
+    { item: "dollars", grp: "jar", grps: "jars", act: "spent", txt: function (w, P, p, t, n, m) { return w + " had " + t + " dollars. " + P + " divided the money equally among " + n + " jars. " + P + " spent the money from " + m + " of the jars. How much money did " + p + " spend?"; } },
+    { item: "cookies", grp: "plate", grps: "plates", act: "gave away", txt: function (w, P, p, t, n, m) { return w + " baked " + t + " cookies and put them equally on " + n + " plates. " + P + " gave away the cookies on " + m + " plates. How many cookies did " + p + " give away?"; } },
+    { item: "stickers", grp: "page", grps: "pages", act: "used", txt: function (w, P, p, t, n, m) { return w + " had " + t + " stickers on " + n + " pages, the same number on each page. " + P + " used the stickers from " + m + " pages. How many stickers did " + p + " use?"; } }
+  ];
+  var LEFT_CTX = [
+    { item: "buttons", grp: "pack", grps: "packs", did: "gave away", short: "gave", txt: function (w, P, p, t, g, n) { return w + " had " + t + " buttons. " + P + " gave " + g + " buttons to " + poss(p) + " friend. " + P + " put the remaining buttons equally into " + n + " packs. How many buttons did " + p + " put in each pack?"; } },
+    { item: "marbles", grp: "bag", grps: "bags", did: "lost", short: "lost", txt: function (w, P, p, t, g, n) { return w + " had " + t + " marbles. " + P + " lost " + g + " marbles. " + P + " put the rest equally into " + n + " bags. How many marbles are in each bag?"; } },
+    { item: "strawberries", grp: "bowl", grps: "bowls", did: "ate", short: "ate", txt: function (w, P, p, t, g, n) { return w + " picked " + t + " strawberries and ate " + g + " of them. " + P + " shared the rest equally into " + n + " bowls. How many strawberries went in each bowl?"; } }
+  ];
+  var SHARE_CTX = [
+    { item: "juice boxes", grp: "pack", grps: "packs" }, { item: "granola bars", grp: "box", grps: "boxes" },
+    { item: "apples", grp: "bag", grps: "bags" }, { item: "crayons", grp: "box", grps: "boxes" }, { item: "stickers", grp: "pack", grps: "packs" }
+  ];
+
+  function chain(gen, a, text, final, steps, bars) { return { type: "chain", gen: gen, args: a, text: text, final: final, steps: steps, bars: bars }; }
+  function person(rng) { var w = pick(rng, PEOPLE); return { who: w[0], pr: w[1] }; }
+
+  var GEN = {
+    // equal groups joined: [op ×] then groups × per, check by dividing back
+    groups_total: function (rng, a) {
+      var text = null;
+      if (!a) { var c = pick(rng, GROUP_CTX), ps = person(rng); a = { per: ri(rng, 2, 12), n: ri(rng, 2, 9), item: c.item, grp: c.grp, grps: c.grps, who: ps.who, pr: ps.pr }; text = c.tot(a.who, a.pr, a.per, a.n); }
+      var t = a.per * a.n, lbl = cap(a.grps);
+      return chain("groups_total", a, text, t, [
+        opStep(1, "×", "Pick the operation. Every " + a.grp + " has " + a.per + " " + a.item + ", and there are " + a.n + " " + a.grps + ". To find how many in all, what do we do?",
+          "The " + a.grps + " are all the same size. Putting equal groups together is a fast way to add.",
+          a.n + " groups of " + a.per + " is " + a.per + " + " + a.per + " + … Adding the same number again and again is called…?",
+          "Equal groups put together: multiply!"),
+        numStep(2, a.n + " " + a.grps + " with " + a.per + " in each. How many " + a.item + " in all?", a.n + " × " + a.per + " = ?", t,
+          "Multiply the number of " + a.grps + " by how many are in each " + a.grp + ".",
+          "Count by " + a.per + "s, " + a.n + " times: " + skip(a.per, t),
+          a.n + " × " + a.per + " = " + t + ". There are " + t + " " + a.item + " in all."),
+        checkStep(3, "Let's check by dividing back! Share " + t + " into " + a.n + " groups. Is each one " + a.per + "?", t + " ÷ " + a.n + " = " + a.per,
+          t + " ÷ " + a.n + " = " + a.per + ". It checks out!")
+      ], [
+        { rows: [boxes(lbl, a.n, a.per, "equal")], brace: "? in all", cap: a.n + " " + a.grps + " of " + a.per },
+        { rows: [boxes(lbl, a.n, a.per, "equal")], brace: "? in all", cap: "Equal groups: multiply!" },
+        { rows: [boxes(lbl, a.n, a.per, "equal")], brace: t + " in all", cap: a.n + " × " + a.per + " = " + t }
+      ]);
+    },
+    // how many groups: [op ÷] then total ÷ per, check by multiplying back
+    groups_count: function (rng, a) {
+      var text = null;
+      if (!a) { var c = pick(rng, GROUP_CTX), ps = person(rng); a = { per: ri(rng, 2, 12), n: ri(rng, 2, 9), item: c.item, grp: c.grp, grps: c.grps, who: ps.who, pr: ps.pr }; text = c.cnt(a.who, a.pr, a.per, a.per * a.n); }
+      var t = a.per * a.n, unknown = segRow(cap(a.item), [{ w: a.per, txt: String(a.per), cls: "equal" }, { w: t - a.per, txt: "? more groups of " + a.per, cls: "dash" }]);
+      return chain("groups_count", a, text, a.n, [
+        opStep(1, "÷", "Pick the operation. There are " + t + " " + a.item + " in all, and " + a.per + " in each " + a.grp + ". To find how many " + a.grps + ", what do we do?",
+          "We are splitting " + t + " into equal groups of " + a.per + ".",
+          "How many groups of " + a.per + " fit into " + t + "? Splitting a total into equal groups is…?",
+          "We know the total and the size of each group, so we divide!"),
+        numStep(2, "How many groups of " + a.per + " make " + t + "?", t + " ÷ " + a.per + " = ?", a.n,
+          "What number times " + a.per + " makes " + t + "?",
+          "Count by " + a.per + "s until you reach " + t + ": " + skip(a.per, t) + " How many jumps did you make?",
+          t + " ÷ " + a.per + " = " + a.n + ". That is " + a.n + " " + a.grps + "."),
+        checkStep(3, "Let's check by multiplying back! Do " + a.n + " " + a.grps + " of " + a.per + " make " + t + "?", a.n + " × " + a.per + " = " + t,
+          a.n + " × " + a.per + " = " + t + ". It checks out!")
+      ], [
+        { rows: [unknown], brace: t + " in all", cap: "How many groups of " + a.per + "?" },
+        { rows: [unknown], brace: t + " in all", cap: "Equal groups from a total: divide!" },
+        { rows: [boxes(cap(a.grps), a.n, a.per, "equal", a.n + " " + a.grps)], brace: t + " in all", cap: t + " ÷ " + a.per + " = " + a.n }
+      ]);
+    },
+    // "k times as many", small amount given, find them all: [op ×] k × u, u + k·u, check (k+1) × u
+    times_total: function (rng, a) {
+      var text = null;
+      if (!a) {
+        var two = shuffle(rng, PEOPLE).slice(0, 2), it = pick(rng, HAVE_ITEMS);
+        a = { k: ri(rng, 2, 6), u: ri(rng, 2, 15), s: two[0][0], l: two[1][0], item: it };
+        text = rng() < 0.5 ? a.l + " has " + kText(a.k) + " as many " + it + " as " + a.s + ". " + a.s + " has " + a.u + " " + it + ". How many " + it + " do they have in all?"
+          : a.s + " has " + a.u + " " + it + ". " + a.l + " has " + kText(a.k) + " as many " + it + ". How many " + it + " do they have in all?";
+      }
+      var k = a.k, u = a.u, big = k * u, t = big + u;
+      var sRow = boxes(a.s, 1, u, "small"), lRow = boxes(a.l, k, u, "large");
+      var sTag = boxes(a.s, 1, u, "small", "= " + u), lTag = boxes(a.l, k, u, "large", "= " + big);
+      return chain("times_total", a, text, t, [
+        opStep(1, "×", "Step 1: What do we need to know FIRST? How many " + a.item + " " + a.l + " has. " + a.l + " has " + kText(k) + " as many as " + a.s + ". Which operation?",
+          kText(k) + " as many means " + k + " equal units, each as big as " + a.s + "'s " + u + ".",
+          a.l + " has " + k + " groups of " + u + ". Equal groups put together is…?",
+          "'" + cap(kText(k)) + " as many' means multiply!"),
+        numStep(2, "How many " + a.item + " does " + a.l + " have?", k + " × " + u + " = ?", big,
+          a.l + "'s bar has " + k + " boxes, and each box is " + u + ".",
+          "Count by " + u + "s, " + k + " times: " + skip(u, big),
+          k + " × " + u + " = " + big + ". " + a.l + " has " + big + "."),
+        numStep(3, "Step 2: Put both bars together. How many " + a.item + " do they have in all?", u + " + " + big + " = ?", t,
+          "Add " + a.s + "'s " + u + " and " + a.l + "'s " + big + ".", addHint(u, big),
+          u + " + " + big + " = " + t + ". They have " + t + " in all."),
+        checkStep(4, "Let's check! " + a.s + " has 1 unit and " + a.l + " has " + k + ", so there are " + (k + 1) + " units of " + u + " in all.", (k + 1) + " × " + u + " = " + t,
+          (k + 1) + " × " + u + " = " + t + ". It checks out!")
+      ], [
+        { rows: [sRow, dashRow(a.l)], brace: "? in all", cap: a.l + " has " + kText(k) + " as many" },
+        { rows: [sRow, lRow], brace: "? in all", cap: a.l + " gets " + unitsWord(k) + " of " + u },
+        { rows: [sTag, lTag], brace: "? in all" },
+        { rows: [sTag, lTag], brace: t + " in all" },
+        { rows: [sTag, lTag], brace: t + " in all", cap: (k + 1) + " units × " + u + " = " + t }
+      ]);
+    },
+    // "k times as many" and "d fewer": difference = k−1 units → unit → (k+1) × unit
+    difference: function (rng, a) {
+      var text = null;
+      if (!a) {
+        var two = shuffle(rng, PEOPLE).slice(0, 2), it = pick(rng, HAVE_ITEMS);
+        a = { k: ri(rng, 2, 4), u: ri(rng, 2, 9), s: two[0][0], l: two[1][0], item: it };
+        text = a.l + " has " + kText(a.k) + " as many " + it + " as " + a.s + ". " + a.s + " has " + (a.k - 1) * a.u + " fewer " + it + " than " + a.l + ". How many " + it + " do they have in all?";
+      }
+      var k = a.k, u = a.u, d = (k - 1) * u, t = (k + 1) * u, opts = shuffle(rng, [k - 1, k, k + 1]);
+      return chain("difference", a, text, t, [
+        { kind: "choice", stage: 1, q: "Look at the bars. " + a.l + " has " + unitsWord(k) + " and " + a.s + " has 1. How many units is the DIFFERENCE?",
+          choices: opts.map(function (v) { return { label: unitsWord(v), value: v }; }), answer: k - 1,
+          hints: ["Line up the two bars. The extra boxes in " + a.l + "'s bar are the difference.", k + " units take away 1 unit is how many units?"],
+          explain: "The extra " + unitsWord(k - 1) + " in " + a.l + "'s bar " + (k - 1 === 1 ? "is" : "are") + " the " + d + " more." },
+        numStep(2, "The difference is " + d + " " + a.item + ", and that is " + unitsWord(k - 1) + ". How much is ONE unit?", d + " ÷ " + (k - 1) + " = ?", u,
+          "Share " + d + " into " + unitsWord(k - 1) + ".",
+          "Count by " + (k - 1) + "s until you reach " + d + ": " + skip(k - 1, d) + " How many jumps did you make?",
+          d + " ÷ " + (k - 1) + " = " + u + ". One unit is " + u + "."),
+        numStep(3, "There are " + (k + 1) + " units in both bars, and each unit is " + u + ". How many " + a.item + " in all?", (k + 1) + " × " + u + " = ?", t,
+          "Count ALL the units: 1 in " + a.s + "'s bar and " + k + " in " + a.l + "'s. Each one is " + u + ".",
+          "Count by " + u + "s, " + (k + 1) + " times: " + skip(u, t),
+          (k + 1) + " × " + u + " = " + t + ". They have " + t + " in all."),
+        checkStep(4, "Let's check! " + a.s + " has " + u + " and " + a.l + " has " + k * u + ". Is that " + d + " fewer, and " + t + " in all?", u + " + " + k * u + " = " + t,
+          k * u + " − " + u + " = " + d + ", and " + u + " + " + k * u + " = " + t + ". It checks out!")
+      ], [
+        { rows: [boxes(a.s, 1, "?", "small"), boxes(a.l, k, "?", "large")], brace: "? in all", cap: a.s + " has " + d + " fewer" },
+        { rows: [boxes(a.s, 1, "?", "small"), boxes(a.l, k, "?", "large", "", k - 1)], brace: "? in all", cap: "Difference: " + unitsWord(k - 1) + " = " + d },
+        { rows: [boxes(a.s, 1, u, "small"), boxes(a.l, k, u, "large", "", k - 1)], brace: "? in all", cap: "One unit = " + u },
+        { rows: [boxes(a.s, 1, u, "small"), boxes(a.l, k, u, "large")], brace: t + " in all" },
+        { rows: [boxes(a.s, 1, u, "small", "= " + u), boxes(a.l, k, u, "large", "= " + k * u)], brace: t + " in all" }
+      ]);
+    },
+    // "short of": a × b needed, needed − short = has, check by adding back
+    short: function (rng, a) {
+      var text = null;
+      if (!a) {
+        var c = pick(rng, GIVE_CTX), ps = person(rng), it = c.grp === "friends" ? pick(rng, SHORT_ITEMS) : pick(rng, ["pencils", "stickers", "candies", "erasers"]);
+        a = { a: ri(rng, 2, 6), b: ri(rng, 2, 6), item: it, grp: c.grp, who: ps.who, pr: ps.pr };
+        a.s = ri(rng, 1, Math.min(6, a.a * a.b - 1));
+        text = c.txt(a.who, cap(a.pr), a.pr, a.a, a.b, a.s, it);
+      }
+      var need = a.a * a.b, has = need - a.s, pr = a.pr;
+      var needRow = boxes("Needs", a.b, a.a, "equal"), needTag = boxes("Needs", a.b, a.a, "equal", "= " + need);
+      function hasRow(txt, tag) { return segRow("Has", [{ w: has, txt: String(txt), cls: "small" }, { w: a.s, txt: "short " + a.s, cls: "dash" }], tag); }
+      return chain("short", a, text, has, [
+        numStep(1, "Step 1: What do we need to know FIRST? How many " + a.item + " does " + a.who + " NEED for " + a.b + " " + a.grp + "?", a.b + " × " + a.a + " = ?", need,
+          "Each of the " + a.b + " " + a.grp + " gets " + a.a + ". That is " + a.b + " equal groups of " + a.a + ".",
+          "Count by " + a.a + "s, " + a.b + " times: " + skip(a.a, need),
+          a.b + " × " + a.a + " = " + need + ". " + a.who + " needs " + need + "."),
+        numStep(2, "Step 2: \"Short of " + a.s + "\" means " + pr + " has " + a.s + " FEWER than " + pr + " needs. How many " + a.item + " does " + a.who + " have?", need + " − " + a.s + " = ?", has,
+          "Take away the " + a.s + " that are missing from the " + need + " " + pr + " needs.", countBack(need, a.s),
+          need + " − " + a.s + " = " + has + ". " + a.who + " has " + has + "."),
+        checkStep(3, "Let's check! If " + a.who + " gets " + a.s + " more, will " + pr + " have exactly enough?", has + " + " + a.s + " = " + need,
+          has + " + " + a.s + " = " + need + ". That's just enough, so it checks out!")
+      ], [
+        { rows: [needRow, hasRow("?")], cap: "Short of " + a.s + " means " + a.s + " fewer than needed" },
+        { rows: [needTag, hasRow("?")], cap: a.b + " × " + a.a + " = " + need + " needed" },
+        { rows: [needTag, hasRow(has, "= " + has)], cap: need + " − " + a.s + " = " + has }
+      ]);
+    },
+    // divide then multiply: total ÷ n = one group, m × unit
+    divmult: function (rng, a) {
+      var text = null;
+      if (!a) {
+        var c = pick(rng, JAR_CTX), ps = person(rng), n = ri(rng, 3, 8);
+        a = { n: n, u: ri(rng, 2, 12), m: ri(rng, 2, n - 1), item: c.item, grp: c.grp, grps: c.grps, act: c.act, who: ps.who, pr: ps.pr };
+        text = c.txt(a.who, cap(a.pr), a.pr, a.n * a.u, a.n, a.m);
+      }
+      var t = a.n * a.u, got = a.m * a.u, lbl = cap(a.grps);
+      return chain("divmult", a, text, got, [
+        numStep(1, "Step 1: What do we need to know FIRST? How many " + a.item + " are in ONE " + a.grp + "?", t + " ÷ " + a.n + " = ?", a.u,
+          "Share " + t + " equally into " + a.n + " " + a.grps + ".",
+          "Count by " + a.n + "s until you reach " + t + ": " + skip(a.n, t) + " How many jumps did you make?",
+          t + " ÷ " + a.n + " = " + a.u + ". Each " + a.grp + " has " + a.u + "."),
+        numStep(2, "Step 2: " + cap(a.pr) + " " + a.act + " the " + a.item + " from " + a.m + " " + a.grps + ". How many " + a.item + " is that?", a.m + " × " + a.u + " = ?", got,
+          a.m + " " + a.grps + " with " + a.u + " in each.",
+          "Count by " + a.u + "s, " + a.m + " times: " + skip(a.u, got),
+          a.m + " × " + a.u + " = " + got + "."),
+        checkStep(3, "Let's check! The " + got + " " + a.pr + " " + a.act + ", plus the " + (a.n - a.m) + " " + (a.n - a.m === 1 ? a.grp : a.grps) + " left, should make " + t + ".",
+          got + " + " + (a.n - a.m) * a.u + " = " + t, got + " + " + (a.n - a.m) * a.u + " = " + t + ". It checks out!")
+      ], [
+        { rows: [boxes(lbl, a.n, "?", "equal")], brace: t + " in all" },
+        { rows: [boxes(lbl, a.n, a.u, "equal")], brace: t + " in all", cap: "One " + a.grp + " = " + a.u },
+        { rows: [boxes(lbl, a.n, a.u, "equal", "", a.m)], brace: t + " in all", cap: a.m + " " + a.grps + " = " + got }
+      ]);
+    },
+    // subtract then divide: total − given = left, left ÷ n
+    subdiv: function (rng, a) {
+      var text = null;
+      if (!a) {
+        var c = pick(rng, LEFT_CTX), ps = person(rng);
+        a = { n: ri(rng, 3, 9), u: ri(rng, 2, 9), g: ri(rng, 5, 40), item: c.item, grp: c.grp, grps: c.grps, did: c.did, short: c.short, who: ps.who, pr: ps.pr };
+        a.total = a.g + a.n * a.u;
+        text = c.txt(a.who, cap(a.pr), a.pr, a.total, a.g, a.n);
+      }
+      var left = a.n * a.u, T = a.total;
+      function top(txt) { return segRow(cap(a.item), [{ w: a.g, txt: a.short + " " + a.g, cls: "plain" }, { w: left, txt: txt, cls: "equal" }], "= " + T); }
+      return chain("subdiv", a, text, a.u, [
+        numStep(1, "Step 1: What do we need to know FIRST? How many " + a.item + " are LEFT after " + a.who + " " + a.did + " " + a.g + "?", T + " − " + a.g + " = ?", left,
+          "Start with " + T + " and take away the " + a.g + ".", countUp(a.g, T),
+          T + " − " + a.g + " = " + left + ". There are " + left + " left."),
+        numStep(2, "Step 2: Share the " + left + " left into " + a.n + " equal " + a.grps + ". How many in each " + a.grp + "?", left + " ÷ " + a.n + " = ?", a.u,
+          "What number times " + a.n + " makes " + left + "?",
+          "Count by " + a.n + "s until you reach " + left + ": " + skip(a.n, left) + " How many jumps did you make?",
+          left + " ÷ " + a.n + " = " + a.u + ". Each " + a.grp + " gets " + a.u + "."),
+        checkStep(3, "Let's check! " + a.n + " " + a.grps + " of " + a.u + " is " + left + ". Add back the " + a.g + ". Do we get " + T + "?", left + " + " + a.g + " = " + T,
+          left + " + " + a.g + " = " + T + ". It checks out!")
+      ], [
+        { rows: [top("? left")], cap: "Take away first, then share" },
+        { rows: [top(left + " left"), boxes(cap(a.grps), a.n, "?", "small", "= " + left)], cap: T + " − " + a.g + " = " + left },
+        { rows: [top(left + " left"), boxes(cap(a.grps), a.n, a.u, "small", "= " + left)], cap: left + " ÷ " + a.n + " = " + a.u }
+      ]);
+    },
+    // multiply then divide: b groups of a = total, total ÷ n
+    muldiv: function (rng, a) {
+      var text = null;
+      if (!a) {
+        var c = pick(rng, SHARE_CTX), ps = person(rng), per = ri(rng, 2, 12), b = ri(rng, 2, 5), divs = [];
+        for (var d = 2; d <= 9; d++) if ((per * b) % d === 0) divs.push(d);
+        a = { a: per, b: b, n: pick(rng, divs), item: c.item, grp: c.grp, grps: c.grps, who: ps.who, pr: ps.pr };
+        text = a.who + " buys " + b + " " + c.grps + " of " + c.item + ". Each " + c.grp + " has " + per + " " + c.item + ". The " + c.item + " are shared equally among " + a.n + " children. How many " + c.item + " does each child get?";
+      }
+      var t = a.a * a.b, each = t / a.n, lbl = cap(a.grps);
+      var top = segRow(lbl, repeatSegs(a.b, a.a, a.a, "equal"));
+      return chain("muldiv", a, text, each, [
+        numStep(1, "Step 1: What do we need to know FIRST? How many " + a.item + " are there in all?", a.b + " × " + a.a + " = ?", t,
+          a.b + " " + a.grps + " with " + a.a + " in each.",
+          "Count by " + a.a + "s, " + a.b + " times: " + skip(a.a, t),
+          a.b + " × " + a.a + " = " + t + ". There are " + t + " in all."),
+        numStep(2, "Step 2: Share the " + t + " " + a.item + " equally among " + a.n + " children. How many does each child get?", t + " ÷ " + a.n + " = ?", each,
+          "What number times " + a.n + " makes " + t + "?",
+          "Count by " + a.n + "s until you reach " + t + ": " + skip(a.n, t) + " How many jumps did you make?",
+          t + " ÷ " + a.n + " = " + each + ". Each child gets " + each + "."),
+        checkStep(3, "Let's check! Do " + a.n + " children with " + each + " each make " + t + "?", each + " × " + a.n + " = " + t,
+          each + " × " + a.n + " = " + t + ". It checks out!")
+      ], [
+        { rows: [top, segRow("Children", repeatSegs(a.n, each, "?", "dash"))], brace: "? in all" },
+        { rows: [top, segRow("Children", repeatSegs(a.n, each, "?", "small"))], brace: t + " in all" },
+        { rows: [top, segRow("Children", repeatSegs(a.n, each, each, "small"))], brace: t + " in all", cap: t + " ÷ " + a.n + " = " + each }
+      ]);
+    }
+  };
+  var CAT_GENS = { groups: ["groups_total", "groups_count"], total: ["times_total", "difference"], twostep: ["short", "divmult", "subdiv", "muldiv"] };
+
+  function makeChain(d, rng) {
+    var g = GEN[d.gen];
+    if (!g) throw new Error("unknown generator " + d.gen);
+    var p = g(rng, d.args), key;
+    for (key in d) if (Object.prototype.hasOwnProperty.call(d, key) && key !== "args" && d[key] != null) p[key] = d[key];
+    p.type = "chain"; p.answer = p.final;
+    return p;
+  }
+
   // Build a full problem (with steps) from a plain data entry, e.g. a worksheet row.
   function makeProblem(d, rng) {
     rng = rng || Math.random;
+    if (d.type === "chain") return makeChain(d, rng);
     var p = {};
     for (var key in d) if (Object.prototype.hasOwnProperty.call(d, key)) p[key] = d[key];
     if (p.type === "equal") {
@@ -163,9 +478,11 @@
     return makeProblem({ id: "g" + (++seq), type: "ratio", cat: cat, total: t, k: k, u: u, ask: ask, item: item, text: text,
       small: { label: small }, large: { label: large } }, rng);
   }
+  function genChain(rng, gen, cat) { var p = makeChain({ id: "g" + (++seq), type: "chain", gen: gen }, rng); p.cat = cat; return p; }
   function generate(cat, rng) {
     rng = rng || Math.random;
-    if (cat === "mix") { var p = generate(pick(rng, ["units", "twice", "times", "bigger"]), rng); p.cat = "mix"; return p; }
+    if (cat === "mix") { var p = generate(pick(rng, ["units", "twice", "times", "bigger", "groups", "total", "twostep"]), rng); p.cat = "mix"; return p; }
+    if (CAT_GENS[cat]) return genChain(rng, pick(rng, CAT_GENS[cat]), cat);
     if (cat === "units") return genEqual(rng);
     if (cat === "twice") return genRatio(rng, 2, "small", "twice");
     if (cat === "times") return genRatio(rng, ri(rng, 3, 6), "small", "times");
@@ -178,6 +495,7 @@
   // rows: [{label, n, cls, vals:[...] , tag, dashed}], brace: "32 in all"
   function barRows(p, stage) {
     var t = p.total, i, vals;
+    if (p.type === "chain") return p.bars[Math.max(0, Math.min(stage, p.bars.length - 1))];
     if (p.type === "equal") {
       if (stage < 1) return { rows: [{ label: cap(p.item), n: 1, cls: "equal", dashed: true, vals: [""] }], brace: t + " in all" };
       vals = []; for (i = 0; i < p.n; i++) vals.push(stage >= 2 ? p.u : "?");
@@ -235,7 +553,7 @@
     if ((st.jokes || 0) >= 5) out.push("giggle");
     if (PRACTICE.some(function (c) { return (m[c] || 0) >= MASTERY_MAX; })) out.push("questmaster");
     if (wsIds && wsIds.length && wsIds.every(function (id) { return ws[id] > 0; })) out.push("homework");
-    if (PRACTICE.every(function (c) { return (m[c] || 0) >= MASTERY_MAX; })) out.push("legend");
+    if (LEGEND.every(function (c) { return (m[c] || 0) >= MASTERY_MAX; })) out.push("legend");
     return out;
   }
   function newBadges(st, wsIds) { var have = st.badges || []; return earnedBadges(st, wsIds).filter(function (b) { return have.indexOf(b) < 0; }); }
@@ -247,7 +565,7 @@
     return value === step.answer;
   }
 
-  var api = { CATS: CATS, PRACTICE: PRACTICE, LEVELS: LEVELS, BADGES: BADGES, ROUND: ROUND, MASTERY_MAX: MASTERY_MAX,
+  var api = { CATS: CATS, PRACTICE: PRACTICE, LEGEND: LEGEND, GEN: GEN, CAT_GENS: CAT_GENS, OPS: OPS, LEVELS: LEVELS, BADGES: BADGES, ROUND: ROUND, MASTERY_MAX: MASTERY_MAX,
     generate: generate, round: round, makeProblem: makeProblem, barRows: barRows, isRight: isRight, kText: kText,
     stepPoints: stepPoints, scoreStep: scoreStep, problemStars: problemStars, completionBonus: completionBonus,
     addMastery: addMastery, level: level, earnedBadges: earnedBadges, newBadges: newBadges };
