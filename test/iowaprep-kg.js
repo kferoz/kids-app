@@ -1,0 +1,88 @@
+// Scout's Test Trek Jr. (Kindergarten track): content, wiring and logic checks. Run: node test/iowaprep-kg.js
+const fs = require('fs'), path = require('path');
+const IP = require('../iowaprep/js/data.js');
+const KG = require('../iowaprep/js/kg-data.js');
+const FILES = fs.readdirSync(path.join(__dirname, '../iowaprep/js')).filter(f => /^kg-items-.*\.js$/.test(f)).sort();
+FILES.forEach(f => require('../iowaprep/js/' + f));
+const LG = require('../iowaprep/js/logic.js');
+const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+let checks = 0, bad = 0;
+const ok = (c, m) => { checks++; if (!c) { bad++; console.error('✗ ' + m); } };
+
+// camps & skills
+const SUB = {}, SKILL = {};
+KG.subtests.forEach(s => {
+  ok(!SUB[s.id], 'unique camp ' + s.id); SUB[s.id] = s;
+  ok(s.tour || /^k/.test(s.id), s.id + ': KG camp ids start with k (never clash with Grade 3)');
+  ok(!IP.subtests.some(g => g.id === s.id && !s.tour), s.id + ': not a Grade 3 camp id');
+  s.skills.forEach(k => { ok(!SKILL[k.id], 'unique skill ' + k.id); SKILL[k.id] = { k, s };
+    ok(/^k[a-z]?-/.test(k.id), k.id + ': KG skill ids start with k');
+    ok(k.trick && k.trick.l.length === 3 && k.trick.ex, k.id + ': trick with 3 lines + example'); });
+  (s.links || []).forEach(l => ok(fs.existsSync(path.join(__dirname, '..', 'iowaprep', l.href.split('#')[0])), `${s.id}: link ${l.href} must exist`));
+});
+KG.subtests.forEach(s => ok(KG.stickers.some(t => t.id === 'kcamp-' + s.id), 'sticker for camp ' + s.id));
+['kq1', 'kq5', 'kq10', 'kq25'].forEach(id => ok(KG.stickers.some(t => t.id === id), 'milestone sticker ' + id));
+ok(KG.stickers.every(t => !IP.stickers.some(g => g.id === t.id)), 'KG sticker ids differ from Grade 3');
+
+// items
+const EMO = /^((?:[\p{Extended_Pictographic}‍️⃣\u{1F3FB}-\u{1F3FF}]|\s)+)(.*)$/u;
+const split = o => { const m = EMO.exec(o); return m && /\p{Extended_Pictographic}/u.test(m[1]) ? { e: m[1].trim(), t: m[2].trim() } : { e: '', t: o }; };
+const words = s => String(s).split(/\s+/).filter(Boolean).length;
+const g3ids = new Set(IP.items.map(i => i.id)), ids = new Set(), per = {};
+KG.items.forEach(it => {
+  const tag = it.id + ': ';
+  ok(!ids.has(it.id) && !g3ids.has(it.id), tag + 'unique id'); ids.add(it.id);
+  ok(SKILL[it.skill] && SKILL[it.skill].s.id === it.sub, tag + 'skill belongs to its camp');
+  ok(it.fmt === 'kpic', tag + 'fmt kpic');
+  ok(['e', 'm', 'h'].includes(it.d), tag + 'difficulty');
+  ok(Array.isArray(it.o) && it.o.length === 3 && new Set(it.o).size === 3, tag + '3 different choices');
+  ok(it.a === 0 || (it.keep && it.a >= 0 && it.a < 3), tag + 'answer first (the app shuffles)');
+  ok(it.q && /[?.!]$/.test(it.q) && words(it.q) <= 24, tag + 'short question ending in ? . or !');
+  ok(it.hint && it.why, tag + 'hint + why');
+  const sp = it.o.map(split), pics = sp.filter(x => x.e).length;
+  ok(pics === 0 || pics === 3, tag + 'all pictures or all text');
+  if (pics === 3 && !it.quiet && !it.nolab) ok(sp.every(x => x.t), tag + 'every picture has a word to read aloud (or nolab/quiet)');
+  if (pics === 0) ok(it.o.every(o => o.length <= 30), tag + 'text choices are short');
+  if (it.say) ok(words(it.say) <= 45 && /[.!?]$/.test(it.say), tag + 'story ≤ 45 words');
+  if (it.sub === 'klisten' && it.skill !== 'kl-dir') ok(!!it.say, tag + 'listening stories need say');
+  if (it.show) ok(String(it.show).length <= 40, tag + 'show stays short');
+  // a picture's word must not be written in the question unless it is the thing being asked for
+  (per[it.skill] = per[it.skill] || []).push(it);
+});
+Object.keys(SKILL).filter(k => per[k]).forEach(k => {
+  const L = per[k];
+  ok(L.length >= (SKILL[k].s.tour ? 4 : 6), k + ': at least 6 questions (' + L.length + ')');
+  if (!SKILL[k].s.tour) ok(['e', 'm', 'h'].every(d => L.some(i => i.d === d)), k + ': easy, medium and hard questions');
+});
+const withItems = Object.keys(SKILL).filter(k => per[k] && !SKILL[k].s.tour).length;
+const adm = read('admin/js/admin.js'), nk = /id: "iowaprep"[\s\S]*?nk = (\d+)/.exec(adm);
+ok(nk && +nk[1] === withItems, `admin.js iowaprep nk must be ${withItems} (KG skills with questions), is ${nk && nk[1]}`);
+
+// brain breaks
+KG.builder.forEach(b => {
+  ok(!b.pre && b.word === b.good + b.part && b.emoji, 'sound builder ' + b.word);
+  ok(b.bad.length === 3 && !b.bad.includes(b.good) && b.bad.every(x => /^[a-z]$/.test(x)), 'sound builder wrong letters ' + b.word);
+});
+const REAL = ['vat', 'jot', 'yet', 'vet', 'zen', 'ken', 'yen', 'jab', 'zap', 'yap', 'kit', 'jug', 'vug', 'yum', 'jam', 'van', 'jet', 'jig', 'zip', 'yak', 'zag', 'jog', 'vex', 'zit', 'yip', 'yon', 'zed', 'yes', 'jun', 'kin', 'kid'];
+KG.builder.forEach(b => b.bad.forEach(x => ok(!REAL.includes(x + b.part), 'wrong letter makes no word: ' + x + b.part)));
+ok(KG.builder.length >= 10 && KG.pizza.length >= 10, 'enough brain-break rounds');
+KG.pizza.forEach(([t, n, w]) => ok(t >= 1 && t < n && n <= 8 && w === t + (t === 1 ? ' slice' : ' slices'), 'pizza ' + t + '/' + n));
+
+// logic works on the KG camps
+const camps = KG.subtests.filter(s => !s.tour);
+const P = LG.weekPlan(camps, {}, { date: '', now: Date.now() });
+ok(P && Array.isArray(P.focus), 'week plan runs on KG camps');
+camps.forEach(s => { const pool = KG.items.filter(i => i.sub === s.id); if (pool.length) { const t = LG.testItems(pool, 6); ok(t.length === Math.min(6, pool.length), s.id + ': mini test of 6'); } });
+
+// wiring
+const html = read('iowaprep/index.html'), app = read('iowaprep/js/app.js');
+ok(html.indexOf('js/kg-data.js') > html.indexOf('js/data.js') && html.indexOf('js/kg-data.js') < html.indexOf('js/app.js'), 'index.html loads kg-data.js after data.js');
+FILES.forEach(f => ok(html.includes('js/' + f) && html.indexOf('js/' + f) > html.indexOf('js/kg-data.js'), 'index.html loads ' + f));
+ok(/K = \{ v: "ipk_v1", pts: "ip_points", stk: "ipk_stickers", tro: "ip_trophies", mute: "ip_mute", cfg: "hub_iowa_kg" \}/.test(app), 'KG keeps its own progress keys');
+ok(/\["pk", "kg", "g1"\]/.test(app) && /\["pk", "kg", "g1"\]/.test(adm), 'app and Admin agree which grades get the KG trek');
+ok(read('js/catalog.js').includes('A("iowaprep-kg"') && read('js/catalog.js').includes('"iowaprep/index.html#g=kg"'), 'catalog has the KG trek');
+ok(/apps: \[[^\]]*"iowaprep-kg"/.test(read('js/syllabus.js')), 'AdHoc page lists the KG trek');
+ok(read('js/kidbar.js').includes('get("ipk_stickers")'), 'kidbar pocket shows KG stickers');
+
+console.log(bad ? 'iowaprep-kg: ' + bad + ' problems' : `iowaprep-kg ok: ${checks} checks, ${KG.items.length} KG items, ${withItems} skills with questions`);
+process.exit(bad ? 1 : 0);

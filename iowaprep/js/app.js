@@ -41,6 +41,25 @@
   // *word* → underlined, [[part]] → underlined part (usage), **word** → bold
   function md(s) { return esc(s).replace(/\[\[(.+?)\]\]/g, '<u class="ul">$1</u>').replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, '<u class="ul">$1</u>'); }
   function plain(s) { return String(s).replace(/\[\[|\]\]|\*/g, ""); }
+  // KG picture choices: "🐶 dog" → big emoji + the word Scout says; plain "b" or "7" → big text
+  var EMO = /^((?:[\p{Extended_Pictographic}\u200d\ufe0f\u20e3\u{1F3FB}-\u{1F3FF}]|\s)+)(.*)$/u;
+  function kSplit(o) { var m = EMO.exec(String(o)); return m && /\p{Extended_Pictographic}/u.test(m[1]) ? { e: m[1].trim(), t: m[2].trim() } : { e: "", t: String(o) }; }
+  function kCls(it) { return it.fmt === "kpic" ? " kopt" + (kSplit(it.o[0]).e ? "" : " ktxt") : ""; }
+  function kAria(o, it) { return it.fmt === "kpic" && it.nolab && kSplit(o).t ? ' aria-label="' + esc(kSplit(o).t) + '"' : ""; }
+  function optInner(o, it) {
+    if (it.fmt !== "kpic") return '<span class="o-text">' + md(o) + "</span>";
+    var p = kSplit(o);
+    return p.e ? '<span class="k-pic" aria-hidden="true">' + esc(p.e) + "</span>" + (p.t && !it.nolab ? '<span class="k-lab">' + esc(p.t) + "</span>" : "") : '<span class="k-txt">' + esc(p.t) + "</span>";
+  }
+  function optPlain(o, it) { if (it.fmt !== "kpic") return md(o); var p = kSplit(o); return esc((p.e + " " + p.t).trim()); }
+  // what Scout reads for the choices: KG says each picture's word ("A, cow."), unless the item is quiet
+  function choiceSay(q) {
+    if (q.it.fmt !== "kpic") return q.opts.map(function (o, i) { return LET[i] + ". " + o; }).join(". ");
+    var labs = q.opts.map(function (o) { return kSplit(o).t; });
+    if (q.it.quiet || labs.some(function (l) { return !l; })) return "Look at each picture, then tap your answer.";
+    return labs.map(function (l, i) { return LET[i] + ", " + l + "."; }).join(" ");
+  }
+  function showSay(it) { return it.showSay ? it.showSay + " " : ""; }
 
   function kid() {
     try {
@@ -51,13 +70,23 @@
   }
   var ME = kid();
 
+  /* ---------------- track: Grade 3, or Kindergarten (Scout's Test Trek Jr.) ----------------
+     #g=kg or #g=g3 picks it; otherwise a Pre-K, K or Grade 1 learner gets the KG trek.
+     KG keeps its own progress (ipk_v1, ipk_stickers, hub_iowa_kg); ⭐ and 🏆 are shared. */
+  var HG = /[#&]g=(kg|g3)\b/.exec(location.hash);
+  var KG = HG ? HG[1] === "kg" : !!(ME && ["pk", "kg", "g1"].indexOf(ME.grade) >= 0);
+  if (KG && D.kg) { D = D.kg; K = { v: "ipk_v1", pts: "ip_points", stk: "ipk_stickers", tro: "ip_trophies", mute: "ip_mute", cfg: "hub_iowa_kg" }; } else KG = false;
+  var TP = KG ? "kg-" : "", SP = KG ? "k" : "", APP = KG ? "Scout's Test Trek Jr." : "Scout's Test Trek";
+  document.body.classList.toggle("kg", KG);
+  window.addEventListener("hashchange", function () { var h = /[#&]g=(kg|g3)\b/.exec(location.hash); if (h && (h[1] === "kg") !== KG) location.reload(); });
+
   /* ---------------- state ---------------- */
   var V = obj(get(K.v, {}));
   V.skills = obj(V.skills); V.stickers = arr(V.stickers); V.done = obj(V.done); V.hist = arr(V.hist);
   V.quests = +V.quests || 0; V.jokes = +V.jokes || 0;
   V.diag = obj(V.diag); V.diag.subs = obj(V.diag.subs); V.diag.parts = obj(V.diag.parts);   // Starting Check results
   V.tests = obj(V.tests); V.tests.mini = obj(V.tests.mini); V.tests.full = obj(V.tests.full); V.tests.full.sec = obj(V.tests.full.sec);   // practice tests
-  if (V.pace == null) V.pace = true;
+  if (V.pace == null) V.pace = !KG;
   var S = { points: +get(K.pts, 0) || 0, mute: localStorage.getItem(K.mute) === "1" };
   function cfg() { var c = obj(get(K.cfg, {})); c.off = arr(c.off); return c; }
   function save() { put(K.v, V); put(K.stk, V.stickers); put(K.pts, S.points); if (get(K.tro, null) == null) put(K.tro, []); }
@@ -183,9 +212,9 @@
      ============================================================ */
   function home() {
     hush(); stopPace(); Q = null; T = null; B = null;
-    setTop("Scout's Test Trek", false);
+    setTop(APP, false);
     var name = ME ? ME.name : "";
-    var hello = (name ? "Hoo-hoo, " + name + "! " : "Hoo-hoo! ") + "I'm Scout. Let's hike the Test Trek, one camp at a time!";
+    var hello = (name ? "Hoo-hoo, " + name + "! " : "Hoo-hoo! ") + (KG ? "I'm Scout. Let's go on a little trek! I'll read everything to you." : "I'm Scout. Let's hike the Test Trek, one camp at a time!");
     var tq = todays();
     var camps = SUBS.filter(function (s) { return !isOff(s); });
     view.innerHTML = scoutRow(hello) +
@@ -309,7 +338,7 @@
   /* ---------- 2 Practice ---------- */
   function ask() {
     var q = Q.items[Q.i], it = q.it, total = Q.diag ? Q.diag.total : Q.items.length;
-    var listen = it.fmt === "listen";
+    var listen = it.fmt === "listen" || !!it.say;
     var noVoice = S.mute || !window.speechSynthesis;
     var prompt = it.q;
     view.innerHTML = (Q.diag ? '<div class="steps"><span class="now">🔎 Starting Check: ' + esc(DIAG_PARTS[Q.diag.part].name) + "</span></div>" : stepper(1)) +
@@ -318,25 +347,26 @@
       scoutRow(listen ? "Listen carefully!" : "Take your time. You can do this!") +
       '<div class="card q-card fmt-' + it.fmt + '">' +
         (it.svg ? '<div class="pic">' + SVG.draw(it.svg, it.alt) + "</div>" : "") +
+        (it.show ? '<div class="k-show">' + esc(it.show) + "</div>" : "") +
         (it.ctx ? '<div class="ctx">' + md(it.ctx).replace(/_{3,}/g, '<span class="blank">______</span>') + "</div>" : "") +
         (it.vert ? '<div class="vert-wrap"><div class="vert" aria-hidden="true"><span>' + it.vert[0] + '</span><span class="op"><b>' + it.vert[1] + "</b>" + it.vert[2] + '</span><span class="ans"></span></div></div>' : "") +
         '<p class="q-text">' + (it.vert ? (it.vert[1] === "+" ? "Add." : "Subtract.") + ' <span class="sr">' + esc(prompt) + "</span>" : md(prompt)) + "</p>" +
         (listen ? '<div class="row"><button class="btn go" id="hearBtn">🔊 Hear it again</button><button class="btn ghost" id="wordsBtn">👀 Show the words</button></div><p class="say-text" id="sayText"' + (noVoice ? "" : " hidden") + ">" + esc(it.say) + "</p>" : "") +
         '<div class="opts" role="group" aria-label="Answer choices">' + q.opts.map(function (o, i) {
-          return '<button class="opt" data-i="' + i + '"><span class="let">' + LET[i] + '</span><span class="o-text">' + md(o) + "</span></button>";
+          return '<button class="opt' + kCls(it) + '" data-i="' + i + '"' + kAria(o, it) + '><span class="let">' + LET[i] + "</span>" + optInner(o, it) + "</button>";
         }).join("") + "</div>" +
         '<div class="sheet" aria-hidden="true"><span>Answer sheet ' + (Q.i + 1) + ":</span>" + q.opts.map(function (o, i) { return '<i class="bub" id="bub' + i + '">' + LET[i] + "</i>"; }).join("") + "</div>" +
         '<div class="row tools"><button class="btn ghost" id="readQ">🔊 Read it</button>' + (Q.diag ? "" : '<button class="btn ghost" id="hintBtn">💡 Hint</button>') + "</div>" +
         '<p class="hint" id="hintText" hidden></p>' +
       "</div>" + '<div class="row nav" id="qNav"></div>';
     bindPassage();
-    var choices = function () { return q.opts.map(function (o, i) { return LET[i] + ". " + o; }).join(". "); };
-    var speakQ = function () { say(listen ? it.say + " " + choices() : (it.ctx ? plain(it.ctx) + " " : "") + plain(prompt) + " " + choices()); };
+    var choices = function () { return choiceSay(q); };
+    var speakQ = function () { say(listen ? it.say + " " + (it.fmt === "kpic" ? plain(prompt) + " " : "") + choices() : (it.show && KG ? showSay(it) : "") + (it.ctx ? plain(it.ctx) + " " : "") + plain(prompt) + " " + choices()); };
     if (listen) {
       $("hearBtn").onclick = function () { say(it.say, 0.88); };
       $("wordsBtn").onclick = function () { $("sayText").hidden = false; };
       // Listening needs no reading: Scout reads the story, then the choices
-      say(it.say, 0.88).then(function (ok) { if (ok && Q && Q.items[Q.i] === q && !q.over) say("The choices are: " + choices()); });
+      say(it.say, 0.88).then(function (ok) { if (ok && Q && Q.items[Q.i] === q && !q.over) say(it.fmt === "kpic" ? plain(prompt) + " " + choices() : "The choices are: " + choices()); });
     } else speakQ();
     $("readQ").onclick = speakQ;
     if ($("hintBtn")) $("hintBtn").onclick = function () {
@@ -386,7 +416,7 @@
     save();
   }
   function track(ok, it) {
-    if (window.Tracker) Tracker.answer(ok, "Iowa " + BY[it.sub].name + ": " + SKILL[it.skill].k.name, { item: it.id, fmt: it.fmt });
+    if (window.Tracker) Tracker.answer(ok, "Iowa " + (KG ? "KG " : "") + BY[it.sub].name + ": " + SKILL[it.skill].k.name, { item: it.id, fmt: it.fmt });
   }
   function nextBtn() {
     var last = Q.i === Q.items.length - 1;
@@ -455,11 +485,11 @@
     var got = [];
     checkAllCamps();
     function give(id) { if (V.stickers.indexOf(id) >= 0) return; V.stickers.push(id); var s = D.stickers.filter(function (x) { return x.id === id; })[0]; if (s) got.push(s); }
-    [[1, "q1"], [5, "q5"], [10, "q10"], [25, "q25"]].forEach(function (m) { if (V.quests >= m[0]) give(m[1]); });
-    if (tourDone()) give("camp-tour");
+    [[1, "q1"], [5, "q5"], [10, "q10"], [25, "q25"]].forEach(function (m) { if (V.quests >= m[0]) give(SP + m[1]); });
+    if (tourDone()) give(SP + "camp-tour");
     SUBS.forEach(function (s) {
       if (s.tour || !s.ready) return;
-      if (s.skills.every(function (k) { return LG.levelRank(LG.level(V.skills[k.id])) >= 2; })) give("camp-" + s.id);
+      if (s.skills.every(function (k) { return LG.levelRank(LG.level(V.skills[k.id])) >= 2; })) give(SP + "camp-" + s.id);
     });
     return got;
   }
@@ -529,7 +559,11 @@
      camp, adaptive (medium first, then harder or easier). One try,
      no hints, calm feedback. Answers count toward each skill.
      ============================================================ */
-  var DIAG_PARTS = {
+  var DIAG_PARTS = KG ? {
+    words: { name: "Words & Letters", emoji: "🔤", subs: ["kvocab", "kword", "kread"] },
+    lang: { name: "Listening & Language", emoji: "👂", subs: ["klisten", "klang"] },
+    math: { name: "Math", emoji: "🔢", subs: ["kmath"] }
+  } : {
     words: { name: "Reading & Words", emoji: "📖", subs: ["reading", "vocab", "wordan"] },
     lang: { name: "Language", emoji: "✏️", subs: ["spell", "caps", "punct", "written", "listen"] },
     math: { name: "Math", emoji: "📐", subs: ["mathcp", "mathcomp"] },
@@ -648,7 +682,7 @@
   // $1 challenge: every camp that is switched on has grown to 🌳 or ⭐
   function checkAllCamps() {
     var camps = SUBS.filter(function (s) { return !s.tour && s.ready && !isOff(s); });
-    if (camps.length && camps.every(function (s) { return LG.levelRank(LG.campLevel(s, V.skills)) >= 3; }) && giveTrophy("all-camps", "Every camp grown to Proficient"))
+    if (camps.length && camps.every(function (s) { return LG.levelRank(LG.campLevel(s, V.skills)) >= 3; }) && giveTrophy(TP + "all-camps", "Every camp grown to Proficient"))
       setTimeout(function () { popup("<h2>🏆 Super challenge!</h2><p>Every camp has grown to 🌳! That earns a real dollar: ask a grown-up to check the Dollar Bank.</p>", "Hooray!"); confetti(80); sfx.fanfare(); }, 1200);
   }
   function testCamps() { return SUBS.filter(function (s) { return !s.tour && s.ready && !isOff(s); }); }
@@ -668,13 +702,13 @@
         "<p><b>" + F.done.length + " of " + F.camps.length + " sections done</b>" + (F.n ? " · " + F.pct + "% right so far" : "") + "</p>" +
         (F.finished ? '<button class="btn" id="fullAgain">🔁 Start a new Big Practice Test</button>' : '<button class="btn go big" id="fullGo">' + (F.done.length ? "Next section ➜" : "Start ➜") + "</button>") +
         (V.tests.full.best != null ? '<p class="small">Best whole test: ' + V.tests.full.best + "%</p>" : "") + "</div>" +
-      '<div class="card"><h3>⚡ Mini tests</h3><p class="small">10 questions from one camp.</p><div class="pgrid">' + F.camps.map(function (s) {
+      '<div class="card"><h3>⚡ Mini tests</h3><p class="small">' + (KG ? 6 : 10) + ' questions from one camp.</p><div class="pgrid">' + F.camps.map(function (s) {
         var m = V.tests.mini[s.id];
         return '<button class="pcard" data-mini="' + s.id + '"><span class="p-emoji">' + s.emoji + "</span><b>" + esc(s.name) + "</b><small>" + (m ? "Best " + m.best + "%" : "Not tried yet") + "</small></button>";
       }).join("") + "</div></div>" +
       '<div class="card"><h3>🏆 $1 challenges</h3><ul class="grow left">' +
-        "<li>" + (tro.indexOf("full-test") >= 0 ? "✅" : "⬜") + " Score 80% or more on the whole Big Practice Test</li>" +
-        "<li>" + (tro.indexOf("all-camps") >= 0 ? "✅" : "⬜") + " Grow every camp to 🌳 Proficient</li></ul></div>" +
+        "<li>" + (tro.indexOf(TP + "full-test") >= 0 ? "✅" : "⬜") + " Score 80% or more on the whole Big Practice Test</li>" +
+        "<li>" + (tro.indexOf(TP + "all-camps") >= 0 ? "✅" : "⬜") + " Grow every camp to 🌳 Proficient</li></ul></div>" +
       '<label class="tg pace-tg"><input type="checkbox" id="paceTg"' + (V.pace ? " checked" : "") + "> ⏳ Show the gentle pace bar</label>";
     talk(msg);
     view.querySelectorAll("[data-mini]").forEach(function (b) { b.onclick = function () { sfx.tap(); startTest("mini", b.getAttribute("data-mini")); }; });
@@ -687,7 +721,7 @@
     var s = BY[sid], pool = [];
     s.skills.forEach(function (k) { pool = pool.concat(ITEMS_OF[k.id]); });
     var seen = {}; s.skills.forEach(function (k) { Object.keys(obj((V.skills[k.id] || {}).seen)).forEach(function (id) { seen[id] = 1; }); });
-    var items = LG.testItems(pool, kind === "full" ? 8 : 10, Math.random, seen);
+    var items = LG.testItems(pool, KG ? (kind === "full" ? 5 : 6) : (kind === "full" ? 8 : 10), Math.random, seen);
     if (!items.length) { toast("🚧 Nothing here yet!"); return; }
     T = { kind: kind, sub: s, items: items.map(prepare), ans: items.map(function () { return null; }), i: 0, t0: Date.now(), done: false, tip: pick(TIPS) };
     if (window.Tracker && Tracker.log) Tracker.log("lesson", "start", { item: "Practice test: " + s.name });
@@ -706,7 +740,7 @@
     b.querySelector("i").style.width = Math.round(P.r * 100) + "%"; b.querySelector("span").textContent = P.word;
   }
   function testAsk() {
-    var q = T.items[T.i], it = q.it, n = T.items.length, listen = it.fmt === "listen";
+    var q = T.items[T.i], it = q.it, n = T.items.length, listen = it.fmt === "listen" || !!it.say;
     var noVoice = S.mute || !window.speechSynthesis;
     view.innerHTML =
       (V.pace ? '<div class="pace" id="paceBar"><i></i><span></span></div>' : "") +
@@ -716,12 +750,13 @@
       (it.p ? passageCard(it.p, window.innerWidth >= 700) : "") +
       '<div class="card q-card fmt-' + it.fmt + '" id="tCard"><p class="t-num">Question ' + (T.i + 1) + " of " + n + "</p>" +
         (it.svg ? '<div class="pic">' + SVG.draw(it.svg, it.alt) + "</div>" : "") +
+        (it.show ? '<div class="k-show">' + esc(it.show) + "</div>" : "") +
         (it.ctx ? '<div class="ctx">' + md(it.ctx).replace(/_{3,}/g, '<span class="blank">______</span>') + "</div>" : "") +
         (it.vert ? '<div class="vert-wrap"><div class="vert" aria-hidden="true"><span>' + it.vert[0] + '</span><span class="op"><b>' + it.vert[1] + "</b>" + it.vert[2] + '</span><span class="ans"></span></div></div>' : "") +
         '<p class="q-text">' + (it.vert ? (it.vert[1] === "+" ? "Add." : "Subtract.") + ' <span class="sr">' + esc(it.q) + "</span>" : md(it.q)) + "</p>" +
         (listen ? '<div class="row"><button class="btn go" id="hearBtn">🔊 Hear it again</button><button class="btn ghost" id="wordsBtn">👀 Show the words</button></div><p class="say-text" id="sayText"' + (noVoice ? "" : " hidden") + ">" + esc(it.say) + "</p>" : "") +
         '<div class="opts" role="group" aria-label="Answer choices">' + q.opts.map(function (o, i) {
-          return '<button class="opt' + (T.ans[T.i] === i ? " picked" : "") + '" data-i="' + i + '"><span class="let">' + LET[i] + '</span><span class="o-text">' + md(o) + "</span></button>";
+          return '<button class="opt' + kCls(it) + (T.ans[T.i] === i ? " picked" : "") + '" data-i="' + i + '"' + kAria(o, it) + '><span class="let">' + LET[i] + "</span>" + optInner(o, it) + "</button>";
         }).join("") + "</div>" +
         '<div class="row tools"><button class="btn ghost" id="readQ">🔊 Read it</button></div>' +
       "</div>" +
@@ -729,8 +764,8 @@
         (T.i < n - 1 ? '<button class="btn ' + (T.ans[T.i] != null ? "go" : "ghost") + '" id="tNext">' + (T.ans[T.i] != null ? "Next ▶" : "Skip for now ▶") + "</button>" : "") +
         '<button class="btn ' + (T.i === n - 1 ? "go big" : "ghost") + '" id="tDone">✅ Finish</button></div>';
     drawPace();
-    var choices = function () { return q.opts.map(function (o, i) { return LET[i] + ". " + o; }).join(". "); };
-    var speakQ = function () { say(listen ? it.say + " The choices are: " + choices() : (it.ctx ? plain(it.ctx) + " " : "") + plain(it.q) + " " + choices()); };
+    var choices = function () { return choiceSay(q); };
+    var speakQ = function () { say(listen ? it.say + " " + (it.fmt === "kpic" ? plain(it.q) + " " : "The choices are: ") + choices() : (it.show && KG ? showSay(it) : "") + (it.ctx ? plain(it.ctx) + " " : "") + plain(it.q) + " " + choices()); };
     $("readQ").onclick = speakQ;
     if (listen) { $("hearBtn").onclick = function () { say(it.say, 0.88); }; $("wordsBtn").onclick = function () { $("sayText").hidden = false; }; speakQ(); }
     var rp = $("readP"); if (rp) rp.onclick = function (e) { e.preventDefault(); e.stopPropagation(); var P = D.passages[it.p]; say(P.title + ". " + P.text.map(function (t) { return t.replace(/^## |^> /, ""); }).join(" "), 0.88); };
@@ -767,7 +802,7 @@
     T.done = true;
     var R = LG.testScore(T.items, T.ans), now = Date.now(), s = T.sub;
     T.items.forEach(function (q, i) { var ok = T.ans[i] === q.good; LG.answer(V.skills, q.it.skill, q.it.id, ok ? 0 : 1, false, ok); });
-    if (window.Tracker) T.items.forEach(function (q, i) { Tracker.answer(T.ans[i] === q.good, "Iowa practice test: " + s.name, { item: q.it.id, fmt: q.it.fmt }); });
+    if (window.Tracker) T.items.forEach(function (q, i) { Tracker.answer(T.ans[i] === q.good, "Iowa " + (KG ? "KG " : "") + "practice test: " + s.name, { item: q.it.id, fmt: q.it.fmt }); });
     var extra = "";
     if (T.kind === "mini") {
       var m = V.tests.mini[s.id] = obj(V.tests.mini[s.id]); m.last = R.pct; m.best = Math.max(m.best || 0, R.pct); m.at = now;
@@ -777,7 +812,7 @@
       if (F.finished) {
         V.tests.full.best = Math.max(V.tests.full.best || 0, F.pct); V.tests.full.last = F.pct; V.tests.full.at = now;
         extra = '<div class="new-stk"><span>🏔️</span><b>Whole Big Practice Test: ' + F.pct + "% right!</b></div>";
-        if (F.pct >= 80 && giveTrophy("full-test", "Big Practice Test 80%+")) { extra += '<div class="new-stk"><span>🏆</span><b>$1 challenge won! Ask a grown-up to check the Dollar Bank.</b></div>'; confetti(80); }
+        if (F.pct >= 80 && giveTrophy(TP + "full-test", "Big Practice Test 80%+")) { extra += '<div class="new-stk"><span>🏆</span><b>$1 challenge won! Ask a grown-up to check the Dollar Bank.</b></div>'; confetti(80); }
       }
     }
     V.hist.push({ t: now, k: "test:" + T.kind, sub: s.id, first: R.right, n: R.n, feel: "" }); if (V.hist.length > 60) V.hist.shift();
@@ -804,8 +839,8 @@
         (it.ctx ? '<div class="ctx">' + md(it.ctx).replace(/_{3,}/g, '<span class="blank">______</span>') + "</div>" : "") +
         (it.svg ? '<div class="pic">' + SVG.draw(it.svg, it.alt) + "</div>" : "") +
         '<p class="q-text">' + md(it.fmt === "listen" ? it.say : it.q) + "</p>" +
-        (mine != null ? '<p class="rv-no">✗ You chose ' + LET[mine] + ": " + md(q.opts[mine]) + "</p>" : '<p class="rv-no">⬜ Skipped</p>') +
-        '<p class="rv-yes">✓ Answer ' + LET[q.good] + ": " + md(q.opts[q.good]) + "</p><p>🦉 " + esc(it.why) + "</p></div>";
+        (mine != null ? '<p class="rv-no">✗ You chose ' + LET[mine] + ": " + optPlain(q.opts[mine], it) + "</p>" : '<p class="rv-no">⬜ Skipped</p>') +
+        '<p class="rv-yes">✓ Answer ' + LET[q.good] + ": " + optPlain(q.opts[q.good], it) + "</p><p>🦉 " + esc(it.why) + "</p></div>";
     }).join("") + '<div class="row nav"><span></span><button class="btn go big" id="tBack">📝 Back to tests</button></div>';
     say("Mistakes help your brain grow. Let's see what happened!");
     $("tBack").onclick = testsHome;
@@ -823,8 +858,10 @@
     setTop("🎮 Brain Breaks", true);
     var msg = "Time for a brain break! Pick a game. There's no way to lose.";
     view.innerHTML = scoutRow(msg) + '<div class="pgrid">' +
-      '<button class="pcard" id="bWord"><span class="p-emoji">🧩</span><b>Word Builder</b><small>Snap word parts together</small></button>' +
-      '<button class="pcard" id="bPizza"><span class="p-emoji">🍕</span><b>Fraction Pizza</b><small>Shade the slices</small></button></div>' +
+      (KG ? '<button class="pcard" id="bWord"><span class="p-emoji">🧩</span><b>Sound Builder</b><small>Find the first letter</small></button>' +
+        '<button class="pcard" id="bPizza"><span class="p-emoji">🍕</span><b>Pizza Party</b><small>Count the cheesy slices</small></button></div>'
+      : '<button class="pcard" id="bWord"><span class="p-emoji">🧩</span><b>Word Builder</b><small>Snap word parts together</small></button>' +
+        '<button class="pcard" id="bPizza"><span class="p-emoji">🍕</span><b>Fraction Pizza</b><small>Shade the slices</small></button></div>') +
       '<p class="small center">Brain breaks played: ' + (V.breaks || 0) + "</p>";
     talk(msg);
     $("bWord").onclick = function () { sfx.tap(); startBreak("word"); };
@@ -832,7 +869,7 @@
   }
   function startBreak(kind) {
     B = { kind: kind, i: 0, rounds: shuffle(kind === "word" ? D.builder : D.pizza).slice(0, 6) };
-    if (window.Tracker && Tracker.log) Tracker.log("lesson", "start", { item: "Brain break: " + (kind === "word" ? "Word Builder" : "Fraction Pizza") });
+    if (window.Tracker && Tracker.log) Tracker.log("lesson", "start", { item: "Brain break: " + (kind === "word" ? (KG ? "Sound Builder" : "Word Builder") : (KG ? "Pizza Party" : "Fraction Pizza")) });
     kind === "word" ? wordRound() : pizzaRound();
   }
   function breakDone() {
@@ -848,9 +885,9 @@
   function wiggle(el) { el.classList.remove("wig"); void el.offsetWidth; el.classList.add("wig"); }
   function wordRound() {
     var r = B.rounds[B.i], bases = shuffle([r.good].concat(r.bad)), shape = r.pre ? r.part + " + ___" : "___ + " + r.part;
-    setTop("🧩 Word Builder " + (B.i + 1) + "/" + B.rounds.length, true);
-    var msg = r.pre ? "Which word can wear the prefix " + r.part + "?" : "Which word can take the suffix " + r.part + "?";
-    view.innerHTML = scoutRow(msg) + '<div class="card center"><div class="wb-part" id="wbPart">' + esc(shape) + "</div>" +
+    setTop((KG ? "🧩 Sound Builder " : "🧩 Word Builder ") + (B.i + 1) + "/" + B.rounds.length, true);
+    var msg = KG ? "Which letter makes " + r.emoji + " " + r.word + "? It ends with " + r.part + "." : r.pre ? "Which word can wear the prefix " + r.part + "?" : "Which word can take the suffix " + r.part + "?";
+    view.innerHTML = scoutRow(msg) + '<div class="card center">' + (KG ? '<div class="k-show">' + r.emoji + "</div>" : "") + '<div class="wb-part" id="wbPart">' + esc(shape) + "</div>" +
       '<div class="wb-bases">' + bases.map(function (b) { return '<button class="wb-base" data-b="' + esc(b) + '">' + esc(b) + "</button>"; }).join("") + "</div></div>";
     talk(msg);
     view.querySelectorAll(".wb-base").forEach(function (btn) {
@@ -875,9 +912,9 @@
   }
   function pizzaRound() {
     var r = B.rounds[B.i], top = r[0], bot = r[1], on = [];
-    setTop("🍕 Fraction Pizza " + (B.i + 1) + "/" + B.rounds.length, true);
-    var msg = "Tap slices to put cheese on " + r[2] + " of the pizza.";
-    view.innerHTML = scoutRow(msg) + '<div class="card center"><div class="frac-big"><span>' + top + "</span><span>" + bot + "</span></div>" +
+    setTop((KG ? "🍕 Pizza Party " : "🍕 Fraction Pizza ") + (B.i + 1) + "/" + B.rounds.length, true);
+    var msg = KG ? "Tap slices to put cheese on " + r[2] + "." : "Tap slices to put cheese on " + r[2] + " of the pizza.";
+    view.innerHTML = scoutRow(msg) + '<div class="card center">' + (KG ? '<div class="k-show">' + top + "</div>" : '<div class="frac-big"><span>' + top + "</span><span>" + bot + "</span></div>") +
       '<div id="pz"></div><p class="small" id="pzN">0 of ' + bot + ' slices</p><button class="btn go big" id="pzCheck">✅ Check</button></div>';
     talk(msg);
     function draw() {
@@ -922,7 +959,7 @@
     hush();
     var AP = window.AdminPin;
     if (!AP) { showGrown(); return; }
-    AP.gate({ title: "Scout's Test Trek: Grown-ups", back: "index.html", onOpen: showGrown });
+    AP.gate({ title: APP + ": Grown-ups", back: "index.html", onOpen: showGrown });
   }
   function showGrown() {
     Q = null;
@@ -942,6 +979,8 @@
     view.innerHTML = '<div class="card grown">' +
       "<h2>👪 Grown-up corner" + (ME ? ": " + esc(ME.name) : "") + "</h2>" +
       '<p class="small left">Practice results here are for learning only. They are not Iowa Assessments scores and do not predict them.</p>' +
+      '<p class="small left">' + (KG ? "This is the <b>Kindergarten</b> trek (Iowa Levels 5–6 style). " : "This is the <b>Grade 3</b> trek (Iowa Level 9 style). ") +
+        '<a href="#g=' + (KG ? "g3" : "kg") + '">Switch to the ' + (KG ? "Grade 3" : "Kindergarten") + ' trek</a> (each keeps its own progress).</p>' +
       "<h3>🗓️ Test day</h3>" +
       '<p class="left"><label>Test date: <input type="date" id="dateIn" value="' + esc(c.date || "") + '"></label> ' + (days != null ? "<b>" + (days >= 0 ? days + " days to go" : "Test day has passed") + "</b>" : "") + "</p>" +
       '<p class="small left">The weekly plan below counts back from this date. Children never see a countdown, only "this week\'s focus".</p>' +

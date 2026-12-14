@@ -292,3 +292,17 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .pizza .slice.on { fill: #ffd43b; }
 .pizza .slice:focus-visible { outline: none; stroke: #1971c2; stroke-width: 4; }
 @media (prefers-reduced-motion: reduce) { .wig { animation: none; } }
+
+/* Kindergarten track (Scout's Test Trek Jr.): big picture choices, everything read aloud */
+body.kg .q-text { font-size: 1.35rem; }
+.k-show { font-size: clamp(2.4rem, 9vw, 3.6rem); text-align: center; letter-spacing: .06em; line-height: 1.25; margin: 4px 0 8px; word-break: break-word; }
+.opts:has(.kopt) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.opt.kopt { flex-direction: column; justify-content: center; align-items: center; text-align: center; min-height: 128px; padding: 10px 6px 12px; gap: 4px; position: relative; }
+.opt.kopt .let { position: absolute; top: 6px; left: 8px; }
+.k-pic { font-size: clamp(2.4rem, 8vw, 3.4rem); line-height: 1.1; letter-spacing: .04em; }
+.k-lab { font-size: 1.05rem; font-weight: 600; line-height: 1.2; }
+.k-txt { font-size: clamp(2rem, 7vw, 3rem); font-weight: 700; line-height: 1.1; }
+.opt.kopt.ktxt .k-txt { font-family: "Andika", "Fredoka", system-ui, sans-serif; }
+@media (max-width: 420px) { .opts:has(.kopt) { gap: 8px; } .opt.kopt { min-height: 108px; } .k-lab { font-size: .9rem; } }
+.opt.kopt { padding-top: 30px; }
+@media (max-width: 420px) { .opt.kopt .let { width: 24px; height: 24px; font-size: .8rem; top: 4px; left: 5px; } .opt.kopt { padding-top: 26px; } }

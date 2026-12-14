@@ -75,7 +75,7 @@ function browser(seed = {}){
   // Deep links must be ones the app actually handles.
   const hashes = { '#science': 'adventurepack/readingadventures/index.html', '#unit2': 'adventurepack/stickerquest/index.html', '#adhoc': 'adventurepack/stickerquest/index.html',
     '#ch1': 'adventurepack/piratemath/js/app.js', '#ch2': 'adventurepack/piratemath/js/app.js',
-    '#g=kg': 'readgym/js/app.js', '#kg': 'syllables/js/app.js', '#g3': 'syllables/js/app.js' };
+    '#g=kg': ['readgym/js/app.js', 'iowaprep/js/app.js'], '#kg': 'syllables/js/app.js', '#g3': 'syllables/js/app.js' };
   C.ITEMS.filter(it => it.href.includes('#')).forEach(it => {
     const h = '#' + it.href.split('#')[1], src = hashes[h];
     // Quiz Corner: #<pack> needs quiz/packs/<pack>.js with that id, loaded by quiz/index.html.
@@ -86,7 +86,8 @@ function browser(seed = {}){
       return;
     }
     if (!src) return err(`${it.id}: no known handler for ${h}`);
-    if (!fs.readFileSync(path.join(ROOT, src), 'utf8').includes(h.slice(1))) err(`${it.id}: ${src} never reads ${h}`);
+    const own = [].concat(src).find(f => it.href.startsWith(f.split('/')[0] + '/')) || [].concat(src)[0];
+    if (!fs.readFileSync(path.join(ROOT, own), 'utf8').includes(h.slice(1))) err(`${it.id}: ${own} never reads ${h}`);
   });
   // Every app on today's Hub is somewhere in the catalog.
   const hub = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');

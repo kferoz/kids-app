@@ -267,7 +267,7 @@ ok(/apps: \[[^\]]*"iowaprep"/.test(read('js/syllabus.js')), 'js/syllabus.js adho
 ok(read('index.html').includes('href="iowaprep/index.html"'), 'index.html needs the Test Trek tile');
 ok(read('js/kidbar.js').includes('glob("IP_STICKERS")') && read('js/kidbar.js').includes('iowaprep: ["Test Trek"'), 'kidbar needs iowaprep APPS + LOCAL');
 ok(read('rewards/js/data.js').includes('id: "iowaprep"'), 'rewards/js/data.js needs iowaprep');
-ok(['full-test', 'all-camps'].every(t => read('js/dollars.js').includes('trophy("iowaprep", "ip_trophies", "' + t + '"') && read('iowaprep/js/app.js').includes('giveTrophy("' + t + '"')), 'dollars.js $1 challenges match the trophies the app gives');
+ok(['full-test', 'all-camps'].every(t => read('js/dollars.js').includes('trophy("iowaprep", "ip_trophies", "' + t + '"') && read('iowaprep/js/app.js').includes('giveTrophy(TP + "' + t + '"')), 'dollars.js $1 challenges match the trophies the app gives');
 const adm = read('admin/js/admin.js'), m = adm.match(/id: "iowaprep"[\s\S]*?var n = (\d+)/);
 const skillsWithItems = Object.keys(perSkill).filter(k => !SUB.tour.skills.some(t => t.id === k)).length;
 ok(m && +m[1] === skillsWithItems, `admin.js iowaprep n must be ${skillsWithItems} (skills with questions), is ${m && m[1]}`);

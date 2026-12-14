@@ -37,4 +37,6 @@ Kids get two tries. After a miss, Scout suggests the 💡 hint, and the wrong ch
 
 **🎮 Brain Breaks**: Word Builder and Fraction Pizza, with no way to lose. **Grown-ups**: Admin → 🧭 Iowa Prep (skill map, confidence vs. results, next 3 things to do at home, printable report) and printable Iowa-style sections in Worksheets (Grade 3).
 
+**Kindergarten: Scout's Test Trek Jr.** (`#g=kg`, or automatically for Pre-K/K/Grade 1 learners) uses the same engine with big picture choices and everything read aloud. See `PROMPTS-KG.md`.
+
 Phases and the data contract are in `PROMPTS.md`. Checks: `node test/iowaprep.js`.
