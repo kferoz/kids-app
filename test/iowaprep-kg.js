@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path');
 const IP = require('../iowaprep/js/data.js');
 const KG = require('../iowaprep/js/kg-data.js');
-const FILES = fs.readdirSync(path.join(__dirname, '../iowaprep/js')).filter(f => /^kg-items-.*\.js$/.test(f)).sort();
+const FILES = fs.readdirSync(path.join(__dirname, '../iowaprep/js')).filter(f => /^kg-(items|gen)-.*\.js$/.test(f)).sort();
 FILES.forEach(f => require('../iowaprep/js/' + f));
 const LG = require('../iowaprep/js/logic.js');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
@@ -57,6 +57,29 @@ Object.keys(SKILL).filter(k => per[k]).forEach(k => {
 const withItems = Object.keys(SKILL).filter(k => per[k] && !SKILL[k].s.tour).length;
 const adm = read('admin/js/admin.js'), nk = /id: "iowaprep"[\s\S]*?nk = (\d+)/.exec(adm);
 ok(nk && +nk[1] === withItems, `admin.js iowaprep nk must be ${withItems} (KG skills with questions), is ${nk && nk[1]}`);
+
+// generated math: re-compute every answer from what the child sees
+const PIC = /\p{Extended_Pictographic}/u, NUMW = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+const pics = s => Array.from(String(s)).filter(c => PIC.test(c)).length;
+let gens = 0;
+KG.items.filter(it => it.calc).forEach(it => {
+  gens++; const c = it.calc, tag = it.id + ': ';
+  if (c[0] === 'count') ok(pics(it.show) === c[1] && it.o[0] === String(c[1]) && it.o.every(o => +o >= 1), tag + 'count matches the picture');
+  if (c[0] === 'num') ok(it.q === 'Find the number ' + NUMW[c[1]] + '.' && it.o[0] === String(c[1]) && it.quiet, tag + 'number name matches');
+  if (c[0] === 'more' || c[0] === 'fewer') { const n = it.o.map(pics); ok(n[0] === c[1] && n.every((x, i) => !i || (c[0] === 'more' ? x < n[0] : x > n[0])) && new Set(n).size === 3, tag + c[0] + ' group is right'); }
+  if (c[0] === '+' || c[0] === '-') {
+    const [, a, b, ans] = c, nums = (it.say.match(/\d+/g) || []).map(Number);
+    ok(nums[0] === a && nums[1] === b && ans === (c[0] === '+' ? a + b : a - b) && it.o[0] === String(ans) && ans >= 0 && ans <= 10, tag + 'story sum re-computed');
+    ok(c[0] === '+' ? /more come/.test(it.say) : /away/.test(it.say), tag + 'story words match the operation');
+  }
+  ok(new Set(it.o).size === 3, tag + '3 different choices');
+});
+ok(gens === 72, 'generated 4 skills × 3 levels × 6 (' + gens + ')');
+// the same seed always gives the same questions (progress is saved by id)
+const before = KG.items.filter(i => i.calc).map(i => i.id + i.o.join()).join('|');
+delete require.cache[require.resolve('../iowaprep/js/kg-gen-math.js')]; const n0 = KG.items.length; require('../iowaprep/js/kg-gen-math.js');
+ok(KG.items.slice(n0).filter(i => i.calc).map(i => i.id + i.o.join()).join('|') === before, 'math generator is seeded (same ids, same numbers)');
+KG.items.splice(n0);
 
 // brain breaks
 KG.builder.forEach(b => {

@@ -6,6 +6,7 @@
 - `kpic` choices: "🐶 dog" = emoji + the spoken word. The emoji regex must not use \p{Emoji_Component}: it matches digits and #, so "3" would count as a picture.
 - `show` keeps line breaks (white-space: pre-line), so "🐦\n🌳" draws the bird above the tree for position questions.
 - Playwright: page.goto to the SAME url when only the hash matches does not reload. Add a ?query (Date.now()) to force a fresh app.
+- KG math generator (kg-gen-math.js) is seeded (mulberry32 20261213). Progress is saved by item id, so changing the seed or the loop order re-deals every question; the test pins ids + numbers. Each item carries `calc`, and the test re-counts the emoji in `show` and the options.
 - test/phase0-foundations.js hash map values can now be arrays: `#g=kg` is handled by both readgym and iowaprep.
 
 ## FEATURE — Scout's Test Trek (iowaprep/, G3 Iowa-style test prep) Phases 1–7 · 2026-12-13
