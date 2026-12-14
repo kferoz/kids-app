@@ -4,6 +4,8 @@
 - KG keeps its own progress: ipk_v1, ipk_stickers, hub_iowa_kg. ip_points and ip_trophies are shared (KG trophy ids `kg-…`, sticker ids `k…`).
 - KG camp and skill ids all start with k (kvocab, kv-name…), so the G3 code paths keyed on "reading" (passages) never fire, and Admin can tell the tracks apart.
 - `kpic` choices: "🐶 dog" = emoji + the spoken word. The emoji regex must not use \p{Emoji_Component}: it matches digits and #, so "3" would count as a picture.
+- `show` keeps line breaks (white-space: pre-line), so "🐦\n🌳" draws the bird above the tree for position questions.
+- Playwright: page.goto to the SAME url when only the hash matches does not reload. Add a ?query (Date.now()) to force a fresh app.
 - test/phase0-foundations.js hash map values can now be arrays: `#g=kg` is handled by both readgym and iowaprep.
 
 ## FEATURE — Scout's Test Trek (iowaprep/, G3 Iowa-style test prep) Phases 1–7 · 2026-12-13

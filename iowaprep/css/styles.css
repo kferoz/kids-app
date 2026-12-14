@@ -295,7 +295,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 
 /* Kindergarten track (Scout's Test Trek Jr.): big picture choices, everything read aloud */
 body.kg .q-text { font-size: 1.35rem; }
-.k-show { font-size: clamp(2.4rem, 9vw, 3.6rem); text-align: center; letter-spacing: .06em; line-height: 1.25; margin: 4px 0 8px; word-break: break-word; }
+.k-show { white-space: pre-line; font-size: clamp(2.4rem, 9vw, 3.6rem); text-align: center; letter-spacing: .06em; line-height: 1.25; margin: 4px 0 8px; word-break: break-word; }
 .opts:has(.kopt) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .opt.kopt { flex-direction: column; justify-content: center; align-items: center; text-align: center; min-height: 128px; padding: 10px 6px 12px; gap: 4px; position: relative; }
 .opt.kopt .let { position: absolute; top: 6px; left: 8px; }

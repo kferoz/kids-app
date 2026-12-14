@@ -11,7 +11,7 @@ The same app as the Grade 3 trek (`iowaprep/`), with its own camps, questions an
    - the track switch and the `kpic` picture format; everything is read aloud
    - the KG Test Tour, plus Vocabulary (5 skills) and Listening (4 skills)
    - Hub wiring: catalog `iowaprep-kg`, the AdHoc page, the Admin progress (`nk`) and the kidbar stickers
-2. **Letters & Sounds + Language:** Word Analysis (letters, first sounds, letter-sound match, rhymes, last sounds) and Language (position words, one or many, he/she/they, size words).
+2. ✅ **Letters & Sounds + Language:** Word Analysis (letters, first sounds, letter-sound match, rhymes, last sounds) and Language (position words, one or many, he/she/they, size words).
 3. **Math:** counting, numbers, more/fewer, shapes, patterns, number stories and measurement, plus seeded counting and number-story generators that are re-computed in the tests.
 4. **Reading (Level 6 readiness):** picture-word matching, sight words, little sentences and tiny stories. The child reads these words alone (`quiet`).
 5. **Starting Check + planner:** the KG `DIAG_PARTS` (Words & Letters, Listening & Language, Math), the weekly plan and "practice more" links.

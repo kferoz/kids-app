@@ -106,7 +106,7 @@
     { id: "iowaprep", name: "Scout's Test Trek", emoji: "🧭", grades: ["kg", "g3"], subject: "Iowa-style test practice (Grade 3: all 12 Level 9 subtests; Kindergarten: Levels 5–6 Jr. trek)",
       // ip_v1 {skills: {skillId: {n, h[last 10 scores], box, due, hints, lucky}}, quests, stickers, hist}; skills with questions: iowaprep/js/items-*.js
       // Pre-K/K/Grade 1 learners use the KG trek: ipk_v1, nk skills with questions (iowaprep/js/kg-items-*.js)
-      progress: function (r, kid) { var n = 56, nk = 9, kg = !!(kid && ["pk", "kg", "g1"].indexOf(kid.grade) >= 0); if (kg) n = nk;
+      progress: function (r, kid) { var n = 56, nk = 18, kg = !!(kid && ["pk", "kg", "g1"].indexOf(kid.grade) >= 0); if (kg) n = nk;
         var v = r.obj(kg ? "ipk_v1" : "ip_v1"), sk = v.skills || {}, ks = Object.keys(sk).filter(function (k) { return !/^k?t-/.test(k) && sk[k] && sk[k].n; });
         var hs = ks.reduce(function (a, k) { return a.concat(sk[k].h || []); }, []), pct = hs.length ? Math.round(100 * hs.filter(function (x) { return x === 1; }).length / hs.length) : 0;
         var lucky = ks.reduce(function (a, k) { return a + (sk[k].lucky || 0); }, 0);
