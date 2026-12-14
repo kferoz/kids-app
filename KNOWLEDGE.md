@@ -1,14 +1,17 @@
 ## FEATURE — Scout's Test Trek Jr. (iowaprep KG track, Iowa Levels 5–6 style) · 2026-12-13
-- One app, two tracks. app.js swaps `D = IP.kg` and the storage keys `K` BEFORE loading state, so the rest of the engine (plan, tests, report) runs unchanged.
-- Track = `#g=kg|g3`, else learner grade pk/kg/g1 → KG. A hashchange that flips the track reloads the page (state is read once at load).
-- KG keeps its own progress: ipk_v1, ipk_stickers, hub_iowa_kg. ip_points and ip_trophies are shared (KG trophy ids `kg-…`, sticker ids `k…`).
-- KG camp and skill ids all start with k (kvocab, kv-name…), so the G3 code paths keyed on "reading" (passages) never fire, and Admin can tell the tracks apart.
-- `kpic` choices: "🐶 dog" = emoji + the spoken word. The emoji regex must not use \p{Emoji_Component}: it matches digits and #, so "3" would count as a picture.
-- `show` keeps line breaks (white-space: pre-line), so "🐦\n🌳" draws the bird above the tree for position questions.
-- Playwright: page.goto to the SAME url when only the hash matches does not reload. Add a ?query (Date.now()) to force a fresh app.
-- KG math generator (kg-gen-math.js) is seeded (mulberry32 20261213). Progress is saved by item id, so changing the seed or the loop order re-deals every question; the test pins ids + numbers. Each item carries `calc`, and the test re-counts the emoji in `show` and the options.
-- Grown-up side: report.js takes `{track: "kg"}` (needs kg-data.js loaded before it). Admin, iowa-report and worksheets pick the track per learner grade with the same pk/kg/g1 rule as app.js; the test asserts they agree.
-- test/phase0-foundations.js hash map values can now be arrays: `#g=kg` is handled by both readgym and iowaprep.
+- One app, two tracks. app.js swaps `D = IP.kg` and storage keys `K` before loading state; the engine is otherwise shared.
+- Track: `#g=kg|g3`, else grade pk/kg/g1 → KG. App, Admin, iowa-report and worksheets must keep this rule identical (the test checks).
+- KG keeps its own ipk_v1, ipk_stickers and hub_iowa_kg. ip_points and ip_trophies are shared (KG ids use the prefix `kg-`/`k`).
+- KG ids all start with k, so the G3 "reading" passage code never fires. report.js needs `{track:"kg"}` with kg-data.js loaded first.
+- The kpic emoji regex must not use \p{Emoji_Component}: it matches digits and #, so "3" would become a picture.
+- kg-gen-math.js is seeded, and progress is keyed by item id. Changing the seed or the loop order re-deals every question; the test pins them.
+
+## FINDING — iowaprep testing gotchas · 2026-12-13
+- Playwright: page.goto to the same URL that differs only by hash doesn't reload. Add `?Date.now()` for a fresh app.
+- LG.weekPlan skips camps without `.ready` (app.js/report.js set it). Node tests must set ready first, or focus comes back empty.
+- diagNextDiff follows the last two answers, so per-camp check lengths (KG Math 6) work without changing the bands.
+- Trick examples may hold HTML (`<u>`). report.js strips tags because Admin escapes the text.
+- test/phase0-foundations.js hash-map values can be arrays: `#g=kg` belongs to both readgym and iowaprep.
 
 ## FEATURE — Scout's Test Trek (iowaprep/, G3 Iowa-style test prep) Phases 1–7 · 2026-12-13
 - Planned from six AI answers in docs/iowa/. It is only the Iowa layer: formats, mastery map, planner, mock tests. Each camp links out to existing apps instead of copying their content. Phases and the contract are in iowaprep/PROMPTS.md.
