@@ -32,6 +32,12 @@
         var bd = Object.keys(l).filter(function (k) { return /^bl/.test(k) && l[k] && l[k].done; }).length;
         var md = Object.keys(l).filter(function (k) { return /^me/.test(k) && l[k] && l[k].done; }).length;
         return { done: d + ld + sd + td + bd + md, total: 25, label: ld + " of 4 letter lessons · " + d + " of 5 books · " + sd + " of 4 sight-word lessons · " + td + " of 4 sh/ch/th lessons · " + bd + " of 4 blend lessons · " + md + " of 4 magic e lessons · " + r.num("ph_perfect") + " perfect pages · " + r.num("ph_fixed") + " tricky words fixed" + rlLabel(r, "phonics") }; } },
+    { id: "sillybooks", name: "Wobble's Silly Books", emoji: "🪱", grades: ["kg"], subject: "Sight words",
+      // wsb_stickers: page stickers "<book>-<1..10>" and "<book>-game"; 5 books x 10 pages. wsb_words counts misses per word.
+      progress: function (r) { var s = r.arr("wsb_stickers"), n = 50, pg = s.filter(function (x) { return /-\d+$/.test(x); }).length, gm = s.filter(function (x) { return /-game$/.test(x); }).length;
+        var bk = r.arr("wsb_trophies").filter(function (x) { return x !== "all-books"; }).length, w = r.obj("wsb_words");
+        var hard = Object.keys(w).filter(function (k) { return w[k] && w[k].due; }).map(function (k) { return k.split(":")[1]; });
+        return { done: pg, total: n, label: pg + " of " + n + " pages · " + bk + " of 5 books · " + gm + " of 5 word games" + (hard.length ? " · practising: " + hard.slice(0, 6).join(", ") : "") }; } },
     { id: "homeschool", name: "Homeschool Academy", emoji: "🎓", grades: ["kg", "g3"], subject: "Math & English",
       progress: function (r, kid) { var d = r.obj("hs_done"), m = (d[DB.band(kid.grade) + "-math"] || []).length, e = (d[DB.band(kid.grade) + "-english"] || []).length;
         return { done: m + e, total: 40, label: (m + e) + " of 40 lessons (Math " + m + ", English " + e + ")" }; } },

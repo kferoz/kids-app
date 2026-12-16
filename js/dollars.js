@@ -70,6 +70,7 @@
     trophy("phonics", "ph_trophies", "blend-champ", "Finish every Blends lesson"),
     trophy("phonics", "ph_trophies", "magic-champ", "Finish every Magic e lesson"),
     trophy("phonics", "ph_trophies", "all-books", "Read all 5 storybooks"),
+    trophy("sillybooks", "wsb_trophies", "all-books", "Finish all 5 books and all 5 word games in Wobble's Silly Books"),
     trophy("tracewrite", "tw_trophies", "phase-1", "Finish all of Phase 1"),
     trophy("tracewrite", "tw_trophies", "phase-2", "Finish all of Phase 2"),
     trophy("tracewrite", "tw_trophies", "phase-3", "Finish all of Phase 3"),

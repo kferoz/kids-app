@@ -36,6 +36,7 @@ const REWARD_APPS = [
   { id: "grandprix",name: "Turbo Grand Prix",     emoji: "🏁", url: "../grandprix/index.html", cur: "gp_points", curIcon: "🏅", troph: "gp_trophies" },
   { id: "tracewrite",name: "Write & Trace",      emoji: "🖍️", url: "../tracewrite/index.html", cur: "tw_points", curIcon: "⭐", troph: "tw_trophies" },
   { id: "arabic",   name: "Arabic Oasis",         emoji: "🐪", url: "../arabic/index.html", cur: "ar_points", curIcon: "⭐", troph: "ar_trophies" },
+  { id: "sillybooks", name: "Wobble's Silly Books", emoji: "🪱", url: "../sillybooks/index.html", cur: "wsb_points", curIcon: "⭐", troph: "wsb_trophies" },
   { id: "phonics",  name: "Phonics Pals",         emoji: "🦜", url: "../phonics/index.html", cur: "ph_points", curIcon: "⭐", troph: "ph_trophies" },
   { id: "clueisland",name: "Clue Island",         emoji: "🧭", url: "../clueisland/index.html", cur: "ci_gems", curIcon: "💎", troph: "ci_trophies" }
 ];

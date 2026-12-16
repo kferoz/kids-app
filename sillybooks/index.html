@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>🪱 Wobble's Silly Books</title>
+  <meta name="description" content="Five silly sight-word storybooks for kindergarten. Tap a word to hear it, read along with Wobble the bookworm, win a sticker for every page." />
+  <meta name="theme-color" content="#86dcff" />
+  <link href="../fonts/fonts.css" rel="stylesheet" />
+<style>
+/* Wobble lives underground: sky and grass up top, plum soil below, and everything is
+   drawn like the books, with one thick ink outline and flat color. */
+:root{
+  --ink:#22142b; --soil:#4a2a55; --sky:#86dcff; --worm:#ff86b3; --sun:#ffd426; --leaf:#8ce95f; --paper:#fffef9;
+  --book:#1971c2; --target:#1971c2;
+  --line:4px solid var(--ink);
+  --font:'Andika','Comic Sans MS','Trebuchet MS',Verdana,sans-serif;
+}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:var(--font);color:var(--ink);background:var(--sky);overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+svg{display:block}
+#app{height:100vh;height:100dvh;outline:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* the shared Home button and pocket, grown to this app's 64px tap size */
+.kb-home{width:64px!important;height:64px!important;left:8px!important;top:8px!important;border:var(--line)!important;border-radius:20px!important;font-size:32px!important;box-shadow:0 4px 0 var(--ink)!important}
+.kb-pocket{width:64px!important;height:64px!important;right:8px!important;bottom:10px!important;border:var(--line)!important;font-size:30px!important;box-shadow:0 4px 0 var(--ink)!important}
+.kb-stars{visibility:hidden}   /* stars stay one tap away, inside the pocket */
+
+/* ---------- buttons ---------- */
+.btn{min-width:64px;min-height:64px;border:var(--line);border-radius:22px;background:var(--paper);box-shadow:0 5px 0 var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:4px 10px;font-weight:700;font-size:22px;line-height:1.1;transition:transform .1s,box-shadow .1s}
+.btn:active{transform:translateY(5px);box-shadow:0 0 0 var(--ink)}
+.btn svg{width:38px;height:38px;flex:none}
+.btn.sun{background:var(--sun)} .btn.green{background:var(--leaf)}
+:focus-visible{outline:5px solid #fff;outline-offset:2px;box-shadow:0 0 0 10px var(--ink)!important}
+#app:focus-visible{outline:none;box-shadow:none!important}
+
+/* ---------- bookshelf ---------- */
+.shelf{height:100%;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;background:var(--soil)}
+.sky{position:relative;background:var(--sky);padding:8px 8px 20px;display:grid;grid-template-columns:64px 1fr auto;grid-template-areas:"home . btns" "title title title" "joke joke joke";gap:4px 8px;align-items:center;flex:none}
+.sky::before{content:"";position:absolute;width:150px;height:150px;border-radius:50%;background:var(--sun);border:var(--line);left:34%;top:-92px}
+.sky::after{content:"";position:absolute;left:0;right:0;bottom:-15px;height:30px;z-index:1;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='30'%3E%3Cpath d='M-4 30V14Q5 0 15 12Q22 -2 34 12Q44 2 54 13Q66 -4 76 12Q88 0 98 13Q108 2 124 14V22Q105 30 90 23Q70 31 52 23Q30 31 14 23Q4 28 -4 22Z' fill='%2362cf3f' stroke='%2322142b' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E") repeat-x 0 0/120px 30px}
+.sky h1{grid-area:title;position:relative;font-size:clamp(34px,10.4vw,44px);line-height:1;text-align:center;color:#fff;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;padding:4px 0}
+.sky h1 span{display:inline-block}
+.sky h1 .l{animation:bob 2.6s ease-in-out infinite;animation-delay:calc(var(--i)*-.17s);transform:rotate(calc((var(--i) - 8)*.8deg))}
+.sky h1 .yel{color:var(--sun)}
+.top-btns{grid-area:btns;display:flex;gap:8px;position:relative}
+.joke{grid-area:joke;display:flex;align-items:flex-end;justify-content:center;gap:14px;min-height:136px;position:relative}
+.bubble{position:relative;background:var(--paper);border:var(--line);border-radius:26px 30px 24px 32px;padding:10px 14px;font-size:22px;line-height:1.2;max-width:400px;flex:0 1 auto;align-self:center}
+.bubble b{display:block;color:#b3125c}
+.bubble::after{content:"";position:absolute;right:-13px;top:calc(50% - 10px);width:18px;height:18px;background:var(--paper);border:solid var(--ink);border-width:4px 4px 0 0;transform:rotate(45deg);border-radius:0 5px 0 0}
+.wobble{border:0;background:none;padding:0;flex:none;width:128px;height:140px;position:relative}
+.joke .wobble{margin-bottom:-18px}
+.wobble svg{width:100%;height:100%;overflow:visible}
+.covers{flex:1 0 auto;position:relative;display:grid;grid-template-columns:1fr 1fr;gap:16px 14px;padding:30px 14px 84px;align-content:start;
+  background:var(--soil) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='220' fill='%235a3666' stroke='%23371d41' stroke-width='5' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M22 40q8-18 30-10 18 10 6 24-24 12-36-14zM190 22q14-8 22 4 4 14-12 16-18-4-10-20zM120 150q20-16 38 0 8 20-16 24-28-2-22-24zM228 130q10-6 16 4 0 12-12 10-10-6-4-14z'/%3E%3Cpath fill='none' d='M18 130q14 10 8 28t10 28M96 60q10 14 30 8t26 12'/%3E%3C/svg%3E")}
+.slot{position:relative;display:flex;flex-direction:column;gap:14px;min-width:0}
+.slot:last-child{grid-column:1/-1;width:calc(50% - 7px);justify-self:center}
+.slot:nth-child(odd) .cover{transform:rotate(-1.4deg)} .slot:nth-child(even) .cover{transform:rotate(1.2deg)}
+.slot .gameBtn{width:100%;font-size:22px}
+.cover{position:relative;border:var(--line);border-radius:10px 20px 20px 10px;background:var(--c);color:var(--oc);padding:0 0 8px 14px;text-align:center;box-shadow:inset 10px 0 0 rgba(0,0,0,.28),5px 5px 0 -1px var(--paper),7px 7px 0 2px var(--ink);display:flex;flex-direction:column;align-items:stretch;transition:transform .15s}
+.slot .cover:active{transform:scale(.96)}
+.cover .art{display:block;aspect-ratio:8/5;overflow:hidden;border-radius:0 14px 0 0;border-bottom:var(--line);background:#fff}
+.cover .art svg{width:100%;height:100%}
+.cover .name{font-weight:700;font-size:22px;line-height:1.1;padding:6px 4px 4px;text-wrap:balance;display:flex;align-items:center;justify-content:center;min-height:56px}
+.pips{display:flex;justify-content:center;gap:2px;padding:0 6px}
+.pips i{flex:1;max-width:14px;aspect-ratio:1;border-radius:50%;border:2px solid var(--ink);background:rgba(255,255,255,.4)}
+.pips i.on{background:var(--worm)}
+.cover .won{position:absolute;right:-8px;top:-12px;width:54px;height:54px;border-radius:50%;background:var(--sun);border:var(--line);display:grid;place-items:center;font-size:27px;line-height:1;transform:rotate(10deg);z-index:1}
+
+/* ---------- reader ---------- */
+.reader,.tap,.party,.game{height:100%;overflow:hidden}
+.reader,.tap,.game{background:radial-gradient(circle at 12% 18%,rgba(255,255,255,.16) 0 70px,transparent 71px),radial-gradient(circle at 92% 70%,rgba(255,255,255,.13) 0 110px,transparent 111px),radial-gradient(circle at 18% 92%,rgba(0,0,0,.1) 0 90px,transparent 91px),var(--book)}
+.reader{display:grid;gap:10px;padding:8px;grid-template-columns:88px minmax(0,1fr) 72px;grid-template-rows:64px 46px auto minmax(0,1fr) 70px 84px;
+  grid-template-areas:"bar bar bar" "worm worm worm" "art art art" "text text text" "tools tools tools" "prev next pocket"}
+.bar{grid-area:bar;display:flex;gap:8px;justify-content:flex-end;padding-left:72px}
+.worm{grid-area:worm;min-width:0;height:100%;pointer-events:none}
+.worm svg{width:100%;height:100%;overflow:visible}
+.worm .crumb{fill:var(--paper);stroke:var(--ink);stroke-width:3}
+.worm .seg{fill:var(--worm);stroke:var(--ink);stroke-width:3.5;animation:inch 1.8s ease-in-out infinite;animation-delay:calc(var(--i)*-.16s)}
+.worm .head{animation:inch 1.8s ease-in-out infinite}
+.artbox{grid-area:art;min-height:0;min-width:0;display:grid;place-items:center}
+.frame{width:100%;aspect-ratio:8/5;border:var(--line);border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 6px 0 var(--ink)}
+.frame svg{width:100%;height:100%}
+.text{grid-area:text;min-height:0;min-width:0;background:var(--paper);border:var(--line);border-radius:24px 30px 22px 32px;box-shadow:0 6px 0 var(--ink);padding:4px 6px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;overflow:auto;font-size:44px}
+.w{font-family:var(--font);font-size:inherit;line-height:1;min-width:64px;min-height:64px;border:0;background:none;border-radius:18px;padding:0 .16em;color:var(--ink);position:relative;transition:transform .12s}
+.w.target{font-weight:700;color:var(--target)}
+.w.on{color:var(--ink);background:var(--sun);transform:translateY(-4px) rotate(-2deg) scale(1.05);box-shadow:0 5px 0 var(--ink),0 0 0 3px var(--ink);z-index:1}
+.tools{grid-area:tools;display:grid;grid-template-columns:1.45fr 1fr 1fr;gap:7px}
+.tools .btn{font-size:19px;padding:2px 4px;gap:4px;height:64px;white-space:nowrap}
+.tools .btn svg{width:28px;height:28px}
+#slowBtn[aria-pressed=true]{background:var(--leaf);transform:translateY(3px);box-shadow:0 2px 0 var(--ink),inset 0 0 0 3px #fff}
+#readBtn.live{background:#ffb3d0}
+.big{height:78px;border-radius:28px}
+.big svg{width:54px;height:54px}
+#prevBtn{grid-area:prev}
+#nextBtn{grid-area:next;background:var(--leaf)}
+.hide{visibility:hidden}
+.turn-next .frame,.turn-next .text{animation:turnN .42s cubic-bezier(.2,1.4,.4,1)}
+.turn-prev .frame,.turn-prev .text{animation:turnP .42s cubic-bezier(.2,1.4,.4,1)}
+
+/* ---------- tap the word ---------- */
+.tap{display:grid;gap:10px;padding:8px;grid-template-columns:88px minmax(0,1fr) 72px;grid-template-rows:64px auto minmax(0,1fr) 84px;grid-template-areas:"bar bar bar" "ask ask ask" "choices choices choices" "prev next pocket"}
+.ask{grid-area:ask;display:flex;align-items:center;justify-content:center;gap:20px}
+.ask .wobble{width:116px;height:126px}
+.ask .bubble{font-size:28px;font-weight:700;text-align:center;padding:10px 14px}
+.ask .bubble .btn{margin-top:8px;width:100%}
+.choices{grid-area:choices;display:grid;gap:16px;align-content:center;justify-items:center}
+.choice{width:min(100%,420px);min-height:92px;border:var(--line);font-weight:700;font-size:56px;line-height:1.1;box-shadow:0 7px 0 var(--ink);padding:6px 18px 10px;transition:opacity .3s,transform .12s}
+.choice:active{transform:translateY(6px)}
+.choice:nth-child(1){background:#ffe066;border-radius:44px 60px 40px 64px/50px 42px 60px 46px}
+.choice:nth-child(2){background:#9ff0d0;border-radius:60px 42px 64px 44px/44px 58px 42px 60px}
+.choice:nth-child(3){background:#ffc2dc;border-radius:46px 64px 58px 42px/60px 44px 52px 48px}
+.choice.no{animation:shake .5s;opacity:.45}
+.choice.yes{background:var(--leaf);animation:cheer .7s}
+.choice.hint{animation:cheer 1s infinite}
+.plain .choice:nth-child(n){background:var(--paper)}
+.plain .choice.yes:nth-child(n){background:var(--leaf)}
+.ask .see{display:inline-block}.ask .see b{font-size:1.2em}
+.tap.done .choices{visibility:hidden}
+.prize{grid-area:choices;place-self:center;text-align:center;animation:slap .55s cubic-bezier(.2,1.6,.4,1)}
+.sticker{display:grid;place-items:center;border:var(--line);background:var(--paper);border-radius:50%;line-height:1}
+.prize .sticker{width:190px;height:190px;font-size:104px;margin:0 auto;box-shadow:inset 0 0 0 8px #fff,inset 0 0 0 14px var(--sun),0 8px 0 var(--ink)}
+.prize p{display:inline-block;background:var(--ink);color:#fff;border-radius:18px;padding:4px 18px;font-size:30px;font-weight:700;margin-top:16px}
+.pulse svg{animation:pulse 1s ease-in-out infinite}
+
+/* the word game: five rooms, one per round. The three cards always match each other. */
+.look-sun{background:repeating-conic-gradient(at 50% 110%,#ffd426 0 9deg,#ffc400 9deg 18deg)}
+.look-leaf{background:radial-gradient(120% 60px at 50% 100%,#3f9d2c 98%,transparent),radial-gradient(60% 190px at 12% 100%,#54b83c 99%,transparent),radial-gradient(70% 240px at 88% 100%,#6fd052 99%,transparent),#c8f5a8}
+.look-sky{background:radial-gradient(circle at 10% 34%,#fff 0 46px,transparent 47px),radial-gradient(circle at 20% 31%,#fff 0 62px,transparent 63px),radial-gradient(circle at 92% 66%,#fff 0 52px,transparent 53px),radial-gradient(circle at 82% 70%,#fff 0 68px,transparent 69px),#4db8f5}
+.look-candy{background:repeating-linear-gradient(115deg,#ff9cc4 0 46px,#ffc3dc 46px 92px)}
+.look-night{background:radial-gradient(circle at 84% 24%,#fff3b0 0 44px,transparent 45px),radial-gradient(circle,#cdb8ff 0 4px,transparent 5px) 0 0/86px 94px,#5b3fa8}
+.crowd{grid-column:1/-2;grid-row:-2;min-width:0;display:flex;justify-content:center;align-items:flex-end;gap:2vw;pointer-events:none}
+.crowd .worm{width:min(100%,300px);height:56px;align-self:center}
+.crowd i{font-style:normal;font-size:clamp(34px,9vw,66px);line-height:1.1;animation:hop .42s ease-out infinite alternate,slap .4s;animation-delay:calc(var(--i)*-.13s),0s}
+.won .choice:not(.yes){visibility:hidden}
+
+/* ---------- sticker book ---------- */
+.album{height:100%;overflow-y:auto;background:#bfeeff;padding:8px 8px 90px}
+.album .bar{align-items:center}
+.album h1{flex:1;font-size:30px;line-height:1;text-align:center}
+.sheet{max-width:980px;margin:18px auto 0;background:var(--paper);border:var(--line);border-radius:24px;padding:0 10px 14px;box-shadow:0 5px 0 var(--ink)}
+.sheet h2{font-size:28px;line-height:1.1;background:var(--c);color:var(--oc);margin:0 -10px 12px;padding:8px 14px;border-radius:18px 18px 0 0;border-bottom:var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px 6px;justify-items:center}
+.grid .sticker{width:64px;height:64px;font-size:36px;padding:0}
+.grid button.sticker{box-shadow:0 4px 0 var(--ink);transition:transform .15s}
+.grid button.sticker:active{transform:scale(1.2) rotate(-8deg)}
+.grid .none{border:3px dashed #a59aac;background:#f1edf3}
+.grid .cup{background-color:var(--sun);border-radius:20px}
+.grid .none.cup{background-color:#fff3bd}
+
+/* ---------- trophy party + game ---------- */
+.party,.game{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:76px 14px 14px;text-align:center;position:relative}
+.party{background:repeating-conic-gradient(from 0deg at 50% 36%,rgba(255,255,255,.2) 0 12deg,transparent 12deg 24deg),var(--book)}
+.party .cup{position:relative;width:min(56vw,32vh,290px);animation:slap .6s cubic-bezier(.2,1.6,.4,1)}
+.party .cup svg{width:100%}
+.party .cup span{position:absolute;left:0;right:0;top:17%;font-size:min(17vw,10vh,86px);line-height:1}
+.banner{background:var(--paper);border:var(--line);border-radius:26px 32px 24px 30px;box-shadow:0 6px 0 var(--ink);padding:8px 22px 12px}
+.banner h1{font-size:40px;line-height:1.1}.banner p{font-size:28px;line-height:1.2}
+.row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.row .btn{min-height:76px;padding:6px 18px;font-size:28px}
+.row .btn svg{width:46px;height:46px}
+.game .bar,.party .bar{position:absolute;top:8px;right:8px;left:8px}
+
+#confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+#confetti i{position:absolute;top:-40px;width:16px;height:26px;border:3px solid var(--ink);border-radius:5px;animation:fall 2.6s linear forwards}
+
+/* ---------- wobble himself ---------- */
+.wob-body{transform-origin:75px 240px;animation:sway 3.2s ease-in-out infinite}
+.wob-head{transform-origin:118px 120px;animation:nod 2.1s ease-in-out infinite}
+.wob-prop{transform-origin:118px 4px;animation:prop .9s linear infinite}
+.wob-lid{transform-origin:118px 50px;transform:scaleY(0);animation:blink 4.2s infinite}
+.talking .wob-mouth{animation:talk .24s ease-in-out infinite alternate;transform-origin:118px 98px}
+.giggle .wob-head{animation:giggle .22s ease-in-out infinite alternate}
+
+@keyframes bob{50%{translate:0 -5px}}
+@keyframes inch{50%{transform:translateY(-5px)}}
+@keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg) scaleY(1.03)}}
+@keyframes nod{0%,100%{transform:rotate(5deg)}50%{transform:rotate(-7deg)}}
+@keyframes prop{50%{transform:scaleX(-1)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(0)}97%{transform:scaleY(1)}}
+@keyframes talk{from{transform:scaleY(.35)}to{transform:scaleY(1.15)}}
+@keyframes giggle{from{transform:rotate(-9deg) translateY(-3px)}to{transform:rotate(9deg)}}
+@keyframes turnN{from{transform:translateX(55%) rotate(9deg);opacity:0}}
+@keyframes turnP{from{transform:translateX(-55%) rotate(-9deg);opacity:0}}
+@keyframes shake{0%,100%{transform:rotate(0)}20%,60%{transform:rotate(-5deg)}40%,80%{transform:rotate(5deg)}}
+@keyframes cheer{50%{transform:scale(1.07) rotate(-2deg)}}
+@keyframes hop{from{transform:translateY(0) rotate(-7deg)}to{transform:translateY(-26px) rotate(7deg)}}
+@keyframes pulse{50%{transform:scale(1.22)}}
+@keyframes slap{from{transform:scale(2.4) rotate(-30deg);opacity:0}}
+@keyframes fall{to{transform:translateY(115vh) rotate(760deg)}}
+
+/* ---------- roomy screens: tablet and desktop ---------- */
+@media (min-width:700px) and (min-height:501px){
+  .sky{grid-template-columns:64px auto minmax(0,1fr) auto;grid-template-areas:"home title joke btns";align-items:start;padding-bottom:16px}
+  .sky h1{font-size:clamp(40px,5vw,74px);align-self:center;margin-left:8px}
+  .joke{justify-content:flex-end;min-height:190px}
+  .joke .wobble{width:170px;height:186px}
+  .joke .bubble{font-size:26px}
+  .covers{display:flex;flex-wrap:wrap;justify-content:center;gap:34px 30px;padding:54px 20px 90px;align-content:flex-start}
+  .slot,.slot:last-child{width:216px}
+  .cover .name{font-size:28px;min-height:76px}
+  .reader{grid-template-columns:130px minmax(0,1fr) 170px 72px;grid-template-rows:64px minmax(0,1fr) auto 88px;gap:16px;padding:8px 8px 10px;
+    grid-template-areas:"bar bar bar bar" "art art art art" "text text text text" "prev tools next pocket"}
+  .reader .worm{grid-area:bar;height:58px;width:min(52%,560px);justify-self:center;z-index:1}
+  .artbox{container-type:size}
+  .frame{width:min(100cqw,160cqh)}
+  .text{width:min(100%,1100px);justify-self:center;min-height:148px;max-height:232px;padding:8px 18px;font-size:62px}
+  .tools{max-width:640px;width:100%;justify-self:center;align-self:center}
+  .tools .btn{font-size:clamp(20px,2.4vw,26px);height:74px}.tools .btn svg{width:clamp(28px,3.4vw,40px);height:40px}
+  .tap{grid-template-columns:130px minmax(0,1fr) 170px 72px;grid-template-rows:64px auto minmax(0,1fr) 88px;grid-template-areas:"bar bar bar bar" "ask ask ask ask" "choices choices choices choices" "prev . next pocket"}
+  .ask .wobble{width:180px;height:196px}.ask .bubble{font-size:34px;padding:16px 24px}
+  .choices{grid-template-columns:repeat(3,minmax(0,300px));justify-content:center;gap:24px}
+  .choice{min-height:150px;font-size:60px;padding:6px}
+  .prize .sticker{width:250px;height:250px;font-size:140px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}.grid .sticker{width:84px;height:84px;font-size:48px}
+}
+@media (min-width:700px) and (max-width:1200px) and (min-height:501px){
+  .sky{grid-template-columns:64px 1fr auto;grid-template-areas:"home title btns" "joke joke joke"}
+  .sky h1{text-align:center;margin:0}.joke{justify-content:center}
+}
+
+@media (min-width:900px) and (min-height:501px) and (orientation:landscape){
+  .covers{flex-wrap:nowrap;gap:24px}
+  .slot,.slot:last-child{flex:0 1 290px;width:auto}
+  .cover .name{font-size:clamp(24px,2.3vw,30px)}
+}
+@media (min-width:700px) and (orientation:portrait){ .text{min-height:240px;max-height:310px;font-size:76px} }
+@media (max-width:379px){ .tools{gap:5px}.tools .btn{font-size:17px;gap:2px}.tools .btn svg{width:22px} }
+/* ---------- short phone held upright: the picture gives way to the words ---------- */
+@media (max-width:699px) and (orientation:portrait){
+  #askText{display:grid;align-content:center;min-height:2.4em;line-height:1.2}   /* always two lines, so the cards never jump under a finger */
+  .artbox{height:min((100vw - 16px)*.625,100vh - 500px);height:min((100vw - 16px)*.625,100dvh - 500px);container-type:size}
+  .frame{width:min(100cqw,160cqh)}
+}
+@media (max-width:699px) and (max-height:740px) and (orientation:portrait){
+  .reader{gap:8px;grid-template-rows:64px 32px auto minmax(0,1fr) 68px 76px}
+  .artbox{height:min((100vw - 16px)*.625,100vh - 504px);height:min((100vw - 16px)*.625,100dvh - 504px)}
+  .tap{gap:8px;grid-template-rows:64px auto minmax(0,1fr) 76px}
+  .choices{gap:12px}.choice{min-height:76px;font-size:46px;padding:2px 18px 6px}
+  .big{height:68px}
+}
+
+/* ---------- phone on its side: a rail down the left ---------- */
+@media (max-height:500px) and (orientation:landscape){
+  .sky{grid-template-columns:64px auto minmax(0,1fr) auto;grid-template-areas:"home title joke btns";padding:8px 8px 14px;gap:8px}
+  .sky h1{font-size:29px;-webkit-text-stroke-width:7px}
+  .sky h1 .word{display:block}
+  .joke{min-height:96px;height:96px;justify-content:flex-end}
+  .joke .bubble{font-size:19px;padding:6px 10px;line-height:1.15}
+  .joke .wobble{width:96px;height:106px;margin-bottom:-14px}
+  .covers{display:flex;justify-content:center;gap:14px;padding:32px 80px 20px 12px}
+  .slot,.slot:last-child{flex:0 1 154px;width:auto}
+  .cover .name{min-height:54px;font-size:20px;padding:4px 0}
+  .reader{grid-template-columns:64px 88px minmax(0,1fr) 118px 72px;grid-template-rows:34px minmax(0,1fr) 68px;gap:8px 10px;
+    grid-template-areas:"bar worm worm worm worm" "bar main main main main" "bar prev tools next pocket"}
+  .bar{flex-direction:column;justify-content:flex-start;padding:72px 0 0}
+  .artbox{grid-area:main;justify-self:start;width:55%;height:100%;container-type:size}
+  .frame{width:min(100cqw,160cqh)}
+  .text{grid-area:main;justify-self:end;width:calc(45% - 12px);font-size:38px;margin-bottom:6px;padding:2px 4px}
+  .tools{align-self:center}
+  .big{height:64px}.big svg{width:44px;height:44px}
+  .tap{grid-template-columns:64px 88px minmax(0,1fr) 118px 72px;grid-template-rows:auto minmax(0,1fr) 68px;gap:8px 10px;grid-template-areas:"bar ask ask ask ask" "bar choices choices choices choices" "bar prev . next pocket"}
+  .ask .wobble{width:100px;height:108px}
+  .ask .bubble{display:flex;align-items:center;gap:14px}.ask .bubble .btn{width:auto;margin:0}
+  .choices{grid-template-columns:repeat(3,minmax(0,230px));justify-content:center}
+  .choice{min-height:110px;font-size:50px;padding:4px}
+  .prize{display:flex;align-items:center;gap:16px}.prize .sticker{width:140px;height:140px;font-size:76px}
+  .album .bar,.party .bar,.game .bar{flex-direction:row;padding:0 0 0 72px;justify-content:flex-end}
+  .party{flex-direction:row;flex-wrap:wrap;gap:14px 26px;padding:8px 80px;align-content:center}
+  .party .cup{width:150px}.party .cup span{font-size:46px}
+  .party .row{width:100%}.banner h1{font-size:34px}
+  .game{padding:8px 80px;gap:12px}.game .wobble{width:110px;height:120px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .w.on{transform:none}
+}
+/* shared gift popup: kindergarten-size button here */
+.kb-veil .kb-ok { min-height: 64px; min-width: 120px; }
+</style>
+</head>
+<body>
+  <main id="app" tabindex="-1"></main>
+  <div id="confetti" aria-hidden="true"></div>
+  <div id="live" class="sr" role="status" aria-live="polite"></div>
+
+  <!-- Hub extras. Every use below is guarded: the books also work when these files are missing. -->
+  <script src="../js/profile-store.js"></script>
+  <script src="../js/voice.js"></script>
+  <script src="../js/activitydb.js"></script>
+  <script src="../js/tracker.js" data-app="sillybooks"></script>
+  <script src="../js/settings.js"></script>
+  <script src="../js/rewardkit.js"></script>
+  <script src="../js/dollars.js"></script>
+  <script src="../js/kidbar.js"></script>
+
+<script id="sb-books">
+/* The five stories (Prompt 2). Rules are checked by test/sillybooks.js: run it after any edit.
+   page(text, focus, voice, sticker emoji, sticker name, illustration note) */
+window.SILLY_BOOKS = (function () {
+  function page(text, focus, voice, emoji, name, note) {
+    return { text: text, focus: focus, voice: voice, note: note, sticker: { emoji: emoji, name: name } };
+  }
+  return [
+    /* Running gag: plop, the hat drops every time Pip tries to say his name.
+       The art gives the secret away early: a small red claw peeks out of the hat on pages 1 to 8. */
+    { id: "me", title: "Me, Myself & I", emoji: "🐧", color: "#1971c2", hero: "Pip the penguin",
+      targets: ["I", "me", "my", "we", "you", "he", "she", "is", "am"],
+      trophy: { emoji: "🎩", name: "Hat Hero" }, gameSticker: { emoji: "🐟", name: "Flip Fish" },
+      pages: [
+        page("This is my hat, and I am Pip.", "I", "narrator", "🐧", "Shy Pip",
+          "Pip, a round penguin with pink cheeks, stands on snow and shyly points a flipper at his very tall blue top hat; one tiny red claw peeks over the brim."),
+        page("If my hat drops, can you spot me?", "my", "squeaky", "🎩", "Plop Hat",
+          "The giant blue hat has just dropped over Pip, right down to his tummy, so only his orange beak tip, waving flippers and feet show; a tiny red claw pokes out of the top."),
+        page("Plop, Mom, is that you with tusks?", "is", "squeaky", "🦭", "Not Mom",
+          "Pip, hat over his eyes, pats the huge whiskery face of a surprised walrus with two big white tusks; a tiny red claw waves from the hat."),
+        page("I hug him, but is he my mom?", "he", "narrator", "🤗", "Big Hug",
+          "Pip lifts the hat brim with one flipper and peeks up, puzzled, while hugging the blushing walrus's enormous belly; a tiny red claw tugs the hat brim."),
+        page("This is Peg, and she grins at me.", "she", "narrator", "😁", "Peg Grin",
+          "Pip peeks from under his hat at Peg, a small purple seal pup with a bow and a giant toothy grin, who sits up and claps; a tiny red claw rests on the hat brim."),
+        page("I am, plop, stuck, but we can tug!", "am", "squeaky", "🙈", "Stuck Pip",
+          "The hat has dropped right over Pip's face in mid bow, and he pulls up on the brim with both flippers while Peg giggles; a tiny red claw holds the brim down."),
+        page("She tugs, he tugs, and we spin!", "we", "bouncy", "🌀", "Dizzy Spin",
+          "Pip, stuck in the hat, whirls in the center like a top while Peg pulls one side of the hat and the walrus pulls the other; snow flies in swirls around them."),
+        page("Bam, we flip, and he lands on me!", "me", "bouncy", "💥", "Bam Flip",
+          "Pip lies flat in the snow with only his grinning face and flippers sticking out from under the giggling walrus's round bottom; the blue hat flies through the air."),
+        page("“Um, hat, did you get legs?” she asks.", "you", "chatty", "🦵", "Hat Legs",
+          "The blue hat stands alone in the center of the snow on six little red crab legs, tiptoeing away, while Pip and Peg stare with their mouths wide open."),
+        page("“I am Crab, and this is my hat!”", "my", "deep", "🦀", "Crab Hat",
+          "A tiny proud red crab pops out of the top of the giant blue hat with both claws up like a star; Pip, Peg and the walrus fall over laughing behind.")
+      ] },
+
+    /* Running gag: whatever Dash tries, Bud naps. Nap is the game he says he can win, and he does. */
+    { id: "go", title: "Let's Go, Let's Play", emoji: "🐻", color: "#2f9e44", hero: "Bud the bear and Dash the snail",
+      targets: ["go", "see", "look", "play", "get", "do", "can", "here", "to", "up"],
+      trophy: { emoji: "🐌", name: "Race Champ" }, gameSticker: { emoji: "🏁", name: "Zip Flag" },
+      pages: [
+        page("Look here and see Bud nap in bed.", "look", "narrator", "🛏️", "Bud Bed",
+          "Bud, a huge brown bear in a tiny nightcap, sleeps with his mouth open in a small wooden bed on wheels, on top of a grassy hill."),
+        page("“Do get up and play!” yells Dash.", "get", "bouncy", "🐌", "Dash",
+          "Dash, a bright green snail with a red headband, bounces high above sleeping Bud's belly with his mouth wide open in a shout."),
+        page("“Look, go play, but not here,” huffs Bud.", "here", "deep", "😤", "Big Huff",
+          "Grumpy Bud sits half up in bed with one eye open and points one big paw far away, while Dash droops on the blanket."),
+        page("See Dash do flips to get him up!", "do", "bouncy", "🤸", "Snail Flip",
+          "Dash spins upside down in the air above the bed with swirly lines round his shell, while Bud sleeps on with a pillow over his ears."),
+        page("“Bud can play Nap and win,” hums Bud.", "play", "deep", "😴", "Nap Pro",
+          "Bud lies back in bed with a smug smile, closed eyes and paws behind his head, while Dash slaps his own forehead with an eye stalk."),
+        page("“Can Bud run to that flag?” asks Dash.", "to", "bouncy", "🚩", "Red Flag",
+          "Dash stands tall at the top of the hill and points an eye stalk down the long slope at a big red flag; Bud's one open eye peeks from the bed beside him."),
+        page("“Do not nap here, Bud, get set, go!”", "go", "bouncy", "📣", "Get Set",
+          "Dash crouches at a chalk start line and yells into a paper cone, while Bud, still in his wheeled bed on the line, is fast asleep with a bubble at his nose."),
+        page("Bump, look, that bed can go!", "can", "narrator", "💨", "Bed Zip",
+          "Bud's bed rolls off down the steep hill with its blanket flapping like a cape and Bud asleep in it; Dash, who bumped it, looks horrified at the top."),
+        page("Dash stops to see Bud zip past.", "see", "narrator", "👀", "Pop Eyes",
+          "Dash skids to a stop on the slope with his eye stalks stretched long and popping, as the bed with snoozing Bud whooshes past in the wind."),
+        page("Bud wins, but is not up yet!", "up", "narrator", "🏆", "Nap Win",
+          "The bed has stopped with the red flag draped over Bud, who hugs a huge gold cup like a teddy, still asleep and smiling, as Dash flops down dizzy beside him.")
+      ] },
+
+    /* Running gag: Brown naps through the whole fight. Then everybody spills together, and what color is it? */
+    { id: "colors", title: "Colors Gone Wild", emoji: "🖍️", color: "#e8590c", hero: "The crayon box",
+      targets: ["red", "blue", "green", "yellow", "orange", "purple", "pink", "black", "brown", "white"],
+      trophy: { emoji: "🌈", name: "Color Boss" }, gameSticker: { emoji: "🎨", name: "Paint Pal" },
+      pages: [
+        page("“Red is best!” Red tells Blue and Yellow.", "red", "bouncy", "🖍️", "Best Red",
+          "Red, a tall red crayon with arms and legs, stands on top of an open crayon box with his chest puffed out; Blue and Yellow scowl up at him from inside."),
+        page("Green tells Orange, “Frogs pick green, not red!”", "green", "chatty", "🐸", "Frog Pick",
+          "Green, a big green crayon, proudly hugs a happy green frog he has just drawn on white paper, while little Orange looks on with crossed arms."),
+        page("Yellow yells, “Ducks pick yellow,” but Brown naps.", "yellow", "squeaky", "🦆", "Loud Duck",
+          "Yellow, a bright yellow crayon, shouts with a big yellow duck on her head, right beside Brown, a chubby brown crayon asleep on his back on the paper."),
+        page("White adds dots that Black and Brown miss.", "white", "narrator", "👻", "White Dots",
+          "White, a white crayon, waves proudly at a totally blank sheet of white paper, while Black squints at it through a huge magnifying glass and Brown sleeps."),
+        page("Pink and Green gasp at that purple pig!", "pink", "narrator", "🐷", "Odd Pig",
+          "A giant bright purple pig with a crown grins in the center of the page; Purple, the crayon who drew it, bows, and Pink and Green gasp with hands on cheeks."),
+        page("Pink jumps, and bonk, Orange lands on White!", "orange", "bouncy", "🍊", "Orange Bonk",
+          "Orange, an orange crayon, flies off a ruler seesaw with legs in the air and lands on White's head, as cross little Pink stomps on the other end of the ruler."),
+        page("Black trips, Purple slips, and Orange flips!", "black", "bouncy", "🍌", "Trip Flip",
+          "Black, a big black crayon, trips over sleeping Brown with his arms out wide, and Purple and Orange tumble head over heels in front of him."),
+        page("Blue bumps Yellow, and splat, that is green!", "blue", "narrator", "💚", "Splat Green",
+          "Blue, a blue crayon, crashes nose to nose into Yellow, and where they touch there is a huge splat of bright green that covers both surprised faces."),
+        page("Can Red and Blue mix and get purple?", "purple", "chatty", "🍇", "Purple Mix",
+          "Red and Blue slide together through one giant puddle of bright purple paint, both dripping with purple from the waist down and staring at it in wonder."),
+        page("Pink, White, and Black mix, and Brown wins!", "brown", "deep", "🤎", "Brown Wins",
+          "Brown, awake at last, sits on a throne made of the tipped crayon box with a gold crown and a sleepy grin; every other crayon is splashed head to toe in brown paint.")
+      ] },
+
+    /* Running gag: Dot always has a tip, and the tips get worse. The snack is drawn as a giant chocolate chip cookie. */
+    { id: "tiny", title: "Tiny Words, Big Fun", emoji: "🐜", color: "#c2255c", hero: "Ant and Dot the ladybug",
+      targets: ["a", "at", "in", "it", "not", "and", "but", "for", "with", "has"],
+      trophy: { emoji: "🍪", name: "Cookie King" }, gameSticker: { emoji: "🐞", name: "Dot Bug" },
+      pages: [
+        page("Ant has a snack, and it is big!", "a", "narrator", "🍪", "Big Snack",
+          "Ant, a tiny red ant with big eyes, stands in the grass with his arms wide, in front of a chocolate chip cookie ten times taller than he is."),
+        page("Dot has ten tips for Ant: “Kick it!”", "has", "chatty", "🐞", "Chatty Dot",
+          "Dot, a plump ladybug in big round glasses, talks nonstop on top of the giant cookie and swings one foot to show a kick; Ant looks up and scratches his head."),
+        page("Ant kicks at it, but it kicks back!", "but", "bouncy", "🦶", "Kick Back",
+          "The giant cookie wobbles upright as Ant bounces off it backward through the air with a throbbing red foot and a shocked face."),
+        page("“Not with a kick, but with a hug!”", "with", "chatty", "💕", "Snack Hug",
+          "Dot hovers in the air and hugs herself with closed eyes to show how, while Ant, with a bandaged foot, stares at the giant cookie in doubt."),
+        page("Ant trips and lands in mud with it!", "and", "bouncy", "💦", "Mud Flop",
+          "Ant lies face up in a big brown mud puddle, still hugging the giant cookie that sits on his tummy; mud drops fly, and only his grin and feet are clean."),
+        page("“Yell at it, but not in a huff!”", "in", "chatty", "📢", "Yell Tip",
+          "Dot sits cross-legged on a mushroom like a wise teacher with one finger up, while muddy Ant frowns at the giant cookie beside her."),
+        page("Ant yells at it for a bit.", "at", "squeaky", "😮", "Ant Yell",
+          "Ant stands nose to nose with the giant cookie and yells so hard that his mouth is bigger than his head; the cookie does nothing at all, and Dot plugs her ears."),
+        page("Then it skids off with Ant and Dot!", "it", "bouncy", "🛹", "Snack Skid",
+          "The giant cookie shoots down a grassy hill on its flat side like a sled, with Ant standing on top like a surfer, feelers blown back, and Dot clinging to his back, still talking."),
+        page("But it will not fit in his hut!", "not", "narrator", "🛖", "Tiny Hut",
+          "Ant pushes the giant cookie with his back against the very small round door of his tiny mud hut; the cookie is much wider than the hut, and Ant is puffing."),
+        page("Crunch, Ant has his snack for a hut!", "for", "narrator", "🏡", "Snack Hut",
+          "The giant cookie is now a cozy round house with bitten-out door and windows; Ant leans out of the door with a full tummy and crumbs on his face, and Dot waves from a window.")
+      ] },
+
+    /* Running gag: Gus chases "that little mop" and gets silly answers. It is the tuft on his own tail,
+       so the art keeps it right behind him on every page. */
+    { id: "ask", title: "Silly Questions", emoji: "🦒", color: "#f2b705", hero: "Gus the giraffe",
+      targets: ["what", "where", "this", "that", "the", "have", "like", "said", "was", "are", "little"],
+      trophy: { emoji: "❓", name: "Quiz Whiz" }, gameSticker: { emoji: "🧣", name: "Long Scarf" },
+      pages: [
+        page("“What is that little mop?” said Gus.", "what", "chatty", "🦒", "Nosy Gus",
+          "Gus, a young giraffe with a very long neck, peeks round a bush and stares at a fluffy brown tuft that sticks up behind it; the bush hides that it is his own tail."),
+        page("“This was the king,” said Frog.", "said", "deep", "👑", "Mop King",
+          "Frog, a fat green frog on a lily pad, bows low to the fluffy brown tuft behind Gus as if it were royal; Gus leans down with huge puzzled eyes."),
+        page("“Kings have legs, but where are his?”", "where", "chatty", "🔍", "Leg Hunt",
+          "Gus bends his long neck right down and looks upside down under the fluffy brown tuft, between his own back legs, with one eyebrow up."),
+        page("Frog said, “His legs are little, like this!”", "like", "deep", "🐸", "Frog Leg",
+          "Frog balances on one foot and proudly sticks out a very short, skinny green leg in a striped sock; Gus squints at it from close up."),
+        page("“What if pigs have this with jam?”", "this", "squeaky", "🍓", "Pig Jam",
+          "A round pink pig in a bib holds up a jar of red jam and a spoon and licks his lips at the fluffy brown tuft; Gus looks back at him in alarm."),
+        page("Gus runs, and the mop runs like mad!", "the", "bouncy", "🏃", "Mop Run",
+          "Gus gallops across the grass with his long legs in a tangle and looks back over his shoulder, while the fluffy brown tuft flies along right behind him."),
+        page("“What are mops that run like this?”", "that", "chatty", "💫", "Mop Spin",
+          "Gus has bent his neck into a loop and chases the fluffy brown tuft round and round in a circle, with a cloud of dust and a very dizzy smile."),
+        page("Gus spins, but where was the mop?", "was", "bouncy", "😵", "Gus Knot",
+          "Gus sits with his long neck twisted round his own legs like a pretzel and swirly eyes; he is sitting on the tuft, so only a few brown hairs stick out."),
+        page("“Where have his little legs run?” yells Gus.", "have", "squeaky", "📯", "Lost Legs",
+          "Gus stretches his neck up taller than the trees and calls with a hoof beside his mouth, while below him Frog and the pig point at his tail and giggle."),
+        page("“Gus, that little mop was on Gus!”", "little", "deep", "🤣", "Gus Mop",
+          "Gus holds the fluffy brown tuft in front of his face and sees that it is the end of his own long tail; his jaw drops, and Frog and the pig roll about laughing.")
+      ] }
+  ];
+})();
+</script>
+
+<script id="sb-art">
+/* The pictures (Prompt 3). Everything is drawn here by hand: small parts, then characters, then one scene per page.
+   Rules: viewBox 0 0 800 500, no text, letters or digits, no ids. A character's origin is the ground between its feet,
+   so put(pip({...}), x, y, size, turn, mirror) stands it on y. Idle movement classes (art-*) are made at the end. */
+window.SILLY_ART = (function () {
+  var INK = "#22142b", NO = 'stroke="none"';
+
+  /* ---------- parts ---------- */
+  function g(s, t, cls) { return "<g" + (t ? ' transform="' + t + '"' : "") + (cls ? ' class="' + cls + '"' : "") + ">" + s + "</g>"; }
+  function put(s, x, y, k, r, flip, cls) {
+    k = k || 1;
+    return g(cls ? g(s, "", cls) : s, "translate(" + x + " " + y + ")" + (r ? " rotate(" + r + ")" : "") + (k !== 1 || flip ? " scale(" + (flip ? -k : k) + " " + k + ")" : ""));
+  }
+  function P(d, fill, x) { return '<path d="' + d + '" fill="' + (fill || "none") + '"' + (x ? " " + x : "") + "/>"; }
+  function C(x, y, r, fill, e) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + fill + '"' + (e ? " " + e : "") + "/>"; }
+  function E(x, y, a, b, fill, e) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + a + '" ry="' + b + '" fill="' + fill + '"' + (e ? " " + e : "") + "/>"; }
+  function R(x, y, w, h, r, fill, e) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + r + '" fill="' + fill + '"' + (e ? " " + e : "") + "/>"; }
+  function line(d, c, w, e) { return P(d, "none", 'stroke="' + (c || INK) + '" stroke-width="' + (w || 5) + '"' + (e ? " " + e : "")); }
+  // a thick tube with an ink edge; join = a point on the body where the edge is rubbed out so it grows from the body
+  function tube(d, c, w, join) { return line(d, INK, w + 13) + (join ? C(join[0], join[1], w / 2 + 7.5, c, NO) : "") + line(d, c, w); }
+  // limb from a shoulder to a hand: a = [x, y, X, Y, bend]
+  function arm(a, c, w, hand) {
+    var b = a[4] || 0, mx = (a[0] + a[2]) / 2 - (a[3] - a[1]) * b, my = (a[1] + a[3]) / 2 + (a[2] - a[0]) * b;
+    return tube("M" + a[0] + " " + a[1] + "Q" + Math.round(mx) + " " + Math.round(my) + " " + a[2] + " " + a[3], c, w, [a[0], a[1]]) + (hand ? C(a[2], a[3], hand, c) : "");
+  }
+  function shadow(x, y, a) { return E(x, y, a, a * .13, INK, NO + ' opacity=".16"'); }
+
+  function eye(x, y, r, t, dx, dy, lid) {
+    if (t === "shut") return line("M" + (x - r) + " " + y + "q" + r + " " + r * .9 + " " + 2 * r + " 0", INK, 6);
+    if (t === "happy") return line("M" + (x - r) + " " + (y + r * .4) + "q" + r + " " + -r * 1.5 + " " + 2 * r + " 0", INK, 6);
+    if (t === "swirl") return C(x, y, r * 1.15, "#fff", 'stroke-width="5"') + line("M" + x + " " + y + "q" + r * .35 + " " + -r * .3 + " " + r * .4 + " " + r * .15 + "t" + -r * .65 + " " + r * .35 + "t" + -r * .25 + " " + -r * .95 + "t" + r * 1.05 + " " + -r * .05, INK, 4);
+    var q = r * (t === "wide" ? 1.25 : 1), pr = r * (t === "wide" ? .36 : .5), px = x + (dx || 0) * q * .42, py = y + (dy || 0) * q * .42;
+    return C(x, y, q, "#fff", 'stroke-width="5"') + C(px, py, pr, INK, NO) + C(px - pr * .35, py - pr * .4, pr * .33, "#fff", NO) +
+      (t === "half" ? P("M" + (x - q) + " " + y + "A" + q + " " + q + " 0 0 1 " + (x + q) + " " + y + "Z", lid || "#ccc", 'stroke-width="5"') : "");
+  }
+  // o: [type, lookX, lookY, brow]   type: open wide half shut happy tight swirl wink   brow: mad sad up one
+  function eyes(x, y, gap, r, o, lid) {
+    o = o || []; var t = o[0] || "open", s = "", i, b = o[3], h = r * 1.75, cx;
+    for (i = -1; i < 2; i += 2) {
+      cx = x + i * gap;
+      s += t === "tight" ? line("M" + (cx + i * r * .7) + " " + (y - r * .7) + "L" + (cx - i * r * .7) + " " + y + "L" + (cx + i * r * .7) + " " + (y + r * .7), INK, 6) : eye(cx, y, r, t === "wink" ? (i < 0 ? "shut" : "half") : t, o[1], o[2], lid);
+      if (b) {
+        var inn = b === "mad" ? 8 : b === "sad" ? -8 : 0, up = b === "up" ? 7 : b === "one" ? (i > 0 ? 10 : -4) : 0;
+        s += line("M" + (cx - i * r * .7) + " " + (y - h + inn - up) + "L" + (cx + i * r * .7) + " " + (y - h - inn - up), INK, 6);
+      }
+    }
+    return s;
+  }
+  function mouth(x, y, w, t) {
+    var D = "M" + (x - w) + " " + y, X = x + w;
+    if (t === "open" || t === "grin")
+      return P(D + "Q" + x + " " + (y + 1.6 * w) + " " + X + " " + y + "Z", t === "grin" ? "#fff" : "#8c1140", 'stroke-width="5"') +
+        (t === "grin" ? line("M" + (x - w * .68) + " " + (y + w * .4) + "H" + (x + w * .68) + "M" + x + " " + y + "v" + w * .76 + "M" + (x - w * .45) + " " + y + "v" + w * .6 + "M" + (x + w * .45) + " " + y + "v" + w * .6, INK, 3.5) :
+        P("M" + (x - w * .5) + " " + (y + w * .6) + "Q" + x + " " + (y + w * .2) + " " + (x + w * .5) + " " + (y + w * .6) + "Q" + x + " " + (y + w) + " " + (x - w * .5) + " " + (y + w * .6) + "Z", "#ff7d9c", NO));
+    if (t === "shout") return E(x, y + w * .7, w * .95, w * 1.1, "#8c1140", 'stroke-width="5"') + E(x, y + w * 1.2, w * .55, w * .42, "#ff7d9c", NO);
+    if (t === "o") return E(x, y + w * .4, w * .5, w * .62, "#8c1140", 'stroke-width="5"');
+    if (t === "frown") return line("M" + (x - w) + " " + (y + w * .5) + "Q" + x + " " + (y - w * .4) + " " + X + " " + (y + w * .5));
+    if (t === "flat") return line(D + "H" + X);
+    if (t === "wavy") return line(D + "q" + w * .25 + " " + -w * .4 + " " + w * .5 + " 0t" + w * .5 + " 0t" + w * .5 + " 0t" + w * .5 + " 0");
+    if (t === "smug") return line(D + "Q" + (x + w * .3) + " " + (y + w * .8) + " " + X + " " + (y - w * .4));
+    return line(D + "Q" + x + " " + (y + w) + " " + X + " " + y);
+  }
+  function blush(x, y, gap, r) { return E(x - gap, y, r, r * .7, "#ff9dbb", NO) + E(x + gap, y, r, r * .7, "#ff9dbb", NO); }
+
+  /* ---------- effects and props ---------- */
+  function star(x, y, r, c, cls) {
+    for (var d = "", i = 0; i < 10; i++) { var a = Math.PI * i / 5 - Math.PI / 2, q = i % 2 ? r * .48 : r; d += (i ? "L" : "M") + Math.round(x + Math.cos(a) * q) + " " + Math.round(y + Math.sin(a) * q); }
+    return cls ? P(d + "Z", c, NO) : g(P(d + "Z", c || "#ffd426", 'stroke-width="5"'), "", "art-pop");
+  }
+  function rays(x, y, r0, r1, n, from, to, c, w) {   // short lines around a point, angles in degrees
+    for (var d = "", i = 0; i < n; i++) { var a = (from + (to - from) * i / (n - 1 || 1)) * Math.PI / 180; d += "M" + Math.round(x + Math.cos(a) * r0) + " " + Math.round(y + Math.sin(a) * r0) + "L" + Math.round(x + Math.cos(a) * r1) + " " + Math.round(y + Math.sin(a) * r1); }
+    return line(d, c, w || 7);
+  }
+  var PUFF = "M-60 20C-92 18 -88 -22 -56 -20C-52 -54 -8 -58 2 -34C24 -56 60 -38 54 -12C84 -14 88 20 58 20Z";
+  function puff(x, y, k, c) { return put(P(PUFF, c || "#fff", 'stroke-width="6"'), x, y, k, 0, 0, "art-bob"); }
+  function cloud(x, y, k) { return put(P(PUFF, "#fff", NO), x, y, k); }
+  function heart(x, y, k) { return put(P("M0 24C-44 -4 -26 -36 0 -14C26 -36 44 -4 0 24Z", "#ff5c8a", 'stroke-width="6"'), x, y, k, 0, 0, "art-bob"); }
+  function drops(a, c) { return a.map(function (p) { return put(P("M0 -22C5 -8 14 -1 12 8A12 12 0 0 1 -12 8C-14 -1 -5 -8 0 -22Z", c, 'stroke-width="5"'), p[0], p[1], p[2] || 1, p[3] || 0); }).join(""); }
+  function splat(x, y, k, c, r) { return put(P("M-10 -92C10 -100 16 -70 30 -62C50 -54 62 -92 80 -78C98 -62 62 -44 66 -22C72 -2 112 -10 110 14C106 36 74 18 62 34C50 52 78 84 54 94C32 100 30 62 8 62C-12 64 -14 102 -38 94C-58 84 -38 56 -52 40C-66 26 -104 46 -110 22C-112 0 -74 6 -68 -14C-64 -34 -98 -52 -80 -72C-60 -88 -48 -52 -30 -58C-14 -64 -24 -88 -10 -92Z", c), x, y, k, r); }
+  function crown(x, y, k, r) { return put(P("M-38 0L-44 -42L-20 -22L0 -54L20 -22L44 -42L38 0Q0 10 -38 0Z", "#ffc814", 'stroke-width="6"') + C(0, -14, 6, "#f03e3e", NO) + C(-22, -11, 4.5, "#339af0", NO) + C(22, -11, 4.5, "#339af0", NO), x, y, k, r); }
+  function flag(x, y, k) { return put(R(-6, -230, 12, 234, 6, "#f4d9ae", 'stroke-width="6"') + C(0, -236, 11, "#ffd426", 'stroke-width="6"') + g(P("M6 -222Q50 -244 88 -222T160 -222L136 -172L160 -122Q124 -140 88 -122T6 -122Z", "#f03e3e"), "", "art-sway"), x, y, k); }
+  function cup(x, y, k, r) { var h = "M-44 -104H-76Q-74 -56 -36 -54M44 -104H76Q74 -56 36 -54"; return put(line(h, INK, 20) + line(h, "#ffb000", 7) + P("M-54 -122H54Q56 -44 12 -34V-18H32L38 0H-38L-32 -18H-12V-34Q-56 -44 -54 -122Z", "#ffd426") + line("M-34 -106Q-34 -74 -22 -60", "#fff6c2", 8), x, y, k, r); }
+
+  /* ---------- Me, Myself & I ---------- */
+  function claw(x, y, k, r, cls) { return put(line("M0 26V0", INK, 24) + line("M0 26V0", "#ff4d3d", 11) + P("M-6 4C-40 -4 -40 -50 -12 -64Q-16 -40 2 -32Q10 -50 24 -56C42 -36 30 2 -6 4Z", "#ff4d3d", 'stroke-width="6"'), x, y, k, r, 0, cls || "art-wag"); }
+  // the hat's origin is the middle of its brim; pop = something coming out of the hole in the top
+  function hat(o) {
+    return (o.back || "") + E(0, 0, 126, 25, "#2f6fe0") + E(0, -168, 96, 20, o.pop ? "#173a80" : "#2f6fe0") + (o.pop || "") +
+      P("M-96 -168Q0 " + "-134 96 -168L88 -4Q0 18 -88 -4Z", "#4a94ff") + P("M-91 -56Q0 -34 91 -56L88 -18Q0 4 -88 -18Z", "#ffd426") + line("M-74 -138L-70 -74", "#b5d6ff", 9) + (o.front || "");
+  }
+  function flipper(x, y, deg, c, side, k) { return deg === "no" ? "" : put(P("M2 -14C-22 -16 -30 50 -8 88Q24 66 20 8Q18 -13 2 -14Z", c), x, y, k || 1, side * deg, side < 0); }
+  function pip(o) {
+    var c = "#3f5aa6", h = o.hat, sy = o.sh || -100;
+    return E(-34, -6, 32, 13, "#ff9d1e") + E(34, -6, 32, 13, "#ff9d1e") +
+      P("M-76 -22C-100 -120 -76 -216 0 -216C76 -216 100 -120 76 -22Q0 12 -76 -22Z", c) +
+      P("M0 -172Q-58 -200 -62 -138C-72 -84 -62 -36 -50 -20Q0 2 50 -20C62 -36 72 -84 62 -138Q58 -200 0 -172Z", "#fff", NO) +
+      blush(0, -112, 43, 14) + eyes(0, -143, 26, 18, o.eyes) +
+      (o.beak === "open" ? P("M-26 -120Q0 -142 26 -120Q16 -76 0 -74Q-16 -76 -26 -120Z", "#ff9d1e", 'stroke-width="5"') + P("M-14 -116Q0 -124 14 -116Q8 -88 0 -87Q-8 -88 -14 -116Z", "#8c1140", 'stroke-width="4"')
+        : P("M-24 -120Q0 -142 24 -120Q10 -96 0 -94Q-10 -96 -24 -120Z", "#ff9d1e", 'stroke-width="5"') + line("M-20 -119Q0 -106 20 -119", INK, 4)) +
+      (h && o.tip ? P("M-24 " + (h.y + 14) + "Q0 " + (h.y + 74) + " 24 " + (h.y + 14) + "Z", "#ff9d1e", 'stroke-width="5"') : "") + (h ? put(hat(h), h.x || 0, h.y, 1, h.r || 0) : "") +
+      flipper(-68, sy, o.l == null ? 22 : o.l, c, 1) + flipper(68, sy, o.r == null ? 22 : o.r, c, -1);
+  }
+  function peg(o) {
+    var c = "#b184f5";
+    return P("M34 -22Q80 -44 104 -70Q112 -44 100 -32Q122 -36 130 -22Q100 14 44 2Z", c) + P("M-60 -2C-84 -70 -50 -120 0 -120C50 -120 84 -70 60 -2Q0 14 -60 -2Z", c) + E(0, -40, 38, 34, "#e7d4ff", NO) +
+      E(0, -140, 78, 64, c) + blush(0, -122, 54, 13) + eyes(0, -156, 30, 17, o.eyes) +
+      (o.eyes && /shut|happy|tight/.test(o.eyes[0]) ? "" : line("M-48 -168l-10 -8M48 -168l10 -8", INK, 5)) +
+      mouth(0, -122, o.mw || 34, o.mouth || "grin") + E(-16, -130, 20, 14, "#f1e4ff", 'stroke-width="4"') + E(16, -130, 20, 14, "#f1e4ff", 'stroke-width="4"') + E(0, -141, 12, 8, INK, NO) +
+      line("M-46 -134l-34 -8M-46 -126l-34 4M46 -134l34 -8M46 -126l34 4", INK, 3.5) +
+      P("M34 -198Q4 -226 2 -198Q4 -174 34 -198Q64 -226 68 -198Q64 -174 34 -198Z", "#ff4f9a", 'stroke-width="6"') + C(34, -198, 9, "#ffd426", 'stroke-width="5"') +
+      flipper(-50, -84, o.l == null ? 25 : o.l, c, 1, .72) + flipper(50, -84, o.r == null ? 25 : o.r, c, -1, .72);
+  }
+  function walrus(o) {
+    var c = "#cf8f62", a = o.arms || [[-104, -110, -150, -46, .2], [104, -110, 150, -46, -.2]];
+    return P("M100 -26Q160 -40 178 -66Q190 -34 170 -22Q196 -20 200 -2Q150 18 96 4Z", c) + P("M-132 -4C-176 -100 -124 -292 0 -292C124 -292 176 -100 132 -4Q0 20 -132 -4Z", c) + E(0, -66, 88, 56, "#eab98d", NO) +
+      line("M-14 -290q-8 -16 -22 -20M0 -292v-24M14 -290q8 -16 22 -20", INK, 6) + eyes(0, -216, 46, 18, o.eyes, c) + (o.blush ? blush(0, -176, 88, 20) : "") +
+      mouth(0, -138, 24, o.mouth || "open") + P("M-42 -140Q-48 -84 -30 -62Q-14 -86 -16 -138Z", "#fffbe8") + P("M42 -140Q48 -84 30 -62Q14 -86 16 -138Z", "#fffbe8") +
+      E(-34, -160, 44, 32, "#f6d9b4") + E(34, -160, 44, 32, "#f6d9b4") + E(0, -186, 21, 14, "#6b3d2c", 'stroke-width="5"') +
+      C(-44, -164, 4, INK, NO) + C(-28, -154, 4, INK, NO) + C(44, -164, 4, INK, NO) + C(28, -154, 4, INK, NO) + line("M-70 -166l-36 -8M-70 -154l-36 6M70 -166l36 -8M70 -154l36 6", INK, 4) +
+      a.map(function (q) { return arm(q, c, 40); }).join("");
+  }
+  function crab(o) {   // only ever seen from the waist up, standing in the hat
+    var c = "#ff4d3d";
+    return tube("M-44 -48Q-86 -54 -84 -96", c, 10) + tube("M44 -48Q86 -54 84 -96", c, 10) + claw(-84, -100, 1.1, -14) + put(claw(0, 0, 1.1, -14), 84, -100, 1, 0, 1) +
+      line("M-20 -70V-96M20 -70V-96", INK, 18) + line("M-20 -66V-96M20 -66V-96", c, 7) + E(0, -44, 60, 40, c) + eyes(0, -106, 21, 19, o.eyes) + blush(0, -40, 40, 10) + mouth(0, -54, 22, "open");
+  }
+  function snow(v, ground) {
+    var sky = ["#8fd8ff", "#ffcf9e", "#a9e5ff", "#c9c2ff", "#9be8e0"][v % 5], i, s = R(-10, -10, 820, 520, 0, sky, NO);
+    s += C(v % 2 ? 110 : 690, 92, 44, v % 5 === 3 ? "#fff" : "#fff3b0", NO);
+    s += P("M-20 330L90 190L150 250L210 170L330 340Z", "#e3f6ff", NO) + P("M210 170L330 340H240Z", "#bfe3f5", NO) + P("M520 340L620 210L670 260L730 190L830 340Z", "#e3f6ff", NO) + P("M730 190L830 340H750Z", "#bfe3f5", NO);
+    s += P(ground || "M-20 350Q180 300 400 336T820 326V520H-20Z", "#fff") + P("M-20 460Q220 420 430 452T820 440V520H-20Z", "#dcf1fb", NO);
+    for (i = 0; i < 13; i++) s += C((i * 137 + v * 61) % 790, (i * 83 + v * 37) % 270, 4 + i % 3 * 2, "#fff", NO);
+    return s;
+  }
+  var ME = [
+    function () { return snow(0) + put(E(0, 0, 70, 18, "#3b9fd8") + P("M-20 0Q-34 -60 10 -74Q36 -56 24 0Z", "#ffa94d") + P("M10 -74Q0 -100 -22 -98Q-16 -84 -6 -72Z", "#ff7b00") + C(6, -48, 6, INK, NO) + line("M2 -30q10 6 16 -2"), 660, 420) +
+      shadow(400, 448, 120) + put(pip({ eyes: ["open", .8, -.5, "sad"], hat: { y: -184, r: -5, back: claw(-112, -8, .85, -30) }, r: 152, l: 12 }), 400, 448, 1.06); },
+    function () { return snow(1) + shadow(400, 452, 130) + put(pip({ hat: { y: -82, pop: claw(26, -166, 1, 12) }, sh: -58, l: 100, r: 100, tip: 1 }), 400, 450, 1.25) +
+      line("M214 120V190M172 160V216M586 120V190M628 160V216", "#fff", 9) + puff(220, 440, .7) + puff(590, 446, .6); },
+    function () { return snow(2) + shadow(560, 444, 170) + put(walrus({ eyes: ["wide", -.7, .4, "up"], mouth: "o" }), 566, 440, 1.12) + shadow(300, 452, 100) +
+      put(pip({ hat: { y: -132, r: -4, pop: claw(-30, -166, .95, -14) }, r: 116, l: 60, beak: "open" }), 300, 450, 1); },
+    function () { return snow(3) + shadow(500, 448, 180) + put(walrus({ eyes: ["happy"], blush: 1, arms: [[104, -110, 60, -56, .5]] }), 500, 444, 1.22) + shadow(290, 454, 90) +
+      put(pip({ eyes: ["open", .8, -.8, "one"], hat: { y: -190, x: -14, r: -18, back: claw(104, -4, .85, 40) }, l: 165, r: 92 }), 292, 452, .98) + heart(640, 90, .9) + heart(706, 140, .6); },
+    function () { return snow(4) + shadow(520, 452, 130) + put(peg({ eyes: ["open", -.5, 0], mw: 44, l: -48, r: -48 }), 520, 448, 1.6, 0, 0, "art-rock") + shadow(226, 452, 100) +
+      put(pip({ eyes: ["open", .9, 0], hat: { y: -170, r: 6, back: claw(106, -2, .85, 34) }, l: 20, r: 60 }), 226, 450, 1); },
+    function () { return snow(0) + shadow(340, 454, 120) + put(pip({ hat: { y: -108, r: 10, back: claw(58, 10, .9, 172) }, sh: -84, l: 112, r: 104 }), 340, 452, 1.14, 5, 0, "art-wig") +
+      drops([[178, 250, 1.1, -50], [520, 220, 1.1, 50], [160, 310, .8, -60]], "#7fd4ff") + shadow(640, 454, 96) + put(peg({ eyes: ["happy"], mouth: "open", l: -50, r: 40 }), 640, 450, 1.12, 6, 0, "art-rock"); },
+    function () { return snow(1) + line("M232 420Q400 470 568 420M208 380Q400 440 592 380", "#8fcdea", 9) + put(walrus({ eyes: ["tight"], arms: [[-104, -110, -150, -46, .2]] }), 654, 444, .9) + put(peg({ eyes: ["open", .6, 0, "mad"], mouth: "grin", l: 30, r: "no" }), 126, 448, 1.18, -8) +
+      put(pip({ hat: { y: -108, pop: claw(0, -166, 1, 0) }, sh: -70, l: 70, r: 70 }), 400, 420, 1.06, -7, 0, "art-wig") +
+      arm([184, 356, 276, 322, .1], "#b184f5", 26) + arm([576, 340, 526, 294, 0], "#cf8f62", 38) +
+      line("M286 366Q400 414 514 356M270 250Q240 180 300 120M528 230Q556 160 500 110", "#fff", 9) + puff(260, 462, .6) + puff(540, 466, .6); },
+    function () { return snow(2, "M-20 320Q200 290 400 300T820 300V520H-20Z") + put(hat({ pop: claw(10, -166, 1, 10) }), 660, 196, .82, 24, 0, "art-bob") + line("M560 260Q590 250 600 226M590 290Q630 280 642 250", "#fff", 9) +
+      put(pip({ eyes: ["wide", 0, -.8], beak: "open", sh: -108, l: 88, r: 88 }), 380, 556, 1.12) + put(walrus({ eyes: ["happy"], blush: 1, arms: [[-104, -110, -160, -170, .2], [104, -110, 160, -170, -.2]] }), 380, 356, 1.04, -3, 0, "art-rock") +
+      P("M-20 450Q80 420 180 446Q300 486 400 474Q500 490 600 446Q720 420 820 446V520H-20Z", "#fff") + puff(170, 436, .8) + puff(596, 440, .8) + star(120, 160, 26) + star(190, 90, 18); },
+    function () { var s = ""; [-1, 1].forEach(function (i) { [0, 1, 2].forEach(function (n) { s += tube("M" + (400 + i * (30 + n * 32)) + " 330Q" + (400 + i * (50 + n * 46)) + " " + (380 - n * 8) + " " + (410 + i * (34 + n * 50)) + " 436", "#ff4d3d", 13); }); });
+      return snow(3) + shadow(404, 444, 150) + s + put(hat({ pop: claw(0, -166, .9, 8) }), 400, 338, 1.22, -5, 0, "art-rock") + shadow(116, 452, 80) + put(pip({ eyes: ["wide", .7, -.2, "up"], beak: "open", l: 124, r: 130 }), 124, 450, .88) +
+      shadow(692, 452, 78) + put(peg({ eyes: ["wide", .7, -.2], mouth: "shout", mw: 24, l: 100, r: 100 }), 692, 450, .98, 0, 1); },
+    function () { return snow(4) + put(walrus({ eyes: ["happy"], blush: 1, arms: [[-104, -110, -60, -50, -.4]] }), 622, 408, .86, 6) + put(pip({ eyes: ["happy"], beak: "open", l: 28, r: 70 }), 128, 430, .88, -14, 0, "art-rock") +
+      shadow(390, 458, 170) + put(hat({ pop: put(crab({ eyes: ["open", 0, 0, "mad"] }), 0, -150, 1) }), 390, 440, 1.14) + put(peg({ eyes: ["happy"], mouth: "open", l: 30, r: -40 }), 722, 468, .74, -6, 1, 0, "art-rock") +
+      star(210, 130, 20) + star(566, 60, 20); }
+  ];
+
+  /* ---------- Let's Go, Let's Play ---------- */
+  var PAW = "#a8703c", PAD = "#e3a873", LIME = "#a6ee3a";
+  function budHead(o) {
+    return C(-66, -50, 27, PAW) + C(-66, -50, 13, PAD, NO) + C(66, -50, 27, PAW) + C(66, -50, 13, PAD, NO) + E(0, 0, 92, 80, PAW) + eyes(0, -14, 36, 17, o.eyes || ["shut"], PAW) +
+      E(0, 22, 44, 32, "#f0c796", NO) + mouth(0, 26, o.mw || 18, o.mouth || "open") + E(0, 4, 18, 13, INK, NO) + E(-5, 0, 5, 3, "#fff", NO) + blush(0, 14, 64, 12) +
+      P("M-44 -70C-36 -130 26 -146 78 -112Q104 -92 108 -64Q84 -88 44 -66Z", "#35c6c0") + line("M-14 -106L0 -82M22 -120L33 -84M58 -108L62 -88", "#fff", 8) + R(-52, -84, 104, 22, 11, "#fff", 'stroke-width="6"') + C(108, -60, 15, "#fff", 'stroke-width="6"');
+  }
+  // bed on wheels with Bud in it; head = {x, y, r}, bl = blanket color or "none", behind / top = extra drawings under / over Bud
+  function bed(o) {
+    var h = o.head || { x: -92, y: -168, r: -8 }, w = "#d98f45", sit = o.sit;
+    function wheel(x) { return C(x, -20, 22, "#ff6b6b") + g(line("M" + x + " -38V-2M" + (x - 18) + " -20H" + (x + 18), INK, 5), "", o.roll ? "art-spin" : "") + C(x, -20, 6, "#ffd426", 'stroke-width="4"'); }
+    function foot(x, y) { return E(x, y, 22, 30, PAW) + E(x, y + 4, 11, 14, PAD, NO); }
+    return wheel(-140) + wheel(140) + R(-208, -206, 36, 170, 14, w) + C(-190, -212, 16, "#ffd426") + P("M-180 -112Q0 -124 178 -112V-70H-180Z", "#fff6df") + R(-186, -78, 372, 34, 10, w) + R(170, -150, 34, 116, 14, w) + C(187, -156, 15, "#ffd426") +
+      (o.pillow === 0 ? "" : put(P("M-76 -24Q0 -40 76 -24Q88 0 76 26Q0 40 -76 26Q-88 0 -76 -24Z", "#fff"), -108, -130, 1, -6)) + (o.behind || "") +
+      (sit ? P("M-110 -84C-124 -190 10 -230 34 -100Z", PAW) : E(20, -132, 108, 64, PAW)) + foot(150, -138) + foot(112, -142) +
+      (o.bl === "none" ? "" : P((sit ? "M-112 -100C-60 -150 40 -160 120 -120" : "M-34 -110C-40 -214 92 -230 132 -124") + "L178 -112V-62Q160 -48 142 -62T106 -62T70 -62T34 -62T-2 -62T-38 -62" + (sit ? "T-74 -62T-112 -62Z" : "Z"), o.bl || "#6f7bf7") +
+        (o.bl ? "" : [[10, -104], [58, -88], [112, -98], [64, -140], [18, -152]].map(function (p) { return sit && p[1] < -130 ? "" : star(p[0], p[1], 12, "#ffe066", 1); }).join(""))) +
+      put(budHead(o), h.x, h.y, 1, h.r, 0, o.still ? "" : "art-breathe") + (o.top || "");
+  }
+  function bubble(x, y, r) { return g(C(x, y, r, "#d7f4ff", 'stroke-width="5" fill-opacity=".85"') + line("M" + (x - r * .5) + " " + (y - r * .2) + "q" + r * .1 + " " + -r * .35 + " " + r * .45 + " " + -r * .4, "#fff", 5), "", "art-puff"); }
+  // Dash faces right; st = [eye1 x, y, eye2 x, y], b1 and b2 = the bends of the two stalks
+  function dash(o) {
+    var c = LIME, q = o.st || [54, -196, 120, -196], e = o.eyes || [], r = o.er || 23, knot = "M42 -116L14 -138M42 -112L12 -112";
+    function ball(i) { return (/shut|happy/.test(e[0]) ? C(q[i], q[i + 1], r, c, 'stroke-width="5"') : "") + eye(q[i], q[i + 1], /shut|happy/.test(e[0]) ? r * .6 : r, e[0], e[1], e[2], c); }
+    return line(knot, INK, 18) + line(knot, "#f03e3e", 7) + tube("M68 -118Q" + (o.b1 || (q[0] + 8) + " " + (q[1] + 40)) + " " + q[0] + " " + q[1], c, 10) + (o.b2over ? "" : tube("M98 -118Q" + (o.b2 || (q[2] - 8) + " " + (q[3] + 40)) + " " + q[2] + " " + q[3], c, 10)) +
+      P("M-112 0Q-150 -2 -124 -18Q-70 -40 -20 -38L30 -40C30 -70 34 -90 46 -108Q84 -138 122 -108C136 -80 122 -44 112 -24Q104 0 74 0Z", c) + C(-32, -78, 66, "#ff8f3f") +
+      line("M-32 -78q14 -14 20 4t-26 18t-20 -38t48 -14t20 54", INK, 6) + P("M40 -100Q82 -134 126 -100L128 -116Q84 -152 42 -116Z", "#f03e3e", 'stroke-width="6"') + blush(84, -72, 36, 9) + mouth(86, -80, o.mw || 20, o.mouth) +
+      (o.b2over ? tube("M98 -124Q" + o.b2 + " " + q[2] + " " + q[3], c, 10) : "") + ball(0) + ball(2);
+  }
+  function hills(v, ground, c) {
+    var sky = ["#8edcff", "#ffe08a", "#b8f0ff", "#ffc9de", "#a5d8ff"][v % 5], s = R(-10, -10, 820, 520, 0, sky, NO);
+    s += C(v % 2 ? 100 : 704, 88, 46, "#fff6b8", NO) + cloud(v % 2 ? 610 : 160, 90, .9) + cloud(v % 2 ? 330 : 520, 60, .55);
+    return s + P("M-20 340Q140 230 320 300T660 270T820 300V520H-20Z", "#8fe0a0", NO) + P(ground || "M-20 400Q200 330 420 372T820 366V520H-20Z", c || "#43bf52");
+  }
+  function tufts(a) { return line(a.map(function (p) { var m = "M" + p[0] + " " + p[1]; return m + "l-9 -20" + m + "l2 -26" + m + "l12 -18"; }).join(""), "#1f8a36", 6); }
+  function daisy(x, y, k, c) { for (var s = line("M0 60V0", "#1f8a36", 8), i = 0; i < 6; i++) s += g(E(0, -17, 9, 14, c || "#fff", 'stroke-width="4"'), "rotate(" + i * 60 + ")"); return put(s + C(0, 0, 9, "#ffd426", 'stroke-width="4"'), x, y, k); }
+  function megaphone(x, y, r, k) { return put(P("M0 -12L92 -46V46L0 12Z", "#fff") + line("M30 -20V20M62 -32V32", "#f03e3e", 8) + E(92, 0, 14, 46, "#ffe3a0"), x, y, k, r); }
+  var GO = [
+    function () { return hills(0, "M-20 480Q160 360 400 372T820 480V520H-20Z") + tufts([[130, 452], [690, 460], [640, 430]]) + shadow(400, 416, 230) + put(bed({ mouth: "open", mw: 24 }), 400, 416, 1.28) + daisy(70, 420, .9) + daisy(738, 420, .9, "#ffb3d1"); },
+    function () { return hills(1) + shadow(400, 446, 190) + put(bed({ mouth: "open" }), 400, 446, 1) + line("M490 246V226M454 242V216M526 250V228", "#fff", 8) + put(dash({ eyes: ["wide", -.4, .7], mouth: "shout", mw: 19 }), 530, 204, .8, -5, 0, "art-hop") + rays(652, 124, 10, 40, 4, -50, 40); },
+    function () { return hills(2) + shadow(330, 448, 220) + put(bed({ sit: 1, head: { x: -46, y: -246, r: 4 }, eyes: ["wink", .8, 0, "mad"], mouth: "frown", still: 1, top: arm([6, -164, 190, -216, -.1], PAW, 34) + E(196, -218, 28, 24, PAW) + line("M212 -224H252", INK, 27) + line("M206 -224H252", PAW, 14) }), 330, 446, 1.14) +
+      put(dash({ eyes: ["half", -.6, -.2], mouth: "frown", st: [36, -150, 138, -144], b1: "52 -190", b2: "122 -190" }), 682, 448, .8, 0, 1) + puff(136, 170, .46) + puff(82, 146, .3); },
+    function () { var pil = put(P("M-96 -30Q0 -56 96 -30Q112 4 100 34Q50 6 0 12Q-50 6 -100 34Q-112 4 -96 -30Z", "#fff"), -92, -226, 1, -8) + E(-168, -184, 24, 30, PAW) + E(-12, -204, 24, 30, PAW);
+      return hills(3) + shadow(400, 448, 200) + put(bed({ eyes: ["shut", 0, 0, "mad"], mouth: "frown", still: 1, pillow: 0, top: pil }), 400, 446, 1.02) +
+      line("M452 200A120 92 0 0 1 476 62M716 72A120 92 0 0 1 710 210M432 146A120 92 0 0 1 440 112M742 150A120 92 0 0 0 736 110", "#fff", 10) + put(dash({ eyes: ["happy"], mouth: "open", mw: 22, st: [50, -166, 122, -166] }), 596, 62, .8, 176, 0, "art-wig"); },
+    function () { return hills(4) + shadow(300, 446, 220) + put(bed({ mouth: "smug", behind: tube("M-118 -120L-196 -190L-150 -232", PAW, 30) + tube("M-40 -130L26 -206L-34 -236", PAW, 30) }), 300, 444, 1.16) +
+      shadow(650, 450, 100) + put(dash({ eyes: ["shut"], mouth: "wavy", st: [40, -186, 88, -112], b2: "196 -230", b2over: 1 }), 660, 448, .98, 0, 1) + rays(566, 336, 34, 58, 3, 160, 220, "#fff"); },
+    function () { return hills(0, "M-20 226Q200 206 330 238Q470 290 560 370Q660 430 820 428V520H-20Z") + P("M390 264Q520 330 590 420L640 520H520Q480 400 360 290Z", "#f2d49b", NO) + tufts([[300, 320], [430, 440], [90, 330], [200, 430]]) + flag(632, 440, .95) +
+      put(bed({ eyes: ["wink", 1, .3], mouth: "flat", still: 1 }), 138, 234, .6) + put(dash({ eyes: ["open", .9, .5], mouth: "open", st: [60, -176, 206, -134], b2: "130 -176" }), 356, 262, .86, 8); },
+    function () { return hills(1, "M-20 350Q300 330 820 350V520H-20Z") + line("M262 356L226 500", "#fff", 16) + shadow(566, 444, 200) + put(bed({ mouth: "smile" }), 566, 442, 1) + bubble(506, 296, 27) +
+      put(dash({ eyes: ["open", .8, 0, "mad"], mouth: "o", st: [40, -190, 104, -200] }), 130, 450, .92) + megaphone(222, 378, -8, .88) + rays(310, 366, 14, 40, 3, -42, 22); },
+    function () { var cape = P("M120 -130C120 -220 50 -276 -40 -290C-110 -300 -160 -340 -240 -318Q-214 -278 -236 -238C-170 -230 -120 -250 -60 -230L-20 -120Z", "#6f7bf7");
+      return hills(2, "M-20 170Q120 150 220 190Q420 290 560 400Q680 470 820 476V520H-20Z") + tufts([[110, 300], [250, 380], [380, 470]]) + put(bed({ roll: 1, mouth: "open", still: 1, behind: cape }), 486, 352, .86, 33) +
+      line("M160 250L90 208M250 330L150 270M300 400L220 356", "#fff", 10) + put(dash({ eyes: ["wide", .6, .3], mouth: "shout", mw: 16, st: [44, -200, 120, -204] }), 102, 170, .68); },
+    function () { return hills(3, "M-20 280Q240 290 420 360Q620 440 820 450V520H-20Z") + line("M240 160H370M200 210H340M262 110H400", "#fff", 10) + put(bed({ roll: 1, mouth: "open", mw: 22 }), 574, 382, .9, 14) + line("M420 420H330M440 452H380", "#fff", 10) +
+      put(dash({ eyes: ["wide", 1, -.2], mouth: "o", mw: 26, er: 30, st: [112, -242, 180, -208], b1: "64 -190", b2: "118 -150" }), 150, 462, 1) + puff(60, 462, .6) + puff(250, 476, .45); },
+    function () { return hills(4) + shadow(330, 446, 220) + put(R(-6, -330, 12, 330, 5, "#f4d9ae", 'stroke-width="6"') + C(0, -336, 12, "#ffd426", 'stroke-width="6"'), 440, 380, 1, 22) +
+      put(bed({ bl: "#f03e3e", mouth: "smile", top: cup(76, -88, 1.05, 6) + arm([-6, -104, 58, -100, -.2], PAW, 28) + arm([146, -108, 96, -132, .2], PAW, 28) }), 310, 444, 1.18) +
+      put(dash({ eyes: ["swirl"], mouth: "wavy", st: [34, -150, 128, -134], b1: "50 -190", b2: "130 -180" }), 664, 454, .92, 0, 1) + star(572, 250, 15) + star(640, 214, 18) + star(712, 244, 15) + star(120, 70, 20) + star(420, 60, 18); }
+  ];
+
+  /* ---------- Colors Gone Wild ---------- */
+  var WAX = { red: ["#fa3e3e", "#b51a26"], blue: ["#3b8dff", "#1b5bc4"], green: ["#3ccb4c", "#1c8a34"], yellow: ["#ffdc1f", "#e0a500"], orange: ["#ff9020", "#d65f00"], purple: ["#a352f0", "#6d28b8"], pink: ["#ff8cc6", "#e0509a"], black: ["#4a4453", "#2c2633"], brown: ["#9c5f33", "#6b3c1b"], white: ["#ffffff", "#cfd6e2"] };
+  var SIZE = { brown: [124, 150], black: [102, 196], orange: [80, 138], pink: [78, 138] };
+  var BR = WAX.brown[0], PU = WAX.purple[0], GR = WAX.green[0];
+  // a = hands [lx, ly, rx, ry] or 0, b = elbow bend, l = feet, dip = paint below the waist, mess = paint splashed all over, over = drawn under the face
+  function crayon(name, o) {
+    var c = WAX[name][0], d = WAX[name][1], w = (SIZE[name] || [88])[0], h = (SIZE[name] || [0, 178])[1], b = -38, t = b - h, x = w / 2, f = b - h * (o.dip ? .67 : .6), a = o.a || [-x - 30, b - h * .16, x + 30, b - h * .16], l = o.l || [-x * .5, -6, x * .5, -6], lc = o.dip || o.mess || c, sh = b - h * (o.dip ? .47 : .27), s;
+    s = arm([-x * .5, b - 8, l[0], l[1]], lc, 15) + arm([x * .5, b - 8, l[2], l[3]], lc, 15) + E(l[0] - 5, l[1], 20, 11, lc, 'stroke-width="6"') + E(l[2] + 5, l[3], 20, 11, lc, 'stroke-width="6"') +
+      P("M" + -x * .62 + " " + t + "L" + -x * .26 + " " + (t - 46) + "Q0 " + (t - 62) + " " + x * .26 + " " + (t - 46) + "L" + x * .62 + " " + t + "Z", c) + R(-x, t, w, h, 13, c) +
+      R(-x, t + 14, w, 15, 0, d, 'stroke-width="4"') + R(-x, b - 30, w, 15, 0, d, 'stroke-width="4"');
+    if (o.dip) s += P("M" + -x + " " + (b - h * .36) + "q" + w * .125 + " 22 " + w * .25 + " 0t" + w * .25 + " 0t" + w * .25 + " 0t" + w * .25 + " 0V" + (b - 12) + "Q" + x + " " + b + " " + (x - 12) + " " + b + "H" + (12 - x) + "Q" + -x + " " + b + " " + -x + " " + (b - 12) + "Z", o.dip, 'stroke-width="5"');
+    if (o.mess) s += P("M" + -x + " " + (t + h * .16) + "Q" + -x * .5 + " " + (t + h * .34) + " " + -x * .2 + " " + (t + h * .12) + "T" + x + " " + (t + h * .2) + "V" + (b - 12) + "Q" + x + " " + b + " " + (x - 12) + " " + b + "H" + x * .2 + "Q" + x * .1 + " " + (b - h * .2) + " " + -x * .35 + " " + (b - h * .14) + "T" + -x + " " + (b - h * .22) + "Z", o.mess, 'stroke-width="5"');
+    s += (o.over || "") + (name === "black" && !o.mess ? E(0, f + 10, x * .8, h * .24, "#8d8499", NO) : "") + eyes(0, f, w * .22, o.er || 15, o.eyes, o.mess || c) + mouth(0, f + 27, o.mw || w * .17, o.mouth);
+    if (name === "pink" || name === "yellow") s += line("M" + (-w * .22 - 13) + " " + (f - 12) + "l-9 -7M" + (w * .22 + 13) + " " + (f - 12) + "l9 -7", INK, 4);
+    if (name === "purple") s += P("M-46 " + (t - 18) + "Q-50 " + (t - 62) + " 10 " + (t - 60) + "Q58 " + (t - 54) + " 44 " + (t - 18) + "Q0 " + (t - 2) + " -46 " + (t - 18) + "Z", "#ff5c8a", 'stroke-width="6"') + line("M4 " + (t - 60) + "v-12", INK, 7);
+    if (name === "pink") s += put(P("M0 0Q-28 -24 -30 0Q-28 24 0 0Q28 -24 30 0Q28 24 0 0Z", "#fff", 'stroke-width="5"'), 0, t - 4, .9);
+    c = o.mess || c;
+    return s + (o.a === 0 ? "" : arm([-x + 12, sh, a[0], a[1], o.b], c, 14, 13) + arm([x - 12, sh, a[2], a[3], -(o.b || 0)], c, 14, 13));
+  }
+  // Brown asleep on his back, head to the left
+  function napping(x, y, k) { return put(crayon("brown", { eyes: ["shut"], mouth: "o", a: [-78, -66, 78, -66], l: [-34, 2, 34, 2], mw: 18 }), x, y, k, -90, 0, "art-breathe"); }
+  function boxFront(x, y, w, h) {   // the crayon box seen from the front
+    for (var d = "M" + x + " " + (y + h * .62), i = 0, n = 8; i < n; i++) d += "l" + w / n / 2 + " " + -h * .26 + "l" + w / n / 2 + " " + h * .26;
+    return P("M" + x + " " + y + "H" + (x + w) + "V" + (y + h) + "H" + x + "Z", "#ffc21a") + P(d + "V" + (y + h * .86) + "H" + x + "Z", "#17a398", 'stroke-width="5"');
+  }
+  function desk(v, paper) {
+    var s = R(-10, -10, 820, 520, 0, ["#bfe6ff", "#ffe1c2", "#d9f5c9", "#e6dbff", "#ffd5e5"][v % 5], NO), i;
+    for (i = 0; i < 9; i++) s += C(50 + i * 92, i % 2 ? 60 : 130, 13, "#fff", NO + ' opacity=".6"');
+    return s + P("M-20 330H820V520H-20Z", "#e0a15c") + line("M60 486H230M560 350H740M600 490H700", "#c07f3c", 6) + (paper === 0 ? "" : P("M150 346L660 340L752 488L52 492Z", "#fff", 'stroke-width="6"'));
+  }
+  // legs = replaces both feet (Frog on one foot)
+  function frog(o) {
+    var c = "#57c93c", a = o.a || [-92, -20, 92, -20];
+    return (o.legs || E(-64, -22, 38, 26, c) + E(64, -22, 38, 26, c) + E(-64, -5, 34, 11, c, 'stroke-width="6"') + E(64, -5, 34, 11, c, 'stroke-width="6"')) +
+      C(-38, -146, 29, c) + C(38, -146, 29, c) + P("M-72 -8C-92 -70 -100 -146 0 -146C100 -146 92 -70 72 -8Q0 10 -72 -8Z", c) + E(0, -32, 48, 30, "#d8f7a6", NO) + C(-38, -146, 25, c, NO) + C(38, -146, 25, c, NO) + eyes(0, -148, 38, 20, o.eyes, c) +
+      blush(0, -100, 64, 11) + mouth(0, -104, o.mw || 46, o.mouth) + arm([-58, -74, a[0], a[1], .25], c, 16, 12) + arm([58, -74, a[2], a[3], -.25], c, 16, 12);
+  }
+  function pig(o) {
+    var c = o.c || "#ffa6c4", d = o.d || "#ff7aa8", a = o.a || [-94, -60, 94, -60], tail = "M78 -70q30 -6 22 -24t-20 4t26 10";
+    return line(tail, INK, 15) + line(tail, c, 5) + R(-50, -34, 34, 34, 10, d) + R(16, -34, 34, 34, 10, d) + P("M-58 -158L-82 -206L-18 -184Z", d) + P("M58 -158L82 -206L18 -184Z", d) +
+      E(0, -102, 90, 86, c) + (o.bib ? P("M-52 -62Q0 -30 52 -62L58 -20Q0 10 -58 -20Z", "#fff", 'stroke-width="6"') + C(0, -26, 9, "#f03e3e", NO) + C(-28, -30, 6, "#f03e3e", NO) + C(28, -30, 6, "#f03e3e", NO) : "") + eyes(0, -136, 36, 18, o.eyes, c) + blush(0, -100, 62, 13) + mouth(0, -82, o.mw || 24, o.mouth || "open") + E(0, -102, 30, 21, d, 'stroke-width="6"') +
+      E(-10, -102, 5, 8, INK, NO) + E(10, -102, 5, 8, INK, NO) + arm([-66, -82, a[0], a[1], .2], c, 18, 13) + arm([66, -82, a[2], a[3], -.2], c, 18, 13);
+  }
+  function duck(x, y, k) { return put(line("M-14 0v-8M14 0v-8", "#ff8a00", 9) + P("M-74 -62Q-58 -50 -40 -50Q-20 -60 0 -60Q62 -62 54 -26Q40 0 -6 -2Q-66 -4 -74 -62Z", "#ffe14d") + P("M62 -92Q98 -100 104 -86Q96 -78 104 -68Q82 -60 60 -72Z", "#ff8a00") + C(34, -84, 36, "#ffe14d") + eye(44, -94, 11, "open", .4, 0) + P("M-36 -40Q-8 -48 8 -30Q-14 -8 -36 -40Z", "#ffc81a", 'stroke-width="5"') + line("M28 -119q-6 -14 6 -18M36 -120q4 -10 14 -10", INK, 5), x, y, k, 0, 0, "art-rock"); }
+  var COLORS = [
+    function () { return desk(0, 0) + P("M196 320L216 196H584L604 320Z", "#e09a10") + put(crayon("blue", { eyes: ["open", .7, -.8, "mad"], mouth: "frown", a: 0 }), 282, 412, 1.02, -5) + put(crayon("yellow", { eyes: ["open", -.7, -.8, "mad"], mouth: "frown", a: 0 }), 518, 412, 1.02, 5) +
+      boxFront(186, 312, 428, 152) + put(crayon("red", { eyes: ["half", .1, .3, "mad"], mouth: "grin", mw: 22, er: 17, a: [-46, -86, 46, -86], b: .9 }), 400, 322, .98, 0, 0, "art-breathe") + star(240, 70, 18) + star(566, 66, 20); },
+    function () { return desk(1) + line("M190 470q30 -22 50 -2t54 -6M470 478q30 -14 60 0", GR, 9) + put(frog({ eyes: ["happy"], mouth: "open", mw: 40, a: [-92, -20, 50, -34] }), 262, 462, 1.28) + shadow(440, 460, 70) + put(crayon("green", { eyes: ["open", .7, .1, "up"], mouth: "grin", a: [-96, -88, 60, -70] }), 432, 458, 1.22, -4) +
+      heart(160, 130, .8) + shadow(654, 462, 60) + put(crayon("orange", { eyes: ["half", -.9, 0, "mad"], mouth: "frown", a: [26, -72, -26, -72], b: .3 }), 654, 460, 1.02); },
+    function () { return desk(2) + shadow(250, 454, 80) + put(crayon("yellow", { eyes: ["tight"], mouth: "shout", mw: 25, a: [-84, -176, 84, -176] }), 250, 452, 1.14) + duck(248, 160, .86) + rays(250, 336, 84, 112, 3, -6, 34) + rays(250, 336, 84, 112, 3, 146, 186) +
+      shadow(566, 462, 170) + napping(694, 392, 1.1) + bubble(604, 352, 21) + line("M120 486q40 -14 70 0M620 484q30 -10 60 0", "#ffc400", 9); },
+    function () { return desk(4, 0) + P("M250 112H560L574 440H236Z", "#fff") + P("M530 112l30 0l2 34Z", "#dfe6f2", 'stroke-width="5"') + shadow(140, 452, 70) + put(crayon("white", { eyes: ["happy"], mouth: "open", mw: 20, a: [-60, -90, 96, -196] }), 140, 450, 1.14, 0, 0, "art-rock") +
+      shadow(672, 452, 80) + put(crayon("black", { eyes: ["tight"], mouth: "wavy", a: [-118, -158, 62, -90] }), 664, 450, 1.16, -5) + line("M528 268L528 330", INK, 22) + line("M528 268L528 328", "#ff5c5c", 10) + C(500, 210, 58, "#d5f3ff", 'stroke-width="22"') + C(500, 210, 58, "#d5f3ff", 'stroke="#ffb000" stroke-width="9"') + line("M468 200q6 -24 30 -28", "#fff", 8) +
+      shadow(400, 486, 100) + napping(472, 444, .62); },
+    function () { return desk(3) + put(pig({ c: PU, d: "#c48bff", eyes: ["open"], mouth: "grin", mw: 34, a: [-78, -34, 78, -34] }), 378, 474, 1.5) + crown(378, 196, 1.2) + shadow(134, 470, 70) + put(crayon("purple", { eyes: ["shut"], mouth: "smile", a: [-96, -150, 40, -70] }), 128, 468, .96, 16) +
+      shadow(650, 474, 110) + put(crayon("green", { eyes: ["wide", -.6, -.2, "up"], mouth: "shout", mw: 13, a: [-30, -124, 30, -124], b: .6 }), 720, 464, .98, 3) + put(crayon("pink", { eyes: ["wide", -.6, -.2, "up"], mouth: "shout", mw: 12, a: [-28, -98, 28, -98], b: .6 }), 600, 480, .98, -3); },
+    function () { return desk(0) + shadow(380, 462, 150) + P("M356 400L392 344L428 400L440 452H344Z", "#ff9ec4") + put(R(-232, -13, 464, 26, 5, "#ffe08a") + line("M-200 -13v12M-168 -13v8M-136 -13v12M-104 -13v8M-72 -13v12M-40 -13v8M-8 -13v12M24 -13v8M56 -13v12M88 -13v8M120 -13v12M152 -13v8M184 -13v12", INK, 4), 388, 340, 1, -22) +
+      put(crayon("pink", { eyes: ["open", .5, 0, "mad"], mouth: "grin", a: [-66, -126, 66, -126], l: [-22, -6, 24, -14] }), 196, 412, .96, -4) + rays(176, 430, 40, 66, 3, 150, 210) + shadow(638, 470, 70) + put(crayon("white", { eyes: ["wide", 0, -1], mouth: "wavy", a: [-84, -150, 84, -150] }), 640, 468, 1.02) +
+      line("M566 200Q520 60 420 72Q330 88 300 190", "#fff", 8, 'stroke-dasharray="4 22"') + put(crayon("orange", { eyes: ["wide", 0, .6], mouth: "shout", mw: 14, a: [-84, -130, 84, -130], l: [-74, -66, 74, -66] }), 640, 264, .88, 8) + star(548, 244, 24) + star(734, 250, 22) + star(744, 186, 14); },
+    function () { return desk(1) + napping(252, 404, .98) + bubble(170, 368, 19) + line("M120 150Q150 90 220 70M90 220Q100 170 124 160", "#fff", 10) + put(crayon("black", { eyes: ["wide", .6, .4], mouth: "shout", mw: 19, a: [-120, -160, 118, -196], l: [-64, -10, 24, 6] }), 256, 352, 1.06, 38) +
+      put(crayon("purple", { eyes: ["wide", 0, .5], mouth: "wavy", a: [-84, -150, 84, -150], l: [-44, 8, 52, 0] }), 548, 196, .84, 142) + put(crayon("orange", { eyes: ["happy"], mouth: "open", a: [-80, -120, 80, -120], l: [-44, 6, 48, 2] }), 654, 462, .98, 22) + line("M620 130Q700 150 716 220M668 100Q742 126 760 196", "#fff", 10) + star(484, 70, 20) + star(610, 56, 16); },
+    function () { var m = "M44 -62V-196Q44 -216 24 -212Q10 -200 -4 -206Q6 -180 -12 -168Q-34 -160 -18 -138Q-2 -128 -16 -108Q-20 -84 4 -84Q16 -60 44 -62Z", over = P(m, GR, 'stroke-width="5"');
+      return desk(2) + shadow(400, 462, 260) + splat(400, 222, 2.15, GR, 12) + put(crayon("blue", { eyes: ["wide", .7, 0], mouth: "o", mw: 18, a: [-76, -40, 10, -40], l: [-46, -6, 0, 2], over: over }), 292, 458, 1.22, 12) +
+      put(crayon("yellow", { eyes: ["wide", -.7, 0], mouth: "o", mw: 18, a: [-10, -40, 76, -40], l: [0, 2, 46, -6], over: g(over, "scale(-1 1)") }), 508, 458, 1.22, -12) +
+      splat(400, 372, .5, GR, 40) + drops([[150, 120, 1.5, -40], [652, 118, 1.5, 40], [110, 250, 1.1, -70], [690, 246, 1.1, 70]], GR) + star(92, 60, 16) + star(716, 60, 16); },
+    function () { return desk(3) + P("M60 430C40 372 190 372 260 380C360 340 520 360 560 378C680 366 776 396 740 440C700 500 520 478 430 492C300 506 90 500 60 430Z", PU) + E(180, 420, 44, 10, "#c48bff", NO) + E(640, 420, 40, 9, "#c48bff", NO) + E(420, 468, 60, 9, "#c48bff", NO) +
+      put(crayon("red", { dip: PU, eyes: ["wide", .5, .9, "up"], mouth: "open", mw: 13, a: [-80, -156, 76, -128], l: [-58, -10, 26, -4] }), 272, 456, 1.24, -14) + put(crayon("blue", { dip: PU, eyes: ["wide", -.5, .9, "up"], mouth: "o", mw: 17, a: [-76, -128, 80, -156], l: [-26, -4, 58, -10] }), 524, 456, 1.24, 14) +
+      drops([[62, 346, 1.3, -30], [90, 270, 1, -40], [744, 342, 1.3, 30], [712, 262, 1, 40], [398, 330, 1.2]], PU) + line("M120 372Q90 340 100 320M690 370Q716 340 706 318", "#fff", 8); },
+    function () { return desk(4, 0) + P("M60 466C80 420 260 440 400 432C560 440 730 424 748 466C700 500 120 504 60 466Z", BR) + P("M262 104Q400 60 538 104L556 452H244Z", "#ffc21a") + line("M280 132L306 108L332 132L358 108L384 132L410 108L436 132L462 108L488 132L514 108L524 124", "#17a398", 12) + R(222, 318, 46, 138, 12, "#e09a10") + R(532, 318, 46, 138, 12, "#e09a10") + R(250, 408, 300, 48, 10, "#17a398") +
+      put(crayon("pink", { mess: BR, eyes: ["open", .7, -.4], mouth: "open", a: [-34, -50, 64, -150] }), 76, 472, 1, -5) + put(crayon("white", { mess: BR, eyes: ["wide", .6, -.2], mouth: "wavy", a: [-60, -60, 50, -60] }), 178, 484, .92, 3) +
+      put(crayon("black", { mess: BR, eyes: ["wide", -.6, -.2], mouth: "o", mw: 18, a: [-56, -60, 60, -60] }), 634, 484, .9, -3) + put(crayon("orange", { mess: BR, eyes: ["open", -.7, -.4], mouth: "open", a: [-64, -150, 34, -50] }), 728, 474, 1, 5) +
+      put(crayon("brown", { eyes: ["half", 0, .3, "up"], mouth: "smug", mw: 26, er: 18, a: [-112, -70, 112, -70], l: [-38, 4, 38, 4] }), 400, 440, 1.28) + crown(400, 142, 1.25, 4) + drops([[238, 60, 1.2, -20], [570, 60, 1.2, 20]], BR) + star(120, 90, 18) + star(690, 90, 18); }
+  ];
+
+  /* ---------- Tiny Words, Big Fun ---------- */
+  var RED = "#ff5a3c", MUD = "#8a5a35", CHIP = "#5b3218", DOUGH = "#e2a457";
+  function antHead(o) {   // f = tips of the two feelers
+    var f = o.f || [-40, -100, 40, -100], c = RED;
+    return tube("M-20 -42Q-22 -74 " + f[0] + " " + f[1], c, 5) + tube("M20 -42Q22 -74 " + f[2] + " " + f[3], c, 5) + C(f[0], f[1], 10, "#ffd426", 'stroke-width="5"') + C(f[2], f[3], 10, "#ffd426", 'stroke-width="5"') +
+      E(0, 0, 64, 54, c) + (o.mud ? P("M-58 -18Q-30 -10 -22 -30T22 -48Q-30 -60 -54 -28ZM30 44Q36 22 58 14Q52 38 30 44Z", MUD, NO) : "") + blush(0, 14, 46, 11) + eyes(0, -8, 26, 20, o.eyes, c) + (o.mouth === 0 ? "" : mouth(0, 24, o.mw || 20, o.mouth));
+  }
+  function ant(o) {   // foot = replaces the right shoe
+    var c = RED, a = o.a || [-64, -60, 64, -60], l = o.l || [-26, -4, 26, -4];
+    return tube("M-14 -72L-46 -54", c, 8) + tube("M14 -72L46 -54", c, 8) + E(-36, -44, 40, 30, c) + (o.mud ? E(-44, -52, 20, 12, MUD, NO) : "") + arm([-8, -48, l[0], l[1]], c, 11) + arm([10, -48, l[2], l[3]], c, 11) + E(l[0] - 5, l[1], 18, 9, c, 'stroke-width="6"') + (o.foot || E(l[2] + 5, l[3], 18, 9, c, 'stroke-width="6"')) +
+      (o.full ? E(2, -64, 42, 40, c) : E(0, -72, 27, 36, c)) + arm([-14, -84, a[0], a[1], o.b], c, 11, 10) + arm([14, -84, a[2], a[3], -(o.b || 0)], c, 11, 10) + put(antHead(o), 0, -142, 1, o.hr || 0);
+  }
+  var VIOLET = "#8a66ac";
+  function dotHead(o) {
+    var h = VIOLET;
+    return tube("M-16 -178Q-20 -204 -34 -214", h, 5) + tube("M16 -178Q20 -204 34 -214", h, 5) + C(-36, -216, 9, "#ffd426", 'stroke-width="5"') + C(36, -216, 9, "#ffd426", 'stroke-width="5"') + E(0, -142, 58, 46, h) + blush(0, -122, 42, 9) +
+      C(-26, -148, 25, "#fff", 'stroke-width="13"') + C(26, -148, 25, "#fff", 'stroke-width="13"') + C(-26, -148, 25, "#fff", 'stroke="#ffd426" stroke-width="6"') + C(26, -148, 25, "#fff", 'stroke="#ffd426" stroke-width="6"') + eyes(0, -148, 26, 14, o.eyes) + mouth(0, -114, o.mw || 16, o.mouth || "open");
+  }
+  function dot(o) {
+    var c = "#e8203a", h = VIOLET, a = o.a || [-84, -56, 84, -56], l = o.l || [-30, -2, 30, -2];
+    function pair(x, y, r) { return C(-x, y, r, INK, NO) + C(x, y, r, INK, NO); }
+    return (o.fly ? g(E(-70, -110, 58, 26, "#dff5ff", 'stroke-width="6" transform="rotate(28 -70 -110)"') + E(70, -110, 58, 26, "#dff5ff", 'stroke-width="6" transform="rotate(-28 70 -110)"'), "", "art-flap") : "") +
+      arm([-26, -26, l[0], l[1]], h, 10) + arm([26, -26, l[2], l[3]], h, 10) + E(l[0] - 5, l[1], 17, 9, "#ffd426", 'stroke-width="6"') + E(l[2] + 5, l[3], 17, 9, "#ffd426", 'stroke-width="6"') +
+      E(0, -66, 70, 58, c) + line("M0 -120V-10", INK, 6) + pair(38, -82, 12) + pair(46, -48, 10) + pair(20, -34, 8) +
+      dotHead(o) +
+      arm([-50, -84, a[0], a[1], o.b], h, 10, 10) + arm([50, -84, a[2], a[3], -(o.b || 0)], h, 10, 10);
+  }
+  function chip(x, y, k, r) { return put(P("M-16 4Q-14 -16 2 -14T17 4Q12 16 -2 14T-16 4Z", CHIP, 'stroke-width="5"'), Math.round(x), Math.round(y), k, r); }
+  var CHIPS = [[-.5, -.45], [.1, -.62], [.55, -.3], [-.1, -.12], [-.66, .12], [.36, .2], [-.28, .42], [.14, .62], [.7, .34], [-.2, -.84], [-.58, .58]];
+  function cookie(x, y, r, rot, cls, spots) {
+    for (var d = "M" + r + " 0", i = 0, t = Math.PI / 7; i < 14; i++) d += "Q" + Math.round(Math.cos((i + .5) * t) * r * 1.08) + " " + Math.round(Math.sin((i + .5) * t) * r * 1.08) + " " + Math.round(Math.cos((i + 1) * t) * r) + " " + Math.round(Math.sin((i + 1) * t) * r);
+    return put(P(d + "Z", DOUGH) + line("M" + -r * .8 + " " + -r * .1 + "A" + r * .8 + " " + r * .8 + " 0 0 1 " + -r * .3 + " " + -r * .74, "#f7cf90", 11) + (spots || CHIPS).map(function (p, n) { return chip(p[0] * r, p[1] * r, r / 130, n * 47); }).join(""), x, y, 1, rot, 0, cls);
+  }
+  function grass(v, ground) {   // an ant's view: the grass is as tall as trees
+    var s = R(-10, -10, 820, 520, 0, ["#a7e8ff", "#fff0a8", "#c9f5d9", "#ffd9ec", "#b5dcff"][v % 5], NO), i, x, h;
+    for (i = 0; i < 15; i++) { x = i * 60 - 20; h = 150 + (i * 71 + v * 43) % 130; s += P("M" + x + " 500Q" + (x + 8) + " " + Math.round(420 - h * .6) + " " + (x + (i % 2 ? 46 : -10)) + " " + (420 - h) + "Q" + (x + 46) + " " + (420 - h * .5) + " " + (x + 44) + " 500Z", i % 2 ? "#86dc7a" : "#9fe88e", NO); }
+    return s + P(ground || "M-20 398Q200 368 420 392T820 384V520H-20Z", "#43bf52") + (ground ? "" : tufts([[60, 470], [330, 486], [748, 462]]));
+  }
+  function mushroom(x, y, k) { return put(P("M-34 0Q-24 -50 -32 -104H32Q24 -50 34 0Q0 12 -34 0Z", "#fff3da") + P("M-110 -96Q-100 -176 0 -176T110 -96Q0 -66 -110 -96Z", "#4dabf7") + E(-52, -126, 17, 12, "#fff", NO) + E(8, -148, 20, 12, "#fff", NO) + E(60, -116, 16, 11, "#fff", NO), x, y, k); }
+  var TINY = [
+    function () { return grass(0) + shadow(500, 448, 190) + cookie(506, 240, 200, 8) + daisy(52, 372, 1.4) + shadow(180, 452, 50) + put(ant({ eyes: ["wide", .7, -.4], mouth: "open", mw: 26, a: [-84, -118, 84, -118] }), 180, 450, .9, 0, 0, "art-rock") + star(268, 90, 22) + star(744, 64, 22) + star(300, 180, 14); },
+    function () { return grass(1) + shadow(470, 452, 160) + cookie(470, 314, 138, 20) + put(dot({ eyes: ["open", -.7, .6], mouth: "open", mw: 19, a: [-74, -132, 78, -118], l: [-92, -46, 28, 0] }), 470, 184, .8, 0, 0, "art-rock") + line("M366 172Q350 158 356 138M346 186Q326 168 332 142", "#fff", 7) + rays(540, 78, 12, 36, 3, -50, 20) +
+      shadow(168, 454, 70) + put(ant({ eyes: ["open", .7, -.8], mouth: "wavy", mw: 16, a: [-60, -50, 64, -164], b: -.4, f: [-46, -96, 10, -108] }), 168, 452, 1.1); },
+    function () { return grass(2) + shadow(580, 454, 150) + cookie(574, 292, 158, 12, "art-wig") + line("M400 190Q380 290 402 390M372 220Q356 290 374 360M744 170Q764 220 762 290", "#fff", 9) + star(404, 300, 34, "#ff922b") + line("M330 250Q280 200 220 190M340 400Q280 420 220 400", "#fff", 9) +
+      put(ant({ eyes: ["wide", .6, 0], mouth: "shout", mw: 17, a: [-74, -116, 70, -130], l: [-16, 8, 60, -22], foot: rays(66, -26, 34, 52, 5, -60, 90, "#ff2b2b") + E(68, -26, 26, 19, "#ff2b2b") }), 206, 336, 1.1, -34, 0, "art-bob"); },
+    function () { var plaster = E(34, -6, 28, 18, "#fff", 'stroke-width="6"') + line("M20 -16l22 20M30 -22l18 16", "#ff9dbb", 5);
+      return grass(3) + shadow(590, 452, 150) + cookie(590, 296, 152, -12) + put(dot({ fly: 1, eyes: ["shut"], mouth: "smile", mw: 20, a: [20, -58, -20, -50], b: -.2, l: [-22, 8, 24, 10] }), 196, 264, 1.02, -6, 0, "art-bob") + heart(316, 82, 1) + heart(82, 92, .7) + heart(354, 150, .6) +
+      shadow(374, 458, 60) + put(ant({ eyes: ["half", .8, -.3], mouth: "flat", mw: 16, a: [-48, -50, 50, -52], foot: plaster }), 374, 456, .94); },
+    function () { return grass(4) + P("M70 420C50 366 220 362 300 372C420 346 560 360 620 374C750 370 780 420 730 452C650 500 470 478 380 488C250 500 90 486 70 420Z", MUD) + E(180, 440, 46, 9, "#a8744a", NO) + E(660, 428, 40, 8, "#a8744a", NO) +
+      tube("M560 400Q600 380 618 322", RED, 13) + tube("M530 410Q550 380 552 330", RED, 13) + E(630, 312, 13, 23, RED) + E(560, 320, 13, 23, RED) + E(470, 410, 110, 36, RED) + cookie(438, 262, 134, 30) +
+      put(antHead({ eyes: ["open", .7, -.5], mouth: "grin", mw: 24, f: [-78, -76, -14, -104] }), 240, 356, 1.16, -10) + arm([350, 400, 356, 300, -.2], RED, 14, 13) + arm([520, 406, 526, 306, .2], RED, 14, 13) + drops([[110, 300, 1.5, -30], [160, 230, 1.1, -20], [690, 270, 1.5, 30], [650, 190, 1.1, 20], [60, 350, 1, -50], [740, 340, 1.1, 40]], MUD); },
+    function () { return grass(0) + shadow(620, 452, 150) + cookie(616, 300, 148, 40) + mushroom(206, 460, 1.25) + put(dot({ eyes: ["shut"], mouth: "open", mw: 17, a: [-66, -44, 70, -176], l: [34, -8, -34, -8], b: .1 }), 206, 264, .98) + rays(278, 70, 8, 26, 3, -60, 30) + shadow(430, 460, 60) +
+      put(ant({ mud: 1, eyes: ["half", .8, -.2, "mad"], mouth: "frown", a: [-46, -58, 46, -58] }), 420, 458, 1); },
+    function () { var big = E(0, 22, 64, 58, "#8c1140") + E(0, 54, 40, 22, "#ff7d9c", NO) + P("M-38 -22Q0 -32 38 -22L34 -8Q0 -16 -34 -8Z", "#fff", NO);
+      return grass(1) + shadow(586, 454, 170) + cookie(594, 280, 172, -30) + shadow(304, 456, 80) + put(ant({ eyes: ["tight"], mouth: 0, a: [-80, -102, 50, -46], f: [-96, -78, -50, -112] }), 296, 454, 1.16, 8) + put(big, 322, 306, 1.12, 8, 0, "art-yell") + rays(330, 308, 80, 102, 4, -54, 30) +
+      shadow(108, 456, 60) + put(dot({ eyes: ["tight"], mouth: "wavy", a: [-58, -140, 58, -140], b: -.9 }), 108, 454, .92); },
+    function () { return grass(2, "M-20 190Q160 190 320 290Q520 420 820 470V520H-20Z") + tufts([[80, 300], [200, 360], [330, 450], [120, 440]]) + line("M60 150L200 200M30 200L170 250M130 100L240 140", "#fff", 10) +
+      put(P("M-184 0Q-188 44 0 48T184 0Z", "#b97a34") + E(0, 0, 184, 34, DOUGH) + [[-120, 2], [-60, -14], [-10, 12], [50, -12], [110, 8], [140, -8]].map(function (p) { return E(p[0], p[1], 17, 8, CHIP, 'stroke-width="5"'); }).join(""), 424, 316, 1, 27) +
+      put(dot({ eyes: ["wide", .5, 0], mouth: "shout", mw: 14, a: [60, -100, 92, -70], l: [-50, 10, -20, 14] }), 322, 258, .8, -6) + put(ant({ eyes: ["open", .8, .1], mouth: "grin", mw: 28, a: [-70, -100, 96, -112], l: [-40, -2, 44, 10], f: [-96, -62, -66, -92] }), 448, 318, 1.04, 8, 0, "art-rock") + puff(600, 440, .6) + puff(690, 462, .4) + puff(540, 470, .4); },
+    function () { return grass(3) + shadow(160, 452, 130) + P("M40 450Q30 250 160 246T280 450Z", "#c98d5a") + line("M66 400q16 -8 30 0M80 330q16 -8 30 0M120 290q14 -8 28 0", "#8f5a30", 6) + P("M22 290Q90 170 160 160Q232 170 298 290Q276 276 258 294Q238 276 216 294Q192 276 162 294Q130 276 106 294Q86 276 64 294Q44 276 22 290Z", "#ffd65c") + P("M172 450V392Q172 350 208 350T244 392V450Z", "#4a2b1a") +
+      shadow(410, 458, 160) + cookie(404, 294, 158, 15) + rays(250, 296, 10, 34, 3, 150, 230) + shadow(650, 458, 80) + put(ant({ eyes: ["tight"], mouth: "wavy", mw: 20, a: [-74, -40, -70, -96], l: [34, -4, 84, -4], f: [-30, -104, 40, -100] }), 596, 456, 1.16, -14, 0, "art-rock") + drops([[640, 250, 1.1, 40], [700, 300, 1, 60], [590, 216, .9, 10]], "#7fd4ff") + puff(730, 372, .42); },
+    function () { var door = "M318 460V356Q316 336 334 334Q336 306 362 310Q376 288 398 302Q424 290 434 314Q458 316 456 340Q474 348 470 370V460Z", win = "M520 258Q516 238 534 234Q540 212 562 218Q580 206 594 222Q614 224 612 244Q626 258 612 274Q612 294 590 292Q574 306 558 292Q536 296 534 278Q516 274 520 258Z";
+      return grass(4) + R(500, 44, 46, 100, 6, "#b97a34") + puff(540, 34, .42) + shadow(440, 462, 250) + cookie(436, 262, 208, 0, "", [[-.5, -.55], [.1, -.75], [-.1, -.42], [-.75, -.1], [-.72, .4], [.5, -.62], [.76, .5], [.36, .66], [.34, -.28]]) +
+      P(win, CHIP) + put(arm([44, -120, 100, -176, .1], VIOLET, 10, 10) + dotHead({ eyes: ["happy"] }), 566, 366, .76) + P(door, CHIP) + shadow(352, 464, 60) +
+      put(ant({ full: 1, eyes: ["happy"], mouth: "open", mw: 24, a: [-88, -150, 30, -54] }), 376, 462, 1.1, -10, 0, "art-rock") + [[318, 332], [402, 330], [394, 344], [300, 470], [270, 452], [330, 482], [430, 478]].map(function (p) { return C(p[0], p[1], 5, DOUGH, 'stroke-width="3"'); }).join("") + daisy(116, 392, 1.5) + daisy(176, 420, 1.1, "#ffb3d1") + heart(120, 120, .8) + daisy(724, 400, 1.4, "#ffe066"); }
+  ];
+
+  /* ---------- Silly Questions ---------- */
+  var YEL = "#ffcb2e", SPOT = "#c97128", TUFT = "#8f4a1c";
+  // the "little mop": origin where it joins the tail, hair points up
+  function mop(a) { return put(P("M-12 4C-30 -6 -52 -18 -56 -44Q-42 -38 -38 -42Q-50 -66 -38 -84Q-30 -68 -20 -70Q-22 -96 2 -108Q4 -88 16 -78Q30 -86 40 -98Q48 -74 36 -56Q48 -54 60 -60Q56 -26 12 4Q0 12 -12 4Z", TUFT) + line("M-14 -14Q-26 -28 -28 -44M0 -14Q-2 -44 2 -66M14 -14Q26 -30 28 -50", "#c47a3d", 6), a[0], a[1], a[2], a[3], 0, "art-sway"); }
+  function gusHead(o) {
+    var c = YEL, big = o.mouth === "shout" ? "40 82 66 80Q96 78 98 28Z" : o.mouth === "drop" ? "40 104 72 100Q102 96 98 28Z" : "";
+    return line("M-12 -44L-18 -78M22 -46L26 -80", INK, 20) + line("M-12 -44L-18 -76M22 -46L26 -78", c, 8) + C(-18, -82, 11, SPOT) + C(26, -84, 11, SPOT) + P("M-34 -26Q-84 -52 -92 -24Q-80 0 -32 -6Z", c) + P("M-44 -22Q-70 -34 -78 -24Q-66 -10 -42 -14Z", "#ffa6b9", NO) +
+      P("M-44 -10C-48 -62 46 -66 54 -22C108 -24 122 12 104 32C86 52 20 50 -8 38C-34 30 -42 12 -44 -10Z", c) + C(-24, -4, 8, SPOT, NO) + C(-14, 18, 6, SPOT, NO) +
+      (big ? P("M34 28Q" + big, "#8c1140") + E(68, o.mouth === "drop" ? 82 : 64, 18, 11, "#ff7d9c", NO) : "") +
+      E(74, 8, 42, 30, "#ffe9a8") + C(86, -4, 4.5, INK, NO) + C(104, 0, 4.5, INK, NO) + (big ? "" : mouth(74, 16, 20, o.mouth)) + eyes(o.eyes[0] === "tight" ? 22 : 16, -32, 22, o.eyes[0] === "tight" ? 14 : 18, o.eyes.slice(0, 3), c);
+  }
+  function leg(q) {   // [hip x, y, knee x, y, hoof x, y]
+    var dx = q[4] - q[2], dy = q[5] - q[3], n = Math.sqrt(dx * dx + dy * dy) || 1, hoof = "M" + Math.round(q[4] - dx / n * 14) + " " + Math.round(q[5] - dy / n * 14) + "L" + q[4] + " " + q[5];
+    return tube("M" + q[0] + " " + q[1] + "Q" + q[2] + " " + q[3] + " " + q[4] + " " + q[5], YEL, 20, [q[0], q[1]]) + line(hoof, INK, 35) + line(hoof, "#7d4a2a", 22);
+  }
+  function neck(d, join) { return tube(d, YEL, 42, join) + line(d, SPOT, 19, 'stroke-dasharray="7 37" stroke-dashoffset="-26"'); }
+  // Gus is laid out in scene units so his neck and tail can go anywhere: body [x, y, rx, ry, turn], far / near / top = legs behind, beside and in front of him,
+  // neck = path from chest to head, back = neck goes behind the near legs, head { at: [x, y, size, turn, mirror], eyes, mouth }, tail = path, mop = [x, y, size, turn]
+  function gus(o) {
+    var b = o.body, m = /M(\S+) (\S+?)C/.exec(o.neck), n = neck(o.neck, [m[1], m[2]]);
+    return tube(o.tail, YEL, 9) + (o.mop ? mop(o.mop) : "") + (o.far || []).map(leg).join("") +
+      g(E(0, 0, b[2], b[3], YEL) + [[-.24, -.46, 16], [.24, -.52, 13], [.36, 0, 15], [-.16, .06, 14]].map(function (p) { return E(Math.round(p[0] * b[2]), Math.round(p[1] * b[3]), p[2], p[2] * .8, SPOT, NO); }).join(""), "translate(" + b[0] + " " + b[1] + ") rotate(" + (b[4] || 0) + ")") +
+      (o.back ? n : "") + (o.near || []).map(leg).join("") + (o.back ? "" : n) + (o.mid || "") + put(gusHead(o.head), o.head.at[0], o.head.at[1], o.head.at[2], o.head.at[3], o.head.at[4]) + (o.top || []).map(leg).join("");
+  }
+  function tree(x, y, k) { return put(P("M-16 0Q-6 -60 -34 -124H36Q10 -60 18 0Z", "#b0703c") + P("M-110 -110Q-120 -152 -70 -152Q-50 -190 0 -182Q50 -194 72 -156Q122 -152 110 -110Q0 -88 -110 -110Z", "#35a84a"), x, y, k); }
+  function plains(v, trees) {
+    return R(-10, -10, 820, 520, 0, ["#9be4ff", "#ffd89a", "#c3f2e6", "#ffc7c7", "#b6d8ff"][v % 5], NO) + C(v % 2 ? 690 : 106, 84, 42, "#fff6b8", NO) + cloud(v % 2 ? 150 : 660, 70, .7) + P("M-20 350Q150 280 340 336T820 310V520H-20Z", "#ffe07a", NO) +
+      trees.map(function (t) { return tree(t[0], t[1], t[2]); }).join("") + P("M-20 384Q200 356 420 378T820 372V520H-20Z", "#9bd63f") + line("M70 470l-8 -18M74 470l2 -22M80 470l9 -16M470 492l-8 -18M474 492l2 -22M480 492l9 -16", "#5e9a1f", 6);
+  }
+  function pond(x, y, a) { return E(x, y, a, a * .24, "#4cb8ee") + line("M" + (x - a * .7) + " " + (y + 4) + "q14 8 28 0M" + (x + a * .5) + " " + (y - 6) + "q14 8 28 0", "#c4ecff", 6) + E(x - 4, y + 4, a * .66, a * .15, "#2f9e44"); }
+  function jam(x, y, k, r) { return put(R(-34, -70, 68, 72, 14, "#e3213b") + R(-30, -86, 60, 20, 6, "#ffd426") + E(0, -32, 22, 19, "#fff", 'stroke-width="4"') + P("M0 -18Q-18 -34 -8 -42Q0 -44 0 -40Q0 -44 8 -42Q18 -34 0 -18Z", "#ff3d55", NO), x, y, k, r); }
+  function spoon(x, y, k, r) { return put(line("M0 0V-50", INK, 17) + line("M0 0V-50", "#cfd6e2", 6) + E(0, -68, 18, 24, "#e9edf5") + E(0, -66, 11, 15, "#e3213b", NO), x, y, k, r); }
+  var ASK = [
+    function () { return plains(0, [[700, 360, 1]]) + gus({ body: [430, 350, 100, 60], tail: "M520 340Q560 320 552 262", mop: [552, 262, 1.15, 4], neck: "M360 340C290 300 170 260 190 150", head: { at: [196, 138, 1.06, 10], eyes: ["wide", .9, .4, "one"], mouth: "o" } }) +
+      P("M214 456C170 440 190 380 236 386C230 330 300 310 336 340C360 290 440 290 464 332C500 296 580 300 590 350C650 340 680 400 640 420C660 450 630 462 600 458Z", "#2fa84a") + [[300, 390], [400, 360], [520, 380], [580, 420], [440, 430], [330, 440]].map(function (p) { return line("M" + p[0] + " " + p[1] + "q14 -16 28 0", "#1c7a32", 6); }).join("") + C(370, 400, 9, "#ff5c8a", 'stroke-width="5"') + C(560, 350, 9, "#ff5c8a", 'stroke-width="5"') + C(262, 420, 9, "#ff5c8a", 'stroke-width="5"'); },
+    function () { return plains(1, [[60, 350, .7]]) + gus({ body: [196, 300, 92, 58], far: [[146, 330, 136, 390, 150, 446], [256, 330, 262, 390, 254, 446]], near: [[126, 330, 116, 390, 112, 458], [236, 336, 232, 400, 226, 458]], tail: "M278 290Q350 300 380 352", mop: [384, 356, 1.05, 14], neck: "M134 276C100 180 110 70 210 76Q240 80 264 100", head: { at: [282, 112, 1, 30], eyes: ["wide", .8, .5, "up"], mouth: "o" } }) + crown(404, 252, .72, 12) +
+      pond(632, 440, 158) + put(frog({ eyes: ["shut"], mouth: "smile", a: [-30, -50, 110, -60] }), 634, 446, 1.16, -12, 0, "art-rock"); },
+    function () { return plains(2, [[720, 366, 1]]) + gus({ body: [330, 190, 116, 62], far: [[250, 220, 240, 340, 254, 440], [412, 220, 424, 330, 420, 440]], near: [[290, 230, 284, 340, 292, 456], [370, 230, 366, 340, 364, 456]], back: 1, tail: "M440 176Q560 110 590 200", mop: [592, 198, 1.02, 176], neck: "M236 180C110 200 80 380 210 400C300 414 390 388 480 382", head: { at: [492, 388, 1, 186, 1], eyes: ["open", .7, -.7, "one"], mouth: "wavy" } }); },
+    function () { var sock = "M106 -54L142 -72", c = "#57c93c";
+      return plains(3, [[90, 360, .8]]) + gus({ body: [628, 290, 92, 58], far: [[576, 320, 570, 390, 584, 446], [680, 320, 690, 390, 684, 446]], near: [[600, 330, 594, 390, 590, 458], [662, 330, 660, 390, 656, 458]], tail: "M710 276Q770 250 752 196", mop: [750, 192, .85, -6], neck: "M570 266C600 130 580 50 510 70Q456 90 452 170", head: { at: [446, 200, 1, -32, 1], eyes: ["half", .8, .8, "one"], mouth: "flat" } }) +
+      pond(220, 448, 168) + put(frog({ legs: tube("M-34 -14L-28 -4", c, 18) + E(-30, -4, 36, 12, c, 'stroke-width="6"') + tube("M50 -30L108 -55", c, 11) + tube(sock, "#fff", 17) + line(sock, "#f03e3e", 17, 'stroke-dasharray="9 11" stroke-linecap="butt"') + E(156, -82, 15, 27, c, 'stroke-width="6" transform="rotate(20 156 -82)"'), eyes: ["happy"], mouth: "open", mw: 40, a: [-104, -110, 20, -40] }), 180, 448, 1.22, -5, 0, "art-rock"); },
+    function () { return plains(4, []) + gus({ body: [178, 306, 92, 58], far: [[128, 336, 118, 390, 132, 446], [238, 336, 246, 390, 236, 446]], near: [[108, 336, 100, 390, 94, 458], [216, 342, 214, 400, 208, 458]], tail: "M262 296Q320 280 350 336", mop: [352, 338, 1.05, 24], neck: "M116 284C90 220 100 180 130 140", head: { at: [146, 132, 1.08, 6], eyes: ["wide", .8, .4, "sad"], mouth: "shout" } }) +
+      shadow(626, 458, 120) + put(pig({ bib: 1, eyes: ["open", -.9, .1, "up"], mouth: "open", mw: 28, a: [-112, -100, 106, -92] }), 626, 456, 1.3, 0, 0, "art-rock") + P("M598 366Q610 396 628 372Z", "#ff5c7a", 'stroke-width="5"') + jam(482, 326, .95, -8) + spoon(766, 342, 1.1, 6); },
+    function () { return plains(0, [[90, 350, .8], [730, 350, .7]]) + shadow(420, 456, 180) + line("M40 190H120M20 330H140M60 380H180", "#fff", 10) + gus({ body: [400, 280, 104, 58, -8], far: [[350, 300, 270, 330, 300, 420], [480, 290, 560, 320, 520, 400]], near: [[330, 300, 400, 380, 250, 428], [456, 300, 380, 370, 560, 430]], tail: "M300 280Q250 300 214 262", mop: [216, 264, 1.15, -82], neck: "M476 262C560 240 590 190 576 140", head: { at: [568, 128, 1.06, -6, 1], eyes: ["wide", .9, .4, "sad"], mouth: "shout" } }) + puff(150, 450, .6) + puff(70, 462, .4) + puff(250, 470, .4) + drops([[700, 84, 1.2, 50], [712, 144, 1, 70]], "#7fd4ff"); },
+    function () { return plains(1, [[60, 350, .6], [748, 350, .7]]) + E(400, 440, 290, 44, "#ffe9b0", 'stroke-width="6"') + gus({ body: [420, 330, 100, 56, 6], far: [[370, 350, 330, 400, 350, 440], [480, 350, 540, 390, 510, 440]], near: [[390, 360, 440, 400, 396, 452], [456, 364, 420, 400, 470, 452]], tail: "M330 320Q270 300 240 344", mop: [238, 346, 1.1, -100], neck: "M494 316C640 290 650 80 440 66C310 60 230 90 200 150", head: { at: [190, 172, 1.04, 62], eyes: ["swirl"], mouth: "open" } }) +
+      line("M90 260Q60 330 100 400M690 220Q730 320 690 400", "#fff", 10) + puff(130, 460, .7) + puff(680, 456, .7) + puff(560, 476, .5) + puff(270, 478, .5) + star(330, 220, 15) + star(400, 170, 17); },
+    function () { return plains(2, [[70, 360, .9], [740, 360, .9]]) + shadow(400, 458, 230) + gus({ body: [400, 360, 100, 84], tail: "M480 420Q510 440 540 444", neck: "M400 320C560 250 640 350 560 410C470 466 300 460 230 400C170 330 240 230 340 230Q400 226 396 170",
+      mid: leg([360, 410, 260, 350, 130, 420]) + leg([440, 410, 540, 350, 680, 420]) + P("M318 432Q330 470 300 476Q340 480 352 462Q352 484 340 490Q378 486 384 464Q392 486 384 492Q420 486 416 464Q430 484 428 490Q456 476 446 460Q470 476 490 472Q462 456 476 432Z", TUFT, 'stroke-width="6"') + E(400, 424, 84, 24, YEL, NO) + line("M318 424Q400 468 482 424", INK, 7), head: { at: [380, 152, 1.12, -8], eyes: ["swirl"], mouth: "wavy" } }) + star(290, 60, 18) + star(468, 44, 16) + star(520, 70, 18) + star(250, 130, 12); },
+    function () { return plains(3, [[86, 372, .95], [420, 350, .7], [740, 366, .8]]) + gus({ body: [270, 350, 88, 56], far: [[222, 380, 214, 410, 222, 452], [318, 380, 324, 420, 316, 452]], near: [[308, 384, 300, 420, 294, 466]], tail: "M350 334Q420 310 442 350", mop: [444, 350, .95, 34], neck: "M212 330C196 260 216 180 206 116", head: { at: [196, 112, 1.04, 0, 1], eyes: ["tight"], mouth: "shout" }, top: [[222, 366, 20, 300, 62, 152]] }) + rays(94, 130, 40, 70, 3, 165, 235) +
+      put(frog({ eyes: ["happy"], mouth: "open", mw: 40, a: [-112, -104, 20, -80] }), 586, 462, .78, 0, 0, "art-rock") + put(pig({ eyes: ["happy"], mouth: "open", mw: 28, a: [-104, -184, 30, -54] }), 720, 460, .78, 0, 0, "art-rock"); },
+    function () { return plains(4, [[120, 340, .8], [700, 340, .9]]) + shadow(380, 462, 190) + gus({ body: [340, 378, 92, 74, -20], tail: "M410 410C520 480 660 420 600 330Q580 290 566 266", mop: [566, 270, 1.35, -4], neck: "M320 340C270 260 290 200 330 150", near: [[320, 430, 250, 400, 200, 456], [374, 424, 450, 400, 480, 462]], head: { at: [344, 132, 1.22, 4], eyes: ["wide", .9, .3, "up"], mouth: "drop" }, top: [[360, 330, 440, 380, 546, 300], [390, 360, 500, 400, 600, 322]] }) +
+      put(frog({ eyes: ["happy"], mouth: "open", mw: 44, a: [-70, -150, 40, -40] }), 694, 446, .78, 16, 0, "art-rock") + put(pig({ eyes: ["happy"], mouth: "open", mw: 30, a: [-34, -50, 100, -130] }), 108, 452, .8, -14, 0, "art-rock"); }
+  ];
+
+  /* ---------- covers: a sunburst and the stars of the book, big ---------- */
+  function burst(a, b) { for (var s = R(-10, -10, 820, 520, 0, a, NO), i = 0; i < 12; i++) { var t = i * Math.PI / 6, u = t + Math.PI / 12; s += P("M400 260L" + Math.round(400 + 1000 * Math.cos(t)) + " " + Math.round(260 + 1000 * Math.sin(t)) + "L" + Math.round(400 + 1000 * Math.cos(u)) + " " + Math.round(260 + 1000 * Math.sin(u)) + "Z", b, NO); } return s; }
+  var COVER = {
+    me: function () { return burst("#7fcfff", "#a6e0ff") + P("M-20 420Q200 360 400 396T820 390V520H-20Z", "#fff") + put(pip({ eyes: ["open", .5, -.7, "sad"], beak: "open", hat: { y: -176, r: -7, pop: claw(30, -166, 1.1, 14) }, l: 128, r: 60 }), 320, 474, 1.06) + put(peg({ eyes: ["open", -.6, -.2] }), 592, 474, 1.22) + puff(110, 450, .9); },
+    go: function () { return burst("#ffe066", "#fff0a3") + P("M-20 420Q200 350 400 372T820 410V520H-20Z", "#43bf52") + put(bed({ mouth: "open", mw: 24 }), 390, 462, 1.3) + put(dash({ eyes: ["wide", -.5, .6], mouth: "shout", mw: 19, st: [54, -186, 124, -182] }), 540, 190, .78, -6, 0, "art-hop"); },
+    colors: function () { return burst("#ffb3d1", "#ffd0e2") + P("M-20 420H820V520H-20Z", "#e0a15c") + [["purple", 224, 404, -14, "open", "smile"], ["orange", 590, 416, 14, "wide", "o"], ["blue", 298, 370, -8, "open", "grin"], ["green", 508, 372, 8, "happy", "open"]].map(function (q) { return put(crayon(q[0], { eyes: [q[4]], mouth: q[5], a: 0 }), q[1], q[2], 1.16, q[3]); }).join("") + put(crayon("red", { eyes: ["half", 0, .2, "mad"], mouth: "grin", mw: 24, er: 18, a: [-88, -258, 88, -258] }), 402, 364, 1.2) + boxFront(150, 312, 504, 166); },
+    tiny: function () { return burst("#b8f0c0", "#d6f8d8") + P("M-20 430Q200 390 400 408T820 410V520H-20Z", "#43bf52") + cookie(430, 224, 184, 10) + put(dot({ eyes: ["open", -.5, .4], mouth: "open", mw: 19, a: [-86, -130, 84, -70] }), 654, 474, 1.12) + put(ant({ eyes: ["wide", .3, -.7], mouth: "grin", mw: 28, a: [-88, -190, 88, -190], l: [-34, -4, 36, -4] }), 210, 474, 1.3); },
+    ask: function () { return burst("#9be4ff", "#c0efff") + P("M-20 430Q200 390 400 408T820 410V520H-20Z", "#9bd63f") + gus({ body: [200, 396, 116, 70], tail: "M300 390Q430 420 470 340", mop: [470, 340, 1.5, 10], neck: "M130 390C80 280 100 180 170 130", near: [[150, 420, 146, 450, 146, 482], [250, 420, 250, 450, 250, 482]], head: { at: [196, 150, 1.36, 14], eyes: ["wide", .7, .6, "one"], mouth: "o" } }) + put(frog({ eyes: ["open", -.9, -.1], mouth: "grin", mw: 40, a: [-110, -120, 60, -40] }), 652, 474, 1.3); }
+  };
+
+  // gentle idle movement: [seconds, keyframes, grows from its middle instead of its feet]
+  if (typeof document !== "undefined" && document.head) {
+    var css = document.createElement("style"), k, t = "", A = {
+      bob: [2.6, "50%{transform:translateY(-7px)}"], hop: [.9, "0%,100%{transform:translateY(8px)}50%{transform:translateY(-10px)}"], breathe: [3, "50%{transform:scale(1.02,1.035)}"],
+      rock: [1.8, "0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}"], wig: [.9, "0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}"], wag: [1.1, "0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}"], sway: [1.9, "0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}"],
+      puff: [3, "50%{transform:scale(.72)}", 1], pop: [1.5, "50%{transform:scale(.8) rotate(14deg)}", 1], spin: [.8, "to{transform:rotate(360deg)}", 1], flap: [.3, "50%{transform:scaleY(.75)}", 1], yell: [.4, "50%{transform:scale(1.07)}", 1] };
+    for (k in A) t += "@keyframes art-" + k + "{" + A[k][1] + "}.art-" + k + "{transform-box:fill-box;transform-origin:50% " + (A[k][2] ? 50 : 100) + "%;animation:art-" + k + " " + A[k][0] + "s " + (k === "spin" ? "linear" : "ease-in-out") + " infinite}";
+    css.textContent = t + "@media (prefers-reduced-motion:reduce){[class^=art-]{animation:none!important}}";
+    document.head.appendChild(css);
+  }
+  var BOOK = { me: ME, go: GO, colors: COLORS, tiny: TINY, ask: ASK };
+  function wrap(s) { return '<svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" stroke="' + INK + '" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">' + s + "</svg>"; }
+  return { page: function (id, i) { return wrap(BOOK[id][i]()); }, cover: function (id) { return wrap(COVER[id]()); } };
+})();
+</script>
+
+<script id="sb-app">
+(function () {
+  "use strict";
+  var BOOKS = window.SILLY_BOOKS || [], INK = "#22142b";
+  var app = document.getElementById("app"), liveEl = document.getElementById("live");
+  var calm = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+
+  /* ================= small helpers ================= */
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function norm(s) { return String(s).toLowerCase().replace(/[^a-z0-9]/g, ""); }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function bookOf(id) { return BOOKS.filter(function (b) { return b.id === id; })[0]; }
+  function announce(t) { liveEl.textContent = t; }
+
+  // Color contrast, so any book color stays readable on paper and under text.
+  function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16) || 0; }); }
+  function lum(c) { var v = c.map(function (x) { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }
+  function onColor(h) { return 1.05 / (lum(rgb(h)) + .05) >= 3.4 ? "#fff" : INK; }   // large bold text needs 3:1
+  function readable(h) { var c = rgb(h), n = 0; while (1.05 / (lum(c) + .05) < 5 && n++ < 30) c = c.map(function (x) { return Math.round(x * .9); }); return "rgb(" + c.join(",") + ")"; }
+  function theme(b) {
+    var s = document.documentElement.style;
+    s.setProperty("--book", b.color); s.setProperty("--target", readable(b.color));
+  }
+
+  /* ================= saved progress (wsb_*) ================= */
+  var mem = {};   // used only when the browser refuses storage
+  function load(k, d) {
+    var v = null;
+    try { v = JSON.parse(localStorage.getItem("wsb_" + k)); } catch (e) {}
+    if (v == null && k in mem) v = mem[k];
+    if (v == null || Array.isArray(v) !== Array.isArray(d) || typeof v !== typeof d) return d;
+    return v;
+  }
+  function save(k, v) { mem[k] = v; try { localStorage.setItem("wsb_" + k, JSON.stringify(v)); } catch (e) {} }
+  function has(list, id) { return load(list, []).indexOf(id) >= 0; }
+  function award(list, id, points) {           // true only the first time
+    var a = load(list, []);
+    if (a.indexOf(id) >= 0) return false;
+    a.push(id); save(list, a); save("points", load("points", 0) + points);
+    return true;
+  }
+  function pagesDone(b) { return b.pages.filter(function (p, i) { return has("stickers", b.id + "-" + (i + 1)); }).length; }
+  // {ok, miss, due}: due = 1 means "bring this word back". Only a first-try hit in a LATER game clears it:
+  // a page quiz comes right after reading the word, so getting it there proves less.
+  function recordWord(bookId, word, ok, inGame) {
+    var all = load("words", {}), k = bookId + ":" + norm(word), r = all[k] || { ok: 0, miss: 0, due: 0 };
+    if (ok) { r.ok++; if (inGame) r.due = 0; } else { r.miss++; r.due = 1; }
+    all[k] = r; save("words", all);
+  }
+  // Call after any trophy or game sticker. True when the very last one just landed.
+  function checkAllBooks() {
+    return BOOKS.every(function (b) { return has("trophies", b.id) && has("stickers", b.id + "-game"); }) && award("trophies", "all-books", 10);
+  }
+
+  /* ================= timers: every screen change clears them ================= */
+  var timers = [], navId = 0;
+  function drop(t) { clearTimeout(t); var i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); }
+  function later(fn, ms) { var t = setTimeout(function () { drop(t); fn(); }, ms); timers.push(t); return t; }
+
+  /* ================= sound effects (WebAudio, nothing to download) ================= */
+  var muted = load("mute", false), actx = null;
+  function ctx() {
+    if (muted) return null;
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (e) { actx = null; }
+    return actx;
+  }
+  function quiet() { var c = actx; actx = null; if (c) try { c.close(); } catch (e) {} }   // cuts off notes already booked
+  // One swooping note: freqs are spread evenly over dur.
+  function swoop(freqs, dur, type, vol, at) {
+    var c = ctx(); if (!c) return;
+    var t = c.currentTime + (at || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(freqs[0], t);
+    for (var i = 1; i < freqs.length; i++) o.frequency.exponentialRampToValueAtTime(freqs[i], t + dur * i / (freqs.length - 1));
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol || .2, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + .05);
+  }
+  function noise(dur, from, to, vol, at) {
+    var c = ctx(); if (!c) return;
+    var t = c.currentTime + (at || 0), buf = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+    var s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = buf; f.type = "lowpass"; f.Q.value = 6; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.value = vol || .4; s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
+  }
+  var sfx = {
+    boing: function () { swoop([150, 420, 190, 360, 210, 310, 230], .55, "triangle", .3); },
+    squeak: function () { swoop([700, 1500, 1050], .13, "triangle", .16); swoop([900, 1900, 1300], .16, "triangle", .16, .15); },
+    splat: function () { noise(.3, 2200, 160, .7); swoop([220, 55], .22, "sine", .35); swoop([300, 700], .07, "sine", .14, .24); },
+    sticker: function () { noise(.06, 3000, 800, .3); [784, 988, 1175, 1568].forEach(function (f, i) { swoop([f, f], .4, "sine", .16, .07 + i * .08); swoop([f * 2, f * 2], .2, "sine", .05, .07 + i * .08); }); },
+    cheer: function () { for (var i = 0; i < 9; i++) noise(.07, 2600, 1500, .28, .05 + i * .085 + Math.random() * .03); swoop([500, 1100, 900], .5, "triangle", .14, .05); swoop([390, 880, 700], .55, "triangle", .12, .1); },
+    pop: function () { swoop([320, 760], .08, "sine", .2); },
+    oops: function () { swoop([330, 220, 260], .3, "triangle", .18); },
+    trophy: function () { [523, 523, 523, 698, 880, 784, 880, 1047].forEach(function (f, i) { swoop([f, f], i === 7 ? .7 : .2, "triangle", .2, i * .13); }); }
+  };
+  var TURNS = ["boing", "squeak", "splat"];
+
+  /* ================= voice ================= */
+  // rate 0.8 = the app's normal, story-time speed. ../js/voice.js multiplies rate and pitch by the learner's own setting.
+  var VOICES = {
+    narrator: { rate: .8, pitch: 1.05 }, squeaky: { rate: .84, pitch: 1.85 }, deep: { rate: .7, pitch: .45 },
+    bouncy: { rate: .88, pitch: 1.45 }, chatty: { rate: .98, pitch: 1.2 }
+  };
+  var SLOW = .6, slow = load("slow", false);
+  var synth = window.speechSynthesis || null, voice = null, talk = null;
+  function chooseVoice() {
+    if (!synth || !synth.getVoices) return;
+    var vs = (synth.getVoices() || []).filter(function (v) { return /^en([-_]|$)/i.test(v.lang); });
+    var here = vs.filter(function (v) { return v.localService; });
+    if (here.length) vs = here;                // voices on the device work with no internet, and they obey pitch
+    var prefs = [/Aria/i, /Jenny/i, /Ana\b/i, /Samantha/i, /Google US English/i, /Zira/i, /en[-_]US/i];
+    voice = null;
+    for (var p = 0; p < prefs.length && !voice; p++) voice = vs.filter(function (v) { return prefs[p].test(v.name + " " + v.lang); })[0] || null;
+    voice = voice || vs[0] || null;
+  }
+  chooseVoice();
+  if (synth) try { synth.onvoiceschanged = chooseVoice; } catch (e) {}
+
+  function words(text) {                       // [{t, at}] for each spoken token
+    var out = [], re = /\S+/g, m;
+    while ((m = re.exec(text))) if (norm(m[0])) out.push({ t: m[0], at: m.index });
+    return out;
+  }
+  // Can the child hear words right now? False once the voice engine has failed, until it speaks again.
+  var voiceOk = true;
+  function canHear() { return !muted && voiceOk && !!synth && !!window.SpeechSynthesisUtterance; }
+  function hush() {
+    var t = talk; talk = null;
+    if (t) t.end(false);
+    try { if (synth) synth.cancel(); } catch (e) {}
+  }
+  /* speak(text, {voice, onWord(i), done(finished)})
+     onWord follows the voice's boundary events; until one arrives a timer walks the words instead.
+     done always fires: with no voice at all, the timer alone carries the reading to the end. */
+  function speak(text, o) {
+    o = o || {};
+    hush();
+    var v = VOICES[o.voice] || VOICES.narrator, toks = words(text), rate = v.rate * (slow ? SLOW : 1);
+    var me = talk = {}, step = -1, real = false, walk = 0, guard = 0, start = 0, over = false;
+    function light(i) { step = i; if (o.onWord && !over) o.onWord(i); }
+    function wordMs(i) { return (190 + toks[i].t.length * 48 + (/[.,!?]$/.test(toks[i].t) ? 160 : 0)) * .8 / rate; }
+    me.end = function (finished) {
+      if (over) return;
+      drop(walk); drop(guard); drop(start); over = true;
+      app.classList.remove("talking");
+      if (talk === me) talk = null;
+      if (o.done) o.done(finished);
+    };
+    function walkOn(voiced) {                  // timed fallback
+      if (real || over) return;
+      if (step + 1 >= toks.length) { if (!voiced) me.end(true); return; }
+      light(step + 1); walk = later(function () { walkOn(voiced); }, wordMs(step));
+    }
+    app.classList.add("talking");
+    if (muted || document.hidden || !synth || !window.SpeechSynthesisUtterance) { start = later(function () { walkOn(false); }, 40); return; }
+    var total = toks.reduce(function (n, t, i) { return n + wordMs(i); }, 0), began = false;
+    // Some engines lose an utterance spoken in the same tick as cancel(), so wait a moment.
+    start = later(function () {
+      var u = me.u = new SpeechSynthesisUtterance(text);      // kept on `me`: Chrome drops events of collected utterances
+      if (voice) u.voice = voice;
+      u.lang = "en-US"; u.rate = rate; u.pitch = v.pitch;
+      u.onstart = function () { if (over || began) return; began = voiceOk = true; drop(walk); step = -1; walkOn(true); };
+      u.onboundary = function (e) {
+        if (over || (e.name && e.name !== "word")) return;
+        real = began = voiceOk = true; drop(walk);
+        var n = 0; toks.forEach(function (t, i) { if (e.charIndex >= t.at) n = i; });
+        if (n !== step) light(n);
+      };
+      u.onend = function () { if (!over) voiceOk = true; me.end(true); };
+      // Interrupted by us: already over. Any other error (no voice): let the timer read on.
+      u.onerror = function () { if (over) return; voiceOk = false; drop(walk); real = false; walkOn(false); };
+      walk = later(function () { if (!began) walkOn(true); }, 600);
+      guard = later(function () { if (over) return; if (!began) voiceOk = false; try { synth.cancel(); } catch (e) {} me.end(true); }, total * 2 + 3000);
+      try { synth.speak(u); } catch (e) { voiceOk = false; drop(walk); walkOn(false); }
+    }, 40);
+  }
+
+  /* ================= pictures ================= */
+  function ico(n) {
+    var P = {
+      next: '<path d="M8 19h16V8l17 16-17 16V29H8z" fill="#fff"/>', prev: '<path d="M40 19H24V8L7 24l17 16V29h16z" fill="#fff"/>',
+      play: '<path d="M13 8q0-4 4-2l22 15q4 3 0 6L17 42q-4 2-4-2z" fill="#fff"/>',
+      stop: '<rect x="11" y="11" width="26" height="26" rx="5" fill="#fff"/>',
+      again: '<path d="M39 24a15 15 0 1 1-5-11" fill="none"/><path d="M37 4v12H25z" fill="' + INK + '"/>',
+      snail: '<path d="M4 39h28q10 0 10-10V18" fill="none" stroke-width="9"/><path d="M4 39h28q10 0 10-10V18" fill="none" stroke="#ffd426" stroke-width="3"/><circle cx="19" cy="23" r="13" fill="#ff86b3"/><path d="M19 23q4-3 5 1t-6 5-9-6 10-9" fill="none" stroke-width="3"/><path d="M43 14l2-7M40 14l-4-6" stroke-width="3"/>',
+      books: '<path d="M6 9h10v31H6zM16 14h9v26h-9z" fill="#ffd426"/><path d="M27 13l9-3 7 28-9 3z" fill="#ff86b3"/>',
+      sound: '<path d="M4 18h7l10-9v30l-10-9H4z" fill="#ffd426"/><path d="M28 17q6 7 0 14M35 11q11 13 0 26" fill="none"/>',
+      mute: '<path d="M4 18h7l10-9v30l-10-9H4z" fill="#cfc8d3"/><path d="M30 18l12 12M42 18L30 30"/>',
+      star: '<path d="M24 4l6 13 14 2-10 10 2 14-12-7-12 7 2-14L4 19l14-2z" fill="#fff"/><circle cx="19" cy="23" r="1"/><circle cx="29" cy="23" r="1"/><path d="M19 29q5 4 10 0" fill="none" stroke-width="3"/>',
+      game: '<rect x="4" y="13" width="40" height="24" rx="12" fill="#ffd426"/><path d="M15 20v10M10 25h10"/><circle cx="31" cy="22" r="1.5"/><circle cx="36" cy="28" r="1.5"/>'
+    };
+    return '<svg viewBox="0 0 48 48" aria-hidden="true" stroke="' + INK + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">' + P[n] + "</svg>";
+  }
+  function wobbleSvg() {
+    var body = "M62 260C40 190 152 196 130 140Q120 118 118 90";
+    return '<svg viewBox="0 -14 220 254" aria-hidden="true" stroke="' + INK + '" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">' +
+      '<g class="wob-body"><path d="' + body + '" fill="none" stroke-width="66" stroke-linecap="butt"/><path d="' + body + '" fill="none" stroke="#ff86b3" stroke-width="54" stroke-linecap="butt"/>' +
+      '<path d="' + body + '" fill="none" stroke="#f0588f" stroke-width="54" stroke-dasharray="5 21" stroke-linecap="butt"/>' +
+      '<g class="wob-head"><circle cx="118" cy="72" r="54" fill="#ff86b3"/><circle cx="78" cy="94" r="9" fill="#f0588f" stroke="none"/><circle cx="160" cy="94" r="9" fill="#f0588f" stroke="none"/>' +
+      '<path class="wob-mouth" d="M96 96Q118 128 142 94Q118 102 96 96Z" fill="#8c1140"/>' +
+      '<path d="M66 44Q70 12 118 12T170 44Q118 28 66 44Z" fill="#62cf3f"/><path d="M118 13Q98 18 96 34M118 13q20 5 22 21" fill="none" stroke-width="4"/><path d="M118 12V4"/>' +
+      '<g class="wob-prop"><path d="M118 4Q92 -12 84 4Q92 14 118 4Q144 -12 152 4Q144 14 118 4Z" fill="#ffd426" stroke-width="5"/></g>' +
+      '<circle cx="96" cy="66" r="23" fill="#fff"/><circle cx="141" cy="64" r="26" fill="#fff"/><circle cx="101" cy="69" r="8" fill="' + INK + '" stroke="none"/><circle cx="135" cy="67" r="9" fill="' + INK + '" stroke="none"/><circle cx="104" cy="66" r="3" fill="#fff" stroke="none"/><circle cx="138" cy="63" r="3" fill="#fff" stroke="none"/>' +
+      '<g class="wob-lid"><circle cx="96" cy="66" r="21" fill="#ffa9c9" stroke="none"/><circle cx="141" cy="64" r="24" fill="#ffa9c9" stroke="none"/></g></g></g></svg>';
+  }
+  // The progress bar is Wobble himself: he munches a crumb and grows one segment per page.
+  function wormSvg(at, n, label) {
+    var s = "", i, x;
+    for (i = n - 1; i > at; i--) s += '<circle class="crumb" cx="' + (26 + i * 34) + '" cy="32" r="7"/>';
+    for (i = 0; i < at; i++) s += '<circle class="seg" style="--i:' + i + '" cx="' + (26 + i * 34) + '" cy="30" r="18"/>';
+    x = 26 + at * 34;
+    s += '<g class="head" stroke="' + INK + '" stroke-width="3.5"><circle cx="' + x + '" cy="27" r="21" fill="#ff86b3"/><circle cx="' + (x - 5) + '" cy="22" r="8" fill="#fff"/><circle cx="' + (x + 10) + '" cy="22" r="8" fill="#fff"/><circle cx="' + (x - 3) + '" cy="23" r="2"/><circle cx="' + (x + 12) + '" cy="23" r="2"/><path d="M' + (x - 5) + ' 36q8 7 14-1" fill="none" stroke-linecap="round"/></g>';
+    return '<svg viewBox="0 0 ' + (n * 34 + 20) + ' 54" role="img" aria-label="' + (label || "Page " + (at + 1) + " of " + n) + '">' + s + "</svg>";
+  }
+  function art(kind, b, i) {
+    var s = "";
+    try { s = kind === "cover" ? SILLY_ART.cover(b.id) : SILLY_ART.page(b.id, i); } catch (e) {}
+    return s || '<svg viewBox="0 0 800 500" aria-hidden="true"><rect width="800" height="500" fill="#bfe9ff"/><text x="400" y="340" font-size="260" text-anchor="middle">' + esc(b.emoji) + "</text></svg>";
+  }
+  function confetti() {
+    var c = $("confetti"); c.innerHTML = "";
+    if (calm.matches) return;
+    for (var i = 0; i < 34; i++) {
+      var p = document.createElement("i");
+      p.style.cssText = "left:" + Math.random() * 100 + "%;background:" + pick(["#ffd426", "#ff86b3", "#62cf3f", "#86dcff", "#fff"]) + ";animation-delay:" + (Math.random() * .7).toFixed(2) + "s";
+      c.appendChild(p);
+    }
+    later(function () { c.innerHTML = ""; }, 3600);
+  }
+
+  /* ================= screens ================= */
+  var keys = {};                               // what the arrow keys do on this screen
+  var refresh = null;                          // asks the current word again, after a mute tap or a trip to another app
+  var shownAt = 0, SETTLE = 350;               // ms: a double tap must not press whatever the new screen put under the finger
+  // Every screen starts here: stop speech, drop timers, then draw.
+  function screen(html, keymap) {
+    navId++;
+    hush();
+    timers.splice(0).forEach(clearTimeout);
+    refresh = null; shownAt = Date.now();
+    $("confetti").innerHTML = "";
+    app.className = ""; app.innerHTML = html; keys = keymap || {};
+    announce("");
+    if (!document.querySelector(".kb-veil")) app.focus({ preventScroll: true });
+    if ($("shelfBtn")) $("shelfBtn").onclick = function () { sfx.pop(); shelf(); };
+    $("muteBtn").onclick = function () { muted = !muted; save("mute", muted); hush(); if (muted) quiet(); drawMute(); sfx.pop(); if (refresh) refresh(); };
+    drawMute();
+  }
+  function drawMute() { var m = $("muteBtn"); m.innerHTML = ico(muted ? "mute" : "sound"); m.setAttribute("aria-label", muted ? "Turn sound on" : "Turn sound off"); }
+  var MUTE = '<button class="btn" id="muteBtn"></button>';
+  function bar(mid) { return '<div class="bar">' + (mid || "") + '<button class="btn" id="shelfBtn" aria-label="All books">' + ico("books") + "</button>" + MUTE + "</div>"; }
+
+  /* ---------- bookshelf ---------- */
+  var JOKES = [
+    ["What has a spine but no bones?", "A book!"],
+    ["I got new shoes!", "Uh-oh. I have no feet!"],
+    ["Which end of me is my bottom?", "I forgot! Hee hee!"],
+    ["Why did the banana see the doctor?", "It was not peeling well!"],
+    ["Knock, knock! It's a worm!", "I have no hands. I used my nose!"],
+    ["I put my hat on my tail.", "Now my tail thinks it is the boss!"],
+    ["What do you call a worm in a sock?", "A very long toe!"],
+    ["I told a joke to a potato.", "It laughed so hard, it got mashed!"]
+  ], jokeAt = Math.floor(Math.random() * JOKES.length);
+  function tellJoke() {
+    var j = JOKES[jokeAt = (jokeAt + 1) % JOKES.length], my = navId, bub = $("joke"), wob = $("wobble");
+    sfx.boing();
+    bub.textContent = j[0]; wob.classList.remove("giggle");
+    speak(j[0], { voice: "chatty", done: function (ok) {
+      if (!ok || my !== navId) return;
+      var turn = jokeAt;
+      later(function () {
+        if (turn !== jokeAt) return;           // tapped again: a new joke has started
+        bub.innerHTML = esc(j[0]) + " <b>" + esc(j[1]) + "</b>"; wob.classList.add("giggle"); sfx.squeak();
+        speak(j[1], { voice: "bouncy", done: function (ok) { if (ok) later(function () { wob.classList.remove("giggle"); }, 900); } });
+      }, 500);
+    } });
+  }
+  function shelf() {
+    var n = 0;
+    var title = ["Wobble's", "Silly", "Books"].map(function (w, k) {
+      return '<span class="word' + (k === 1 ? " yel" : "") + '">' + w.split("").map(function (c) { return '<span class="l" style="--i:' + (n++) + '">' + c + "</span>"; }).join("") + "</span>";
+    }).join(" ");
+    screen('<div class="shelf"><header class="sky"><h1 aria-label="Wobble\'s Silly Books">' + title + '</h1><div class="joke"><div class="bubble" id="joke">Hi! I am Wobble. <b>Tap me!</b></div>' +
+      '<button class="wobble" id="wobble" aria-label="Wobble the bookworm. Tap for a joke">' + wobbleSvg() + '</button></div><div class="top-btns"><button class="btn sun" id="stickersBtn" aria-label="My stickers">' + ico("star") + "</button>" + MUTE + "</div></header>" +
+      '<div class="covers">' + BOOKS.map(function (b) {
+        var done = pagesDone(b), won = has("trophies", b.id);
+        return '<div class="slot" style="--c:' + b.color + ";--oc:" + onColor(b.color) + '"><button class="cover" data-book="' + b.id + '" aria-label="' + esc(b.title) + ", " + done + " of " + b.pages.length + ' stickers">' +
+          '<span class="art">' + art("cover", b) + '</span><span class="name">' + esc(b.title) + '</span><span class="pips">' + b.pages.map(function (p, i) { return "<i" + (i < done ? ' class="on"' : "") + "></i>"; }).join("") + "</span>" +
+          (won ? '<span class="won">' + b.trophy.emoji + "</span>" : "") + "</button>" +
+          (won ? '<button class="btn green gameBtn" data-game="' + b.id + '" aria-label="Play the word game for ' + esc(b.title) + '">' + ico("game") + "Play</button>" : "") + "</div>";
+      }).join("") + "</div></div>");
+    $("wobble").onclick = tellJoke;
+    $("stickersBtn").onclick = function () { sfx.pop(); stickers(); };
+    app.querySelectorAll("[data-book]").forEach(function (el) { el.onclick = function () { openBook(el.getAttribute("data-book")); }; });
+    app.querySelectorAll("[data-game]").forEach(function (el) { el.onclick = function () { sfx.pop(); startGame(el.getAttribute("data-game")); }; });
+  }
+
+  /* ---------- reader ---------- */
+  function openBook(id, at) {
+    var b = bookOf(id); if (!b) return shelf();
+    theme(b);
+    if (window.Tracker && Tracker.log) Tracker.log("lesson", "start", { item: b.title });
+    sfx.boing();
+    page(b, at != null ? at : Math.min(b.pages.length - 1, Math.max(0, load("pos", {})[id] | 0)), "next");
+  }
+  function setPos(b, i) { var p = load("pos", {}); p[b.id] = i; save("pos", p); }
+  function sentence(b, text) {
+    var T = b.targets.map(norm), i = 0;
+    return text.split(/\s+/).filter(Boolean).map(function (t) {
+      var k = norm(t); if (!k) return "<span>" + esc(t) + "</span>";
+      return '<button class="w' + (T.indexOf(k) >= 0 ? " target" : "") + '" data-w="' + k + '" data-i="' + (i++) + '">' + esc(t) + "</button>";
+    }).join("");
+  }
+  // Largest type that fits the sentence box, never under 28px.
+  function fit() {
+    var box = $("sentence"); if (!box) return;
+    box.style.fontSize = "";
+    for (var s = parseFloat(getComputedStyle(box).fontSize); s > 28 && (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1);) { s = Math.max(28, s - 2); box.style.fontSize = s + "px"; }
+  }
+  function page(b, i, dir) {
+    var p = b.pages[i], last = null;           // last = the word Replay says again (null: the sentence)
+    setPos(b, i);
+    screen('<div class="reader turn-' + (dir || "next") + '">' + bar() + '<div class="worm">' + wormSvg(i, b.pages.length) + '</div><div class="artbox"><div class="frame">' + art("page", b, i) + "</div></div>" +
+      '<div class="text" id="sentence">' + sentence(b, p.text) + "</div>" +
+      '<button class="btn big' + (i ? "" : " hide") + '" id="prevBtn" aria-label="Page back">' + ico("prev") + "</button>" +
+      '<div class="tools"><button class="btn sun" id="readBtn"></button><button class="btn" id="replayBtn" aria-label="Replay">' + ico("again") + '<span>Again</span></button><button class="btn" id="slowBtn" aria-label="Slow reading" aria-pressed="' + slow + '">' + ico("snail") + "<span>Slow</span></button></div>" +
+      '<button class="btn big" id="nextBtn" aria-label="Next">' + ico("next") + "</button></div>",
+      { ArrowRight: function () { $("nextBtn").click(); }, ArrowLeft: function () { if (i) $("prevBtn").click(); }, Escape: shelf });
+    var ws = app.querySelectorAll(".w"), read = $("readBtn"), reading = false;
+    function light(k) { ws.forEach(function (w, n) { w.classList.toggle("on", n === k); }); }
+    function face() { read.innerHTML = ico(reading ? "stop" : "play") + "<span>" + (reading ? "Stop" : "Read to me") + "</span>"; read.classList.toggle("live", reading); }
+    function readAll() {
+      last = null;
+      speak(p.text, { voice: p.voice, onWord: light, done: function () { reading = false; light(-1); face(); } });
+      reading = true; face();
+    }
+    function sayWord(k) {
+      last = k;
+      speak(ws[k].textContent.replace(/^[^\w]+|[^\w]+$/g, ""), { done: function () { light(-1); } });
+      light(k);
+    }
+    face(); fit();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    ws.forEach(function (w, k) { w.onclick = function () { sayWord(k); }; });
+    read.onclick = function () { if (reading) hush(); else readAll(); };
+    $("replayBtn").onclick = function () { if (last == null) readAll(); else sayWord(last); };
+    $("slowBtn").onclick = function () {
+      slow = !slow; save("slow", slow); this.setAttribute("aria-pressed", slow); sfx.pop();
+      if (reading) readAll();
+    };
+    $("prevBtn").onclick = function () { sfx[TURNS[(i + 2) % 3]](); page(b, i - 1, "prev"); };
+    $("nextBtn").onclick = function () { tapWord(b, i); };
+  }
+
+  /* ---------- after each page: tap the word ---------- */
+  function choicesFor(b, word, n) {            // the word plus n-1 others from the same book, display casing
+    var k = norm(word), seen = {}; seen[k] = 1;
+    var others = shuffle(b.targets).filter(function (t) { var x = norm(t); if (seen[x]) return false; return (seen[x] = 1); });
+    return shuffle([b.targets.filter(function (t) { return norm(t) === k; })[0] || word].concat(others.slice(0, n - 1)));
+  }
+  // Words on screen while a question is open. None of them may be a sight word from any book: that would give it away.
+  var SAY = { ask: "Listen! Tap!", again: "Oops! Try again!", oops: "Oops!", show: "Find:" };
+  function cards(list) {                       // all three look alike, so only the word itself can be right
+    return '<div class="choices">' + list.map(function (w) { return '<button class="choice" data-w="' + esc(norm(w)) + '">' + esc(w) + "</button>"; }).join("") + "</div>";
+  }
+  function askBox() {
+    return '<div class="ask"><div class="bubble"><span id="askText">' + SAY.ask + '</span><button class="btn sun" id="replayBtn" aria-label="Replay">' + ico("play") + '</button></div><div class="wobble">' + wobbleSvg() + "</div></div>";
+  }
+  /* Wires up askBox() + cards(). Only the FIRST tap counts as right or missed.
+     With the sound off, or no voice on the device, the word is shown instead: the child matches it,
+     and nothing is recorded because matching does not prove reading.
+     o: {lead, game, right(el, first)}, first = true | false | null (word was shown). */
+  function quiz(b, word, o) {
+    var right = norm(word), misses = 0, done = false, shown = false, result = null;
+    function prompt() {
+      if (done) return;
+      var see = !canHear(); if (see) shown = true;
+      $("askText").innerHTML = see ? (misses ? SAY.oops + " " : "") + '<span class="see">' + SAY.show + " <b>" + esc(word) + "</b></span>" : misses ? SAY.again : SAY.ask;
+    }
+    // "in!" not "in.": some voices read a lone "in." as inches and "am." as A.M.
+    function ask(lead, once) { prompt(); speak((lead ? lead + " " : "") + word + "!" + (once ? "" : " " + word + "!"), { done: function (ok) { if (ok) prompt(); } }); }
+    ask(o.lead);
+    refresh = function () { if (!done) ask("", true); };
+    $("replayBtn").onclick = function () { ask("", true); };
+    app.querySelectorAll(".choice").forEach(function (el) {
+      el.onclick = function () {
+        if (done || el.classList.contains("no")) return;
+        var ok = el.getAttribute("data-w") === right;
+        if (!misses && !shown) {
+          result = ok; recordWord(b.id, word, ok, o.game);
+          if (window.Tracker) Tracker.answer(ok, "sight word: " + right, { item: b.title });
+        }
+        if (!ok) {
+          misses++; el.classList.add("no"); sfx.oops(); announce("Try again!"); ask(SAY.again, true);
+          if (misses === 2) app.querySelector('.choice[data-w="' + right + '"]').classList.add("hint");
+          return;
+        }
+        done = true; el.classList.remove("hint"); el.classList.add("yes");
+        o.right(result);
+      };
+    });
+  }
+  function tapWord(b, i) {
+    var p = b.pages[i];
+    screen('<div class="tap' + (b.id === "colors" ? " plain" : "") + '">' + bar() + askBox() + cards(choicesFor(b, p.focus, 3)) +
+      '<button class="btn big" id="prevBtn" aria-label="Back to the page">' + ico("prev") + "</button></div>",
+      { ArrowLeft: function () { $("prevBtn").click(); }, ArrowRight: function () { if ($("nextBtn")) $("nextBtn").click(); }, Escape: shelf });
+    sfx.pop();
+    $("prevBtn").onclick = function () { sfx.pop(); page(b, i, "prev"); };
+    quiz(b, p.focus, { lead: SAY.ask, right: function () {
+      sfx.pop();
+      $("askText").textContent = pick(["You got it!", "Yes! Yippee!", "Wow! Yes!"]);
+      award("stickers", b.id + "-" + (i + 1), 1);
+      if (i + 1 < b.pages.length) setPos(b, i + 1);      // closing the app now still keeps the place
+      var next = document.createElement("button");
+      next.className = "btn big pulse"; next.id = "nextBtn"; next.setAttribute("aria-label", "Next"); next.innerHTML = ico("next");
+      next.onclick = function () { if (i + 1 < b.pages.length) { sfx[TURNS[i % 3]](); page(b, i + 1, "next"); } else finishBook(b); };
+      $("prevBtn").after(next);
+      speak(p.focus + "! You got a sticker!", { voice: "bouncy" });
+      later(function () {
+        var box = app.querySelector(".tap"); box.classList.add("done");
+        var pr = document.createElement("div"); pr.className = "prize";
+        pr.innerHTML = '<div class="sticker">' + p.sticker.emoji + "</div><p>" + esc(p.sticker.name) + "</p>";
+        box.appendChild(pr); sfx.sticker(); confetti(); app.querySelector(".ask .wobble").classList.add("giggle");
+        announce("Sticker: " + p.sticker.name);
+      }, calm.matches ? 250 : 700);
+    } });
+  }
+
+  /* ---------- trophy party ---------- */
+  function finishBook(b) {
+    // Every page needs its sticker first (some can be missing if saved progress was cut short).
+    for (var i = 0; i < b.pages.length; i++) if (!has("stickers", b.id + "-" + (i + 1))) return page(b, i, "next");
+    award("trophies", b.id, 10); setPos(b, 0);
+    if (window.Tracker) Tracker.complete("Book: " + b.title, b.pages.length, b.pages.length);
+    party(b, checkAllBooks());
+  }
+  var ALL = { emoji: "🪱", name: "King of All Books" };
+  function party(b, all) {
+    var t = all ? ALL : b.trophy;
+    theme(b);
+    screen('<div class="party">' + bar() + '<div class="cup"><svg viewBox="0 0 200 210" aria-hidden="true" stroke="' + INK + '" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M44 40H14q0 62 46 62M156 40h30q0 62-46 62" fill="none" stroke-width="20"/><path d="M44 40H14q0 62 46 62M156 40h30q0 62-46 62" fill="none" stroke="#ffb000" stroke-width="7"/><path d="M36 12h128q2 108-50 126v26h26l12 36H48l12-36h26v-26Q34 120 36 12Z" fill="#ffd426"/><path d="M50 26q0 50 16 74" fill="none" stroke="#fff6c2"/></svg><span>' + t.emoji + "</span></div>" +
+      '<div class="banner"><h1>' + (all ? "All the books!" : "You did it!") + "</h1><p>" + esc(t.name) + "</p></div>" +
+      '<div class="row"><button class="btn green" id="gameBtn">' + ico("game") + 'Play!</button><button class="btn" id="againBtn">' + ico("again") + "Again</button></div></div>",
+      { Escape: shelf });
+    sfx.trophy(); confetti();
+    later(function () { speak((all ? "You did it! You got all the books! " : "You did it! You got a trophy! ") + t.name + "!", { voice: "bouncy" }); }, 1100);
+    $("gameBtn").onclick = function () { sfx.pop(); startGame(b.id); };
+    $("againBtn").onclick = function () { openBook(b.id, 0); };
+  }
+
+  /* ---------- sticker book ---------- */
+  function stickers() {
+    var T = load("trophies", []), S = load("stickers", []), say = [];
+    function cell(got, s, cls) {
+      if (!got) return '<div class="sticker none ' + (cls || "") + '" role="img" aria-label="Not yet"></div>';
+      say.push(s.name);
+      return '<button class="sticker ' + (cls || "") + '" data-say="' + (say.length - 1) + '" aria-label="' + esc(s.name) + '">' + s.emoji + "</button>";
+    }
+    screen('<div class="album">' + bar("<h1>My Stickers</h1>") + (T.indexOf("all-books") >= 0 ? '<section class="sheet" style="--c:#ffd426;--oc:' + INK + '"><h2>All the books!</h2><div class="grid">' + cell(true, ALL, "cup") + "</div></section>" : "") +
+      BOOKS.map(function (b) {
+        return '<section class="sheet" style="--c:' + b.color + ";--oc:" + onColor(b.color) + '"><h2>' + esc(b.title) + "<span>" + b.emoji + '</span></h2><div class="grid">' +
+          b.pages.map(function (p, i) { return cell(S.indexOf(b.id + "-" + (i + 1)) >= 0, p.sticker); }).join("") +
+          cell(S.indexOf(b.id + "-game") >= 0, b.gameSticker) + cell(T.indexOf(b.id) >= 0, b.trophy, "cup") + "</div></section>";
+      }).join("") + "</div>", { Escape: shelf });
+    app.querySelectorAll("[data-say]").forEach(function (el) { el.onclick = function () { sfx.pop(); speak(say[+el.getAttribute("data-say")], { voice: "bouncy" }); }; });
+  }
+
+  /* ================= PROMPT 4: the 5-round word game =================
+     Wobble eats one crumb per round. No score and no failing: a child only ever sees cheers and "Try again!".
+     Missed words (wsb_words due) quietly open the next game, whenever that is. */
+  var ROUNDS = 5, LOOKS = ["sun", "leaf", "sky", "candy", "night"];
+  // 5 different words: the ones owed a repeat first, then the least practised, ties in random order.
+  function gamePlan(b) {
+    var W = load("words", {});
+    function stat(w) { return W[b.id + ":" + norm(w)] || { ok: 0, miss: 0, due: 0 }; }
+    return shuffle(shuffle(b.targets).sort(function (x, y) {
+      var p = stat(x), q = stat(y);
+      return (q.due ? 1 : 0) - (p.due ? 1 : 0) || (p.ok + p.miss) - (q.ok + q.miss);
+    }).slice(0, ROUNDS));
+  }
+  function startGame(id) {
+    var b = bookOf(id); if (!b) return shelf();
+    theme(b);
+    if (window.Tracker && Tracker.log) Tracker.log("game", "start", { item: b.title });
+    var plan = gamePlan(b), looks = shuffle(LOOKS), heard = 0, hits = 0;
+    (function round(n) {
+      if (n === ROUNDS) return finishGame(b, hits, heard);
+      screen('<div class="tap round plain look-' + looks[n] + '">' + bar() + askBox() + cards(choicesFor(b, plan[n], 3)) + '<div class="crowd"><div class="worm">' + wormSvg(n, ROUNDS + 1, "Round " + (n + 1) + " of " + ROUNDS) + "</div></div></div>", { Escape: shelf });
+      if (n) sfx[TURNS[n % 3]](); else sfx.boing();
+      quiz(b, plan[n], { game: true, lead: n ? "" : SAY.ask, right: function (first) {
+        if (first !== null) { heard++; if (first) hits++; }
+        var yay = pick(["Yay!", "Woo-hoo!", "Yippee!", "Hooray!"]), gates = 2;
+        function gate() { if (!--gates) later(function () { round(n + 1); }, 150); }
+        $("askText").textContent = yay; announce(yay); sfx.cheer(); confetti();
+        app.querySelector(".round").classList.add("won");
+        app.querySelector(".ask .wobble").classList.add("giggle");
+        // the book's own stickers jump up and cheer
+        app.querySelector(".crowd").innerHTML = shuffle(b.pages).slice(0, 5).map(function (p, i) { return '<i style="--i:' + i + '">' + p.sticker.emoji + "</i>"; }).join("");
+        later(gate, 1500);                     // move on when the cheer AND the voice are done
+        speak(yay + " " + plan[n] + "!", { voice: "bouncy", done: gate });
+      } });
+    })(0);
+  }
+  // hits / heard are for the grown-up's log only. heard = 0: the sound was off, so there is nothing to grade.
+  function finishGame(b, hits, heard) {
+    award("stickers", b.id + "-game", 1);
+    if (window.Tracker) { if (heard) Tracker.complete("Game: " + b.title, hits, heard); else Tracker.complete("Game: " + b.title); }
+    var all = checkAllBooks(), g = b.gameSticker;
+    theme(b);
+    screen('<div class="game">' + bar() + '<div class="prize"><div class="sticker">' + g.emoji + "</div><p>" + esc(g.name) + '</p></div><div class="row">' +
+      (all ? '<button class="btn sun pulse" id="partyBtn" aria-label="Open the big trophy">' + ico("star") + "Wow!</button>"
+        : '<button class="btn green" id="gameBtn">' + ico("game") + 'Play!</button><button class="btn" id="againBtn">' + ico("books") + "Read</button>") + "</div></div>", { Escape: shelf });
+    sfx.sticker(); confetti(); announce("Sticker: " + g.name);
+    later(function () { speak("Hooray! You got a sticker! " + g.name + "!", { voice: "bouncy" }); }, 500);
+    if (all) $("partyBtn").onclick = function () { party(b, true); };
+    else {
+      $("gameBtn").onclick = function () { startGame(b.id); };
+      $("againBtn").onclick = function () { openBook(b.id, 0); };
+    }
+  }
+  /* ================= end of PROMPT 4 block ================= */
+
+  /* ================= whole-page events ================= */
+  document.addEventListener("keydown", function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector(".kb-veil")) return;
+    if (keys[e.key]) { e.preventDefault(); if (!e.repeat) keys[e.key](); }
+  });
+  app.addEventListener("click", function (e) { 
+    if (Date.now() - shownAt >= SETTLE) return;
+    shownAt = Date.now();                      // still tapping fast: wait until the finger rests
+    e.stopPropagation(); e.preventDefault();
+  }, true);
+  window.addEventListener("resize", fit);
+  window.addEventListener("pagehide", function () { hush(); quiet(); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) { hush(); quiet(); } else if (refresh) refresh(); });
+
+  window.SillyApp = { shelf: shelf, openBook: openBook, startGame: startGame, finishGame: finishGame, stickers: stickers, party: party, bookOf: bookOf,
+    test: { plan: gamePlan, choicesFor: choicesFor, recordWord: recordWord, VOICES: VOICES, SLOW: SLOW, SAY: SAY, LOOKS: LOOKS } };
+  shelf();
+})();
+</script>
+</body>
+</html>

@@ -34,7 +34,7 @@
   var ALBUM = "kb_album";
 
   var APPS = {
-    phonics: ["Phonics Pals", "🦜"], tracewrite: ["Write & Trace", "🖍️"], arabic: ["Arabic Oasis", "🐪"],
+    phonics: ["Phonics Pals", "🦜"], sillybooks: ["Silly Books", "🪱"], tracewrite: ["Write & Trace", "🖍️"], arabic: ["Arabic Oasis", "🐪"],
     speedway: ["Learning Speedway", "🏎️"], kinder: ["Little Learners", "🐣"], reading: ["Reading Trail", "🦉"],
     homeschool: ["Homeschool Academy", "🎓"], readingadventures: ["Reading Adventures", "📖"],
     readrocket: ["Read-Aloud Rocket", "🚀"], readgym: ["Koa's Reading Gym", "🐨"], syllables: ["Syllable Beats", "🥁"], wordgarden: ["Word Garden", "🌱"], wordlab: ["Word Builder Lab", "🧪"], fluency: ["Fluency Flyer", "✈️"], wordtwins: ["Word Twins", "👯"], idioms: ["Idiom Island", "🏝️"], dictionary: ["Dictionary Dash", "📖"], listen: ["Story Listener", "🎧"], booklog: ["Book Buddy", "📚"], wordprob: ["Story Problems", "🦦"], barquest: ["Bar Model Quest", "🐤"], iowaprep: ["Test Trek", "🧭"], spellingbee: ["Spelling Bee", "🐝"], worksheets: ["Worksheets", "📄"], writestudio: ["Sentence Studio", "✏️"], detectives: ["Reading Detectives", "🔍"],
@@ -98,6 +98,9 @@
     booklog: function () { var mine = arr(get("bl_trophies")); return arr(glob("BL_BADGES")).filter(function (b) { return mine.indexOf(b.id) >= 0; }).map(function (b) { return { e: b.e, n: b.name }; }); },
     spellingbee: function () { return arr(get("sb_stickers")).map(function (s) { return { e: s.e, n: s.n || "" }; }); },
     writestudio: function () { return fromIds("ws_stickers", ["LESSONS"]); },
+    sillybooks: function () { var mine = arr(get("wsb_stickers")), out = []; arr(glob("window.SILLY_BOOKS")).forEach(function (b) {
+      b.pages.forEach(function (p, i) { if (mine.indexOf(b.id + "-" + (i + 1)) >= 0) out.push({ e: p.sticker.emoji, n: p.sticker.name }); });
+      if (mine.indexOf(b.id + "-game") >= 0) out.push({ e: b.gameSticker.emoji, n: b.gameSticker.name }); }); return out; },
     phonics: function () { return fromIds("ph_stickers", ["BOOKS", "FUN_STICKERS", "PHASES"]); },
     homeschool: function () { return arr(get("hs_stickers")).map(function (e) { return { e: e, n: "" }; }); },
     detectives: function () { return arr(get("rc_stickers")).map(function (e) { return { e: e, n: "" }; }); },

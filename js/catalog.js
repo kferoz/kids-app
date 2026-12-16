@@ -83,6 +83,7 @@
     A("kinder-letters", "Little Learners: Letters", "🔤", "kinder/index.html", "kinder", "language", "practice", ["pk", "kg"], "english"),
     A("speedway-letters", "Learning Speedway: Letters & Sounds", "🏎️", "speedway/index.html", "speedway", "language", "games", ["kg"], "english"),
     A("phonics", "Phonics Pals", "🦜", "phonics/index.html", "phonics", "language", "stories", ["kg"], "english"),
+    A("sillybooks", "Wobble's Silly Books", "🪱", "sillybooks/index.html", "sillybooks", "language", "stories", ["kg"], "english"),
     A("tracewrite", "Write & Trace", "🖍️", "tracewrite/index.html", "tracewrite", "language", "learn", ["kg"], "english"),
     A("homeschool-kg-eng", "Homeschool Academy: English", "🎓", "homeschool/index.html", "homeschool", "language", "learn", ["kg"], "english"),
     A("homeschool-g3-eng", "Homeschool Academy: English", "🎓", "homeschool/index.html", "homeschool", "language", "learn", ["g3"], "english"),

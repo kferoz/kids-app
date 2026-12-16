@@ -1,3 +1,12 @@
+## FEATURE — Wobble's Silly Books (sillybooks/, KG sight-word picture books) · 2026-12-15
+- One self-contained `index.html` by request (data, SVG art, engine inline); `../js/*` hub scripts are optional extras, so guard every use.
+- Storage prefix is `wsb_` because `sb_` belongs to Spelling Bee. Contract and the six source prompts: sillybooks/PROMPTS.md.
+- Sentences may use only that book's targets + decodable words; test/sillybooks.js enforces patterns, so "the" or "penguin" fails in book 1.
+- `due` in `wsb_words` clears only on a first-try hit in the 5-round game, never from the after-page quiz.
+- Prompts must not show a target word ("Tap the word!" gave away "the"), hence "Listen! Tap!".
+- Muted or voiceless rounds show the word to match and are not graded.
+- Gotcha: to seed progress from the Hub or Admin page write `k<kidId>::key` raw (ids already start with k, so `kk...`); those pages skip the profile-store shim.
+
 ## FEATURE — Gigglebeak Bar Model Quest (barquest/, G3 bar models) on the AdHoc page · 2026-12-14
 - Module is no-build `mountBarModelQuest()`; state key `gigglebeak_v1`; host mirrors `gb_points` / `gb_trophies` for Rewards, kidbar, dollars.js.
 - Chapter 6 kinds use one `chain` engine: `GEN[name](rng, args?)` → steps + `bars[stage]`; new kind = new generator only.
