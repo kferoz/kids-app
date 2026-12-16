@@ -1,11 +1,10 @@
 ## FEATURE — Wobble's Silly Books (sillybooks/, KG sight-word picture books) · 2026-12-15
-- One self-contained `index.html` by request (data, SVG art, engine inline); `../js/*` hub scripts are optional extras, so guard every use.
-- Storage prefix is `wsb_` because `sb_` belongs to Spelling Bee. Contract and the six source prompts: sillybooks/PROMPTS.md.
-- Sentences may use only that book's targets + decodable words; test/sillybooks.js enforces patterns, so "the" or "penguin" fails in book 1.
-- `due` in `wsb_words` clears only on a first-try hit in the 5-round game, never from the after-page quiz.
-- Prompts must not show a target word ("Tap the word!" gave away "the"), hence "Listen! Tap!".
-- Muted or voiceless rounds show the word to match and are not graded.
-- Gotcha: to seed progress from the Hub or Admin page write `k<kidId>::key` raw (ids already start with k, so `kk...`); those pages skip the profile-store shim.
+- Must run as one lone `index.html`; `../js/*` hub scripts are optional extras, so guard every use.
+- Storage prefix is `wsb_` because `sb_` belongs to Spelling Bee. Contract: sillybooks/PROMPTS.md.
+- Pages may use only that book's targets + decodable words; "the" or "penguin" fails test/sillybooks.js in book 1.
+- `due` in `wsb_words` clears only on a first-try hit in the 5-round game, never the page quiz.
+- On-screen prompts must not contain a target word: "Tap the word!" gave away "the".
+- Single-file app built by agents in sequence, each owning one marked inline block; parallel edits would collide.
 
 ## FEATURE — Gigglebeak Bar Model Quest (barquest/, G3 bar models) on the AdHoc page · 2026-12-14
 - Module is no-build `mountBarModelQuest()`; state key `gigglebeak_v1`; host mirrors `gb_points` / `gb_trophies` for Rewards, kidbar, dollars.js.
@@ -644,9 +643,11 @@
 - Only a screenshot caught it — the DOM property was being set correctly all along.
 - Recurred 2026-11-24 in syllables/ (`.btn` buttons): put the global `[hidden]` rule in every new app's CSS.
 
-## FINDING — Seeding per-learner progress in a driven browser · 2026-09-19
+## FINDING — Seeding per-learner progress in a driven browser · 2026-09-19 (updated 2026-12-15)
 - `profile-store.js` re-prefixes every non-`hub_`/`rw_` key, so seeding from an app page double-prefixes.
-- Seed from the Hub or Insights page (no shim), or use `ProfileStore.rawSet`.
+- Seed from the Hub or Admin page (no shim), or use `ProfileStore.rawSet`.
+- Raw key is `"k" + kidId + "::" + key`; ids already start with k, so it reads `kk…::`.
+- Wrong prefix fails silently: Admin shows 0 progress, which looks like an app bug.
 - `KidsDB.addKid` takes positional args `(name, avatar, grade)`, not an object.
 - Each `puppeteer.launch` gets a fresh profile, so seed and assert inside one run.
 
