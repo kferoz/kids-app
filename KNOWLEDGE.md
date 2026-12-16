@@ -3,8 +3,8 @@
 - Storage prefix is `wsb_` because `sb_` belongs to Spelling Bee. Contract: sillybooks/PROMPTS.md.
 - Pages may use only that book's targets + decodable words; "the" or "penguin" fails test/sillybooks.js in book 1.
 - `due` in `wsb_words` clears only on a first-try hit in the 5-round game, never the page quiz.
-- On-screen prompts must not contain a target word: "Tap the word!" gave away "the".
-- Single-file app built by agents in sequence, each owning one marked inline block; parallel edits would collide.
+- On-screen prompts must not contain a target word: "the" and later "find" both collided, so it is "Tap:".
+- Each shelf of 5 has its own $1 trophy; add new books as a new shelf so a goal never moves.
 
 ## FEATURE — Gigglebeak Bar Model Quest (barquest/, G3 bar models) on the AdHoc page · 2026-12-14
 - Module is no-build `mountBarModelQuest()`; state key `gigglebeak_v1`; host mirrors `gb_points` / `gb_trophies` for Rewards, kidbar, dollars.js.

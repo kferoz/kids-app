@@ -14,6 +14,16 @@ Kid-friendly phonics storybook app for a kindergartner, a single HTML file that 
 | 4 | `tiny` | Tiny Words, Big Fun | A, At, In, It, Not, And, But, For, With, Has |
 | 5 | `ask` | Silly Questions | What, Where, This, That, The, Have, Like, Said, Was, Are, Little |
 
+Second shelf (added 2026-12-15, same rules):
+
+| # | id | Title | Target words |
+|---|----|-------|--------------|
+| 6 | `count` | Ten Silly Chicks | One, Two, Three, Four, Five, Six, Seven, Eight, Nine, Ten |
+| 7 | `tent` | Who Is in Our Tent? | Who, Our, All, They, Out, Her, There, No, So |
+| 8 | `wig` | Come Back, Wig! | Come, Want, Make, Find, Down, Away, Funny, Now |
+| 9 | `eat` | Bill Ate It! | Eat, Ate, Good, Please, Too, Soon, New, Say |
+| 10 | `over` | Over, Under, Tug! | Over, Under, Into, Around, By, Very, Some, Old |
+
 Reading: tap any word to hear it. "Read to me" highlights each word as it is spoken. Target words are
 colored and bold. One sentence per page, 4-8 words, 28px minimum. Tap targets at least 64px, large
 page-turn arrows. Page turns make silly sounds (boing, squeak, splat).
@@ -36,6 +46,11 @@ Nothing scary, mean or gross; slapstick is fine. Each page: sentence + one-line 
 3. A crayon box where the crayons argue about who is the best color.
 4. A tiny ant tries to carry a giant cookie while a chatty ladybug gives bad advice.
 5. A curious giraffe asks "What? Where? Why?" about everything and gets ridiculous answers.
+6. A mother hen puts ten chicks to bed, but chick ten is suspiciously big.
+7. A fox wants a quiet night in her red tent, and everybody squeezes in. Whose tent is it?
+8. A lion's mane is a wig, the wind takes it, and everybody wants it.
+9. A goat eats everything in the house except his lunch.
+10. A pup follows a red string that never ends. Who is on the other end?
 
 ## Prompt 3: Illustrations (one per page)
 Thick black outlines, flat bright colors, cartoon proportions, big heads, expressive faces. One main
@@ -91,13 +106,15 @@ window.SILLY_ART = { page: function (bookId, pageIndex) {}, cover: function (boo
   A target word of ANOTHER book is allowed only when it is itself decodable (is, can, it, not). `the`, `to`, `go`,
   `said`, `he` and the like stay out of books that don't teach them. Character names must be decodable too
   (Pip, not Penguin).
+- More books go on a NEW shelf (`SETS` in sb-app, a line in `js/dollars.js`, totals in `admin/js/admin.js`). Never add to a
+  finished shelf: its big trophy pays a real $1, and the goal must not move.
 - Word tokens are compared lower case with punctuation stripped.
 - Hub scripts (`../js/*.js`) are loaded with plain script tags as an optional extra: the file must also work alone,
   opened from another folder where they are missing. Guard every use (`window.Tracker && ...`).
 - `../fonts/fonts.css` supplies Andika, with a local fallback stack. Nothing loads from the internet.
 - Browser storage, all JSON, prefix `wsb_`: `wsb_points` (number, +1 per new sticker, +10 per new trophy),
   `wsb_stickers` (array of ids: page = `me-1`..`me-10`, game = `me-game`), `wsb_trophies` (array: book ids, plus
-  `all-books` when all 5 books AND all 5 games are done), `wsb_words` (`{ "<bookId>:<word>": { ok, miss, due } }`),
+  one big trophy per shelf when its 5 books AND 5 games are done: `all-books` for books 1-5, `all-books-2` for 6-10), `wsb_words` (`{ "<bookId>:<word>": { ok, miss, due } }`),
   `wsb_pos` (`{bookId: pageIndex}`), `wsb_slow`, `wsb_mute`. Never clear existing progress.
 - Activity log: `Tracker.answer(ok, "sight word: was", {item})`, `Tracker.complete("Book: ...", 10, 10)`.
 - Element hooks for tests: `[data-book]`, `#readBtn`, `#replayBtn`, `#slowBtn`, `#nextBtn`, `#prevBtn`, `.w[data-w]` (a word in

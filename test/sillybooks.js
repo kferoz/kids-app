@@ -12,7 +12,12 @@ const BOOKS = {
   go: 'go see look play get do can here to up',
   colors: 'red blue green yellow orange purple pink black brown white',
   tiny: 'a at in it not and but for with has',
-  ask: 'what where this that the have like said was are little'
+  ask: 'what where this that the have like said was are little',
+  count: 'one two three four five six seven eight nine ten',
+  tent: 'who our all they out her there no so',
+  wig: 'come want make find down away funny now',
+  eat: 'eat ate good please too soon new say',
+  over: 'over under into around by very some old'
 };
 const VOICES = ['narrator', 'squeaky', 'deep', 'bouncy', 'chatty'];
 
