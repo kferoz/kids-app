@@ -6,6 +6,13 @@
 - On-screen prompts must not contain a target word: "the" and later "find" both collided, so it is "Tap:".
 - Each shelf of 5 has its own $1 trophy; add new books as a new shelf so a goal never moves.
 
+## FINDING — Silly Books art and test gotchas · 2026-12-15
+- test/sillybooks.js proves pictures exist and differ, not that they read well; render contact sheets and look.
+- A page or cover with no art silently falls back to an emoji placeholder; only the test reports it.
+- Never erase with background-colored shapes on `room()` walls: the stripes expose them. Use `chomp()` over the floor.
+- `beast()` draws arms behind the head unless `over: 1`; set it when hands touch the face.
+- A Playwright "choice x kb-ok" overlap is the random gift popup, not a layout bug.
+
 ## FEATURE — Gigglebeak Bar Model Quest (barquest/, G3 bar models) on the AdHoc page · 2026-12-14
 - Module is no-build `mountBarModelQuest()`; state key `gigglebeak_v1`; host mirrors `gb_points` / `gb_trophies` for Rewards, kidbar, dollars.js.
 - Chapter 6 kinds use one `chain` engine: `GEN[name](rng, args?)` → steps + `bars[stage]`; new kind = new generator only.
