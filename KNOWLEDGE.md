@@ -4,7 +4,14 @@
 - Question ids hash the base wording: rewording `q` drops its trouble-spot record; changing `alts` does not.
 - Validator needs 2+ wrong answers, except true/false and argument steps (source REASONING steps have only 1).
 - Retry rounds never change the best score, so the $1 (18 of 20 in Mega Mix) must come from one full round.
-- test/lifelab-ui.js plays every activity; stub `speechSynthesis.speak` must fire `onend`, or highlights wait for the guard timer.
+- Admin card hardcodes 14 activities and reads only `units.unit3`; a new unit must update both.
+
+## FINDING — Driven UI tests for AdHoc apps · 2026-12-18
+- playwright-core already sits in `%LOCALAPPDATA%/npm-cache/_npx/<hash>/node_modules`; point `PLAYWRIGHT_CORE` there instead of installing.
+- Never run `find /` in Git Bash to locate it: the scan exceeds the 2-minute tool timeout.
+- Overflow checks miss mid-word breaks ("Reproductio/n") and strike-through over labels; look at contact sheets of screenshots.
+- `overflow-wrap: anywhere` shrinks a grid column's min-content, so words split; size the column with `minmax(max-content, …)`.
+- Grep a new storage prefix across every app first: two-letter prefixes are mostly taken.
 
 ## FEATURE — Wobble's Silly Books (sillybooks/, KG sight-word picture books) · 2026-12-15
 - Must run as one lone `index.html`; `../js/*` hub scripts are optional extras, so guard every use.
