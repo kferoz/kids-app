@@ -23,6 +23,7 @@ const REWARD_APPS = [
   { id: "wordlab", name: "Pip's Word Builder Lab", emoji: "🧪", url: "../wordlab/index.html", cur: "wl_points", curIcon: "⭐", troph: "wl_trophies" },
   { id: "wordprob", name: "Ozzy's Story Problem Theater", emoji: "🦦", url: "../wordprob/index.html", cur: "wp_points", curIcon: "⭐", troph: "wp_trophies" },
   { id: "barquest", name: "Gigglebeak Bar Model Quest", emoji: "🐤", url: "../barquest/index.html", cur: "gb_points", curIcon: "⭐", troph: "gb_trophies" },
+  { id: "lifelab", name: "Dr. Dandy's Life Cycle Lab", emoji: "🌼", url: "../lifelab/index.html", cur: "lcl_points", curIcon: "⭐", troph: "lcl_trophies" },
   { id: "iowaprep", name: "Scout's Test Trek", emoji: "🧭", url: "../iowaprep/index.html", cur: "ip_points", curIcon: "⭐", troph: "ip_trophies" },
   { id: "booklog", name: "Benny's Book Buddy", emoji: "📚", url: "../booklog/index.html", cur: "bl_points", curIcon: "⭐", troph: "bl_trophies" },
   { id: "listen", name: "Echo's Story Listener", emoji: "🎧", url: "../listen/index.html", cur: "ls_points", curIcon: "⭐", troph: "ls_trophies" },

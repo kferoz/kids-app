@@ -55,7 +55,7 @@
       note: "Print or save as PDF, with answer keys" },
     // apps: ready-made catalog apps that always show on the AdHoc page (and keep its card on
     // the Academy home for those grades even while the grown-ups' topics are switched off)
-    { id: "adhoc",     name: "AdHoc",           emoji: "🧪", color: "#868e96", setting: "adhoc", apps: ["syllables-kg", "syllables", "wordgarden", "wordlab", "fluency", "wordtwins", "idioms", "dictionary", "listen", "booklog", "wordprob", "barquest", "iowaprep-kg", "iowaprep"] }
+    { id: "adhoc",     name: "AdHoc",           emoji: "🧪", color: "#868e96", setting: "adhoc", apps: ["syllables-kg", "syllables", "wordgarden", "wordlab", "fluency", "wordtwins", "idioms", "dictionary", "listen", "booklog", "wordprob", "barquest", "lifelab", "iowaprep-kg", "iowaprep"] }
   ];
   var GRADES = ["pk", "kg", "g1", "g2", "g3", "g4", "g5"];
   var MATCH = {
@@ -321,8 +321,8 @@
       science: [
         U("🏋️", "Forces and Motion", ["I can tell balanced from unbalanced forces.", "I can predict how something will move."], "NGSS 3-PS2-1–2", "Y3 Forces", "Lgr22 NO: force and motion"),
         U("🧲", "Magnets and Static", ["I can investigate magnetic forces.", "I can make static electricity."], "NGSS 3-PS2-3–4", "Y3 Forces and magnets", "Lgr22 NO: force and motion"),
-        U("🦋", "Life Cycles", ["I can compare the life cycles of a frog, a butterfly and a plant.", "I know all living things grow and reproduce."], "NGSS 3-LS1-1", "Y5 Life cycles (early)", "Lgr22 NO: the year round in nature", ["funfacts"]),
-        U("🧬", "Traits and Inheritance", ["I know offspring inherit traits from parents.", "I know the environment can change traits too."], "NGSS 3-LS3", "Y6 Inheritance (early)", "Lgr22 NO: body and health"),
+        U("🦋", "Life Cycles", ["I can compare the life cycles of a frog, a butterfly and a plant.", "I know all living things grow and reproduce."], "NGSS 3-LS1-1", "Y5 Life cycles (early)", "Lgr22 NO: the year round in nature", ["lifelab", "funfacts"]),
+        U("🧬", "Traits and Inheritance", ["I know offspring inherit traits from parents.", "I know the environment can change traits too."], "NGSS 3-LS3", "Y6 Inheritance (early)", "Lgr22 NO: body and health", ["lifelab"]),
         U("🦴", "Fossils and Adaptation", ["I can tell what fossils show about the past.", "I can explain how adaptations help animals survive."], "NGSS 3-LS4", "Y6 Evolution & inheritance; Y3 Rocks", "Lgr22 NO: narratives about nature", ["sci-testprep"]),
         U("🌪️", "Weather, Climate and Hazards", ["I can use data to describe the weather in a season.", "I can design ways to stay safe in a storm."], "NGSS 3-ESS2; 3-ESS3", "Y4 Geography link: climate", "Lgr22 NO: the Earth", ["sq-unit2-sci"]),
         U("🔌", "Electric Circuits", ["I can build a simple circuit.", "I know conductors and insulators."], "NGSS 4-PS3 (early)", "Y4 Electricity", "Lgr22 NO: force and motion; Technology"),

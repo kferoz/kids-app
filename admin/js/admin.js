@@ -109,6 +109,10 @@
       progress: function (r) { var s = r.obj("gigglebeak_v1"), m = s.mastery || {}, ws = s.ws || {}, cats = ["units", "twice", "times", "bigger", "groups", "total", "twostep", "mix"];
         var pts = cats.reduce(function (a, c) { return a + Math.min(10, +m[c] || 0); }, 0), wd = Object.keys(ws).filter(function (k) { return ws[k] > 0; }).length;
         return { done: pts, total: 80, label: pts + " of 80 mastery points · " + (s.solved || 0) + " problems solved · " + wd + " of 23 worksheet problems" + (s.bestStreak ? " · best streak " + s.bestStreak : "") }; } },
+    { id: "lifelab", name: "Dr. Dandy's Life Cycle Lab", emoji: "🌼", grades: ["g3"], subject: "Science Unit 3 (life cycles, traits, classifying, survival)",
+      // lifelab_v1 {points, badges, units: {unit3: {acts: {id: {n, best, total}}, missed: {questionId: times}}}}; 14 activities
+      progress: function (r) { var u = (r.obj("lifelab_v1").units || {}).unit3 || {}, a = u.acts || {}, n = Object.keys(a).length, tricky = Object.keys(u.missed || {}).length;
+        return { done: n, total: 14, label: n + " of 14 activities" + (a.quiz ? " · Quiz Challenge best " + a.quiz.best + " of " + a.quiz.total : "") + (a.mega ? " · Mega Mix best " + a.mega.best + " of " + a.mega.total : "") + (tricky ? " · " + tricky + " tricky questions (listed in the lab's Parent corner)" : "") }; } },
     { id: "iowaprep", name: "Scout's Test Trek", emoji: "🧭", grades: ["kg", "g3"], subject: "Iowa-style test practice (Grade 3: all 12 Level 9 subtests; Kindergarten: Levels 5–6 Jr. trek)",
       // ip_v1 {skills: {skillId: {n, h[last 10 scores], box, due, hints, lucky}}, quests, stickers, hist}; skills with questions: iowaprep/js/items-*.js
       // Pre-K/K/Grade 1 learners use the KG trek: ipk_v1, nk skills with questions (iowaprep/js/kg-items-*.js)

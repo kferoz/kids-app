@@ -1,3 +1,11 @@
+## FEATURE — Dr. Dandy's Life Cycle Lab (lifelab/, G3 science Unit 3 review) on the AdHoc page · 2026-12-18
+- Storage prefix is `lcl_` because `ll_` belongs to Little Learners; main state is `lifelab_v1`, kept per unit.
+- Content is JSON in a `.js` wrapper: `fetch` cannot read `.json` on file:// pages.
+- Question ids hash the base wording: rewording `q` drops its trouble-spot record; changing `alts` does not.
+- Validator needs 2+ wrong answers, except true/false and argument steps (source REASONING steps have only 1).
+- Retry rounds never change the best score, so the $1 (18 of 20 in Mega Mix) must come from one full round.
+- test/lifelab-ui.js plays every activity; stub `speechSynthesis.speak` must fire `onend`, or highlights wait for the guard timer.
+
 ## FEATURE — Wobble's Silly Books (sillybooks/, KG sight-word picture books) · 2026-12-15
 - Must run as one lone `index.html`; `../js/*` hub scripts are optional extras, so guard every use.
 - Storage prefix is `wsb_` because `sb_` belongs to Spelling Bee. Contract: sillybooks/PROMPTS.md.

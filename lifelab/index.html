@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🌼 Dr. Dandy's Life Cycle Lab</title>
+  <meta name="description" content="Grade 3 science Unit 3 review: life cycles, traits, classifying and survival, with cards, quizzes and games." />
+  <link href="../fonts/fonts.css" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="lcl-root"></div>
+
+  <script src="../js/profile-store.js"></script>
+  <script src="../js/voice.js"></script>
+  <script src="../js/activitydb.js"></script>
+  <script src="../js/tracker.js" data-app="lifelab"></script>
+  <script src="../js/settings.js"></script>
+  <script src="../js/rewardkit.js"></script>
+  <script src="../js/dollars.js"></script>
+  <script src="../js/kidbar.js"></script>
+  <script src="../js/adminpin.js"></script>
+  <script src="content/unit3.js"></script>
+  <script src="js/logic.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    /* Hub glue. lifelab_v1 is the lab's own state; lcl_points / lcl_trophies
+       mirror it for the Rewards Center, the 🎒 pocket and js/dollars.js.
+       A later unit: add its script above and open index.html#u=unit4. */
+    (function () {
+      var KEY = "lifelab_v1", name = "";
+      var id = (location.hash.match(/u=(\w+)/) || [])[1];
+      if (!LIFELAB_UNITS[id]) id = "unit3";
+      try {
+        var kid = localStorage.getItem("hub_activeKid");
+        JSON.parse(localStorage.getItem("hub_kids") || "[]").forEach(function (k) { if (String(k.id) === String(kid)) name = k.name; });
+      } catch (e) {}
+      mountLifeLab(document.getElementById("lcl-root"), {
+        unitId: id, content: LIFELAB_UNITS[id], name: name, exitHref: "../index.html",
+        load: function () { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } },
+        save: function (s) {
+          try {
+            localStorage.setItem(KEY, JSON.stringify(s));
+            localStorage.setItem("lcl_points", JSON.stringify(s.points));
+            localStorage.setItem("lcl_trophies", JSON.stringify(s.badges));
+          } catch (e) {}
+        },
+        onEvent: function (e) {
+          if (e.type === "answer") Tracker.answer(e.ok, "Science: " + e.skill);
+          else if (e.type === "complete") Tracker.complete(e.act, e.score, e.total, { item: e.name });
+          else Tracker.log("badge", "earned", { item: e.id });
+        },
+        // no PIN set on this device = open; the PIN is created in Admin, not here
+        parentGate: function (fn) { AdminPin.isSet() ? AdminPin.gate({ title: "Parent corner", back: "index.html", onOpen: fn }) : fn(); }
+      });
+    })();
+  </script>
+</body>
+</html>
